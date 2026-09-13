@@ -1056,9 +1056,11 @@ var stackLabels = {
     ctx.textAlign = 'center';
     ctx.font = "700 10px 'Inter', system-ui, sans-serif";
     for (var i = 0; i < n; i++){
-      var total = 0, topY = Infinity, x = null;
+      var rearHeight = Number(chart.data.datasets[0].data[i]) || 0;
+      var frontHeight = Number(chart.data.datasets[1].data[i]) || 0;
+      var total = rearHeight || frontHeight;
+      var topY = Infinity, x = null;
       chart.data.datasets.forEach(function(dataset, d){
-        total += Number(dataset.data[i]) || 0;
         var el = chart.getDatasetMeta(d).data[i];
         if (el){
           x = el.x;
@@ -1098,7 +1100,7 @@ function renderCharts(){
       datasets: [
         {
           label: 'Bad',
-          data: days.map(function(d){ return byDay[d].bad > 0 ? byDay[d].bad : null; }),
+          data: days.map(function(d){ return byDay[d].bad > 0 ? byDay[d].normal + byDay[d].bad : null; }),
           backgroundColor: badC,
           borderRadius: function(context){
             var row = byDay[days[context.dataIndex]];
@@ -1130,11 +1132,15 @@ function renderCharts(){
           mode: 'index',
           intersect: false,
           callbacks: {
-            label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.y); },
+            label: function(c){
+              var row = byDay[days[c.dataIndex]];
+              var amount = c.dataset.label === 'Bad' ? row.bad : row.normal;
+              return c.dataset.label + ' ' + rp(amount);
+            },
             footer: function(items){
-              var sum = 0;
-              items.forEach(function(i){ sum += i.parsed.y; });
-              return 'Total ' + rp(sum);
+              if (!items.length) return '';
+              var row = byDay[days[items[0].dataIndex]];
+              return 'Total ' + rp(row.normal + row.bad);
             }
           }
         }
