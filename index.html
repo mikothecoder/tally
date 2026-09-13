@@ -125,10 +125,10 @@
   .field-hint.bad{color:var(--bad)}
   .category-picker{position:relative}
   .category-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px;box-shadow:0 12px 28px rgba(0,0,0,.35);max-height:170px;overflow:auto}
-  .category-menu{scrollbar-width:thin;scrollbar-color:var(--muted) transparent}
+  .category-menu{scrollbar-width:thin;scrollbar-color:#555862 transparent}
   .category-menu::-webkit-scrollbar{width:6px}
   .category-menu::-webkit-scrollbar-track{background:transparent}
-  .category-menu::-webkit-scrollbar-thumb{background:var(--muted);border-radius:999px}
+  .category-menu::-webkit-scrollbar-thumb{background:#555862;border-radius:999px}
   .category-menu::-webkit-scrollbar-thumb:hover{background:var(--ink)}
   .category-menu[hidden]{display:none}
   .category-option{display:flex;width:100%;align-items:center;background:transparent;border:0;border-radius:6px;color:var(--ink);font:inherit;font-size:12.5px;padding:8px 9px;text-align:left;cursor:pointer}
@@ -609,6 +609,7 @@
       </div>
       <div class="modal-actions">
         <button type="button" class="btn" id="cancelTxBtn">Cancel</button>
+        <button type="button" class="btn danger" id="deleteTxFromModalBtn" hidden>Delete transaction</button>
         <button type="submit" class="btn primary" id="saveTxBtn">Save</button>
       </div>
     </form>
@@ -1982,6 +1983,7 @@ function openAddModal(){
   editingTransactionId = null;
   document.getElementById('txModalTitle').textContent = 'Add transaction';
   document.getElementById('saveTxBtn').textContent = 'Save';
+  document.getElementById('deleteTxFromModalBtn').hidden = true;
   document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
   setAddTxType('in');
   fillCategoryList();
@@ -2012,6 +2014,7 @@ function openTransactionModal(t){
   document.getElementById('addForm').reset();
   document.getElementById('txModalTitle').textContent = 'Transaction details';
   document.getElementById('saveTxBtn').textContent = 'Save changes';
+  document.getElementById('deleteTxFromModalBtn').hidden = false;
   document.getElementById('fDate').value = t.d;
   document.getElementById('fAmount').value = Math.abs(t.a);
   document.getElementById('fName').value = t.n;
@@ -2072,6 +2075,7 @@ function handleDeleteTransaction(){
     .then(function(res){
       if (res.error) throw new Error(res.error.message);
       closeDeleteTransactionModal();
+      closeAddModal();
       toast('Transaction deleted');
       fetchData(true);
     })
@@ -2349,6 +2353,10 @@ function wire(){
   document.getElementById('addForm').addEventListener('submit', handleAddSubmit);
   document.getElementById('addModal').addEventListener('click', function(e){
     if (e.target === e.currentTarget) closeAddModal();
+  });
+  document.getElementById('deleteTxFromModalBtn').addEventListener('click', function(){
+    var transaction = state.data.find(function(t){ return String(t.id) === String(editingTransactionId); });
+    if (transaction) openDeleteTransactionModal(transaction);
   });
   document.getElementById('cancelDeleteTxBtn').addEventListener('click', closeDeleteTransactionModal);
   document.getElementById('confirmDeleteTxBtn').addEventListener('click', handleDeleteTransaction);
