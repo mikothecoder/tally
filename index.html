@@ -1119,6 +1119,8 @@ function renderCharts(){
       plugins: {
         legend: { display: false },
         tooltip: {
+          mode: 'index',
+          intersect: false,
           callbacks: {
             label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.y); },
             footer: function(items){
