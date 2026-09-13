@@ -436,7 +436,12 @@
     </div>
     <div class="field">
       <label for="loginPassword">Password</label>
-      <input type="password" id="loginPassword" required>
+      <div class="pw-field">
+        <input type="password" id="loginPassword" required>
+        <button type="button" class="pw-toggle" id="loginPasswordToggle" aria-label="Show password">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        </button>
+      </div>
     </div>
     <button type="submit" class="btn primary" id="loginSubmitBtn">Log in</button>
     <button type="button" class="link-btn" id="forgotPasswordBtn">Forgot password?</button>
@@ -453,11 +458,12 @@
     </div>
     <div class="field">
       <label for="signupPassword">Password</label>
-      <input type="password" id="signupPassword" minlength="6" required>
-    </div>
-    <div class="field">
-      <label for="signupPasswordConfirm">Confirm password</label>
-      <input type="password" id="signupPasswordConfirm" minlength="6" required>
+      <div class="pw-field">
+        <input type="password" id="signupPassword" minlength="6" required>
+        <button type="button" class="pw-toggle" id="signupPasswordToggle" aria-label="Show password">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        </button>
+      </div>
     </div>
     <button type="submit" class="btn primary" id="signupSubmitBtn">Sign up</button>
   </form>
@@ -1323,11 +1329,9 @@ function handleSignupSubmit(e){
   var username = document.getElementById('signupUsername').value.trim();
   var email = document.getElementById('signupEmail').value.trim();
   var password = document.getElementById('signupPassword').value;
-  var confirmPassword = document.getElementById('signupPasswordConfirm').value;
 
   if (!username){ showAuthMsg('Username is required.', true); return; }
   if (password.length < 6){ showAuthMsg('Password must be at least 6 characters.', true); return; }
-  if (password !== confirmPassword){ showAuthMsg('Passwords do not match.', true); return; }
 
   var btn = document.getElementById('signupSubmitBtn');
   btn.disabled = true;
@@ -1580,6 +1584,8 @@ function wirePasswordToggle(toggleId, inputId){
 function wire(){
   wirePasswordToggle('recoveryPasswordToggle', 'recoveryPassword');
   wirePasswordToggle('recoveryPasswordConfirmToggle', 'recoveryPasswordConfirm');
+  wirePasswordToggle('loginPasswordToggle', 'loginPassword');
+  wirePasswordToggle('signupPasswordToggle', 'signupPassword');
 
   document.getElementById('searchBox').addEventListener('input', function(e){
     state.q = e.target.value;
