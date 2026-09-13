@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gagtelly</title>
+<title>Gagtally</title>
 <link rel="icon" type="image/png" href="tally.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap" rel="stylesheet">
@@ -326,7 +326,7 @@
     <div class="topbar">
       <div class="topbar-left">
         <button class="brand-trigger" id="brandTrigger" type="button" aria-label="Go to dashboard">
-          <img src="tally.png" alt="Gagtelly">
+          <img src="tally.png" alt="Gagtally">
         </button>
         <button class="profile-trigger" id="profileTrigger" type="button" aria-label="Open settings">
           <span class="profile-avatar profile-placeholder" id="profileAvatar">
@@ -516,7 +516,7 @@
     <button type="button" class="on" id="tabLogin" data-mode="login">Log in</button>
     <button type="button" id="tabSignup" data-mode="signup">Sign up</button>
   </div>
-  <h2 id="authTitle">Log in to Gagtelly</h2>
+  <h2 id="authTitle">Log in to Gagtally</h2>
   <p id="authSubtitle">Enter your email and password.</p>
 
   <form id="loginForm">
@@ -720,7 +720,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* =========================================================
-   Gagtelly - shared ledger dashboard (client)
+   Gagtally - shared ledger dashboard (client)
    Raw transactions live in a Supabase table (TABLE_NAME below), one
    row per transaction, scoped per-user by row-level security. All
    aggregation (totals, trends, category/day breakdowns, running
@@ -1498,8 +1498,8 @@ function setAuthMode(mode){
   document.getElementById('recoveryForm').hidden = mode !== 'recovery';
   document.getElementById('authTabs').hidden = mode === 'recovery';
   document.getElementById('authTitle').textContent =
-    mode === 'login' ? 'Log in to Gagtelly' :
-    mode === 'signup' ? 'Create your Gagtelly account' :
+    mode === 'login' ? 'Log in to Gagtally' :
+    mode === 'signup' ? 'Create your Gagtally account' :
     'Set a new password';
   document.getElementById('authSubtitle').textContent =
     mode === 'login' ? 'Enter your email and password.' :
@@ -1980,7 +1980,7 @@ function fetchData(isRefresh, isRetry){
       if (isRefresh) toast('Refreshed, ' + state.data.length + ' transactions');
     })
     .catch(function(err){
-      var msg = (err && err.message) ? err.message : 'Something went wrong reading Gagtelly.';
+      var msg = (err && err.message) ? err.message : 'Something went wrong reading Gagtally.';
       // A freshly-minted token (right after login/password update) can
       // momentarily look "issued in the future" to whichever server
       // validates it, if its clock is a hair behind. It's a real error
