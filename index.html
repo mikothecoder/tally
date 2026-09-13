@@ -77,39 +77,29 @@
   .sidebar-toggle img{width:26px;height:26px;border-radius:6px;display:block}
   .topbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
-  select.period{
-    appearance:none;
-    -webkit-appearance:none;
-    -moz-appearance:none;
-    background-color:transparent;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2325D366' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat:no-repeat;
-    background-position:right 12px center;
-    background-size:12px 12px;
+  .period-btn{
+    display:flex;align-items:center;gap:8px;
+    background:transparent;
     border:1px solid var(--accent);
     color:var(--accent);
     font:inherit;
     font-size:13px;
     font-weight:600;
-    padding:8px 34px 8px 14px;
+    padding:8px 14px;
     border-radius:var(--radius-sm);
     cursor:pointer;
     transition:all .15s ease;
   }
-  select.period:hover{
+  .period-btn svg{width:14px;height:14px;flex:0 0 14px}
+  .period-btn svg.chevron{width:11px;height:11px;margin-left:2px}
+  .period-btn:hover{
     background-color:rgba(37,211,102,.08);
     border-color:var(--accent-2);
     color:var(--accent-2);
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234ADE80' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
   }
-  select.period:focus{
-    outline:none;
-    box-shadow:0 0 0 2px rgba(37,211,102,.35);
-  }
-  select.period option, select.period optgroup{
-    background-color:var(--surface-2);
-    color:var(--ink);
-    font-weight:500;
+  .period-btn:focus-visible{
+    outline:2px solid var(--accent);
+    outline-offset:2px;
   }
 
   .search{
@@ -350,7 +340,11 @@
         <img src="tally.png" alt="">
       </button>
       <div class="topbar-actions">
-        <select class="period" id="periodSelect" aria-label="Period filter"></select>
+        <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          <span id="periodLabel">This month</span>
+          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
         <button class="btn primary" id="addTxBtn" type="button">+ Add</button>
       </div>
     </div>
@@ -635,15 +629,15 @@
 
 <div class="modal-overlay" id="dateRangeModal" hidden>
   <div class="modal-card">
-    <h2>Select custom date range</h2>
+    <h2>Select date range</h2>
     <form id="dateRangeForm">
       <div class="form-error" id="dateRangeError" hidden></div>
-      <div class="cats" style="margin-bottom:14px" id="dateRangePresets">
+      <div class="cats" style="margin-bottom:16px" id="dateRangePresets">
         <button type="button" data-preset="7d">Last 7 days</button>
+        <button type="button" data-preset="14d">Last 14 days</button>
         <button type="button" data-preset="30d">Last 30 days</button>
         <button type="button" data-preset="thisMonth">This month</button>
-        <button type="button" data-preset="lastMonth">Last month</button>
-        <button type="button" data-preset="thisYear">This year</button>
+        <button type="button" data-preset="all">All time</button>
       </div>
       <div class="row-2">
         <div class="field">
@@ -722,6 +716,11 @@ function txToRow(t){
 
 var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+function currentYM(){
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+}
+
 var state = {
   data: [],           // raw transactions (for the table/search/chips only)
   monthly: [],        // monthly_totals rows: {month, inflow, outflow, net, bad}
@@ -731,7 +730,7 @@ var state = {
   balanceSeries: [],  // running_balance, deduped to one row per date: {date, balance}
   overall: { inflow: 0, outflow: 0, balance: 0, bad: 0 }, // overall_totals, all-time
   loadedAt: null,
-  period: 'all',   // 'all' | 'y-YYYY' | 'YYYY-MM'
+  period: currentYM(),// defaults to current month: YYYY-MM
   q: '',
   cat: 'all',
   username: ''      // current profile display_name, for the settings form
@@ -873,57 +872,34 @@ function balanceThrough(dateStr){
 }
 
 /* ---------- rendering: header / periods ---------- */
+function getPeriodLabel(periodKey){
+  if (!periodKey || periodKey === currentYM()) return 'This month';
+  if (periodKey === 'all') return 'All time';
+  if (periodKey.indexOf('y-') === 0) return periodKey.slice(2);
+  if (periodKey.indexOf('custom:') === 0){
+    var parts = periodKey.split(':');
+    var s = parts[1], e = parts[2];
+    var today = new Date();
+    var pad = function(n){ return ('0' + n).slice(-2); };
+    var todayStr = today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate());
+    if (e === todayStr){
+      var days = Math.round((new Date(e + 'T00:00:00') - new Date(s + 'T00:00:00')) / 86400000) + 1;
+      if (days === 7) return 'Last 7 days';
+      if (days === 14) return 'Last 14 days';
+      if (days === 30) return 'Last 30 days';
+    }
+    return formatCustomRange(s, e);
+  }
+  return monthLabel(periodKey);
+}
+
 function renderPeriods(){
-  var years = {}, months = {};
-  state.data.forEach(function(t){
-    years[t.d.slice(0,4)] = true;
-    months[t.d.slice(0,7)] = true;
-  });
-  var yearKeys = Object.keys(years).sort().reverse();   // newest first
-  var monthKeys = Object.keys(months).sort().reverse(); // newest first
-
-  var isCustom = state.period && state.period.indexOf('custom:') === 0;
-  var valid = state.period === 'all' || isCustom ||
-    (state.period.indexOf('y-') === 0 && years[state.period.slice(2)]) ||
-    months[state.period];
-  if (!valid) state.period = 'all';
-
-  var sel = document.getElementById('periodSelect');
-  sel.innerHTML = '';
-  var mk = function(parent, val, label){
-    var o = document.createElement('option');
-    o.value = val;
-    o.textContent = label;
-    if (state.period === val) o.selected = true;
-    parent.appendChild(o);
-  };
-
-  mk(sel, 'all', 'All time');
-
-  if (isCustom){
-    var parts = state.period.split(':');
-    mk(sel, state.period, formatCustomRange(parts[1], parts[2]));
-  }
-  mk(sel, 'custom-modal-trigger', 'Custom range…');
-
-  if (yearKeys.length){
-    var gy = document.createElement('optgroup');
-    gy.label = 'Yearly';
-    yearKeys.forEach(function(y){ mk(gy, 'y-' + y, y); });
-    sel.appendChild(gy);
-  }
-  if (monthKeys.length){
-    var gm = document.createElement('optgroup');
-    gm.label = 'Monthly';
-    monthKeys.forEach(function(k){ mk(gm, k, monthLabel(k)); });
-    sel.appendChild(gm);
+  var lbl = document.getElementById('periodLabel');
+  if (lbl){
+    lbl.textContent = getPeriodLabel(state.period);
   }
 }
 
-function currentYM(){
-  var d = new Date();
-  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
-}
 function periodIsCurrent(){
   if (state.period === 'all') return true;
   if (state.period.indexOf('y-') === 0) return state.period.slice(2) === String(new Date().getFullYear());
@@ -1920,25 +1896,52 @@ function openDateRangeModal(){
   document.getElementById('dateRangeError').hidden = true;
   var startInput = document.getElementById('rangeStartDate');
   var endInput = document.getElementById('rangeEndDate');
+  var today = new Date();
+  var pad = function(n){ return ('0' + n).slice(-2); };
+  var todayStr = today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate());
+
+  var activePreset = null;
   if (state.period && state.period.indexOf('custom:') === 0){
     var parts = state.period.split(':');
     startInput.value = parts[1];
     endInput.value = parts[2];
+    if (parts[2] === todayStr){
+      var days = Math.round((new Date(parts[2] + 'T00:00:00') - new Date(parts[1] + 'T00:00:00')) / 86400000) + 1;
+      if (days === 7) activePreset = '7d';
+      else if (days === 14) activePreset = '14d';
+      else if (days === 30) activePreset = '30d';
+    }
+  } else if (state.period === currentYM() || !state.period){
+    var firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+    startInput.value = firstDay.getFullYear() + '-' + pad(firstDay.getMonth() + 1) + '-' + pad(firstDay.getDate());
+    endInput.value = todayStr;
+    activePreset = 'thisMonth';
+  } else if (state.period === 'all'){
+    startInput.value = state.data.length ? state.data[0].d : todayStr;
+    endInput.value = todayStr;
+    activePreset = 'all';
+  } else if (state.period.indexOf('y-') === 0){
+    var yr = state.period.slice(2);
+    startInput.value = yr + '-01-01';
+    endInput.value = yr + '-12-31';
   } else {
-    var today = new Date();
-    var thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(today.getDate() - 29);
-    startInput.value = thirtyDaysAgo.toISOString().slice(0,10);
-    endInput.value = today.toISOString().slice(0,10);
+    var ym = state.period.split('-');
+    var mStart = new Date(Number(ym[0]), Number(ym[1]) - 1, 1);
+    var mEnd = new Date(Number(ym[0]), Number(ym[1]), 0);
+    startInput.value = mStart.getFullYear() + '-' + pad(mStart.getMonth() + 1) + '-' + pad(mStart.getDate());
+    endInput.value = mEnd.getFullYear() + '-' + pad(mEnd.getMonth() + 1) + '-' + pad(mEnd.getDate());
   }
+
+  document.querySelectorAll('#dateRangePresets button').forEach(function(b){
+    b.classList.toggle('on', b.dataset.preset === activePreset);
+  });
+
   document.getElementById('dateRangeModal').hidden = false;
   startInput.focus();
 }
 
 function closeDateRangeModal(){
   document.getElementById('dateRangeModal').hidden = true;
-  var sel = document.getElementById('periodSelect');
-  if (sel) sel.value = state.period;
 }
 
 function applyPreset(preset){
@@ -1947,17 +1950,22 @@ function applyPreset(preset){
   if (preset === '7d'){
     start = new Date();
     start.setDate(today.getDate() - 6);
+  } else if (preset === '14d'){
+    start = new Date();
+    start.setDate(today.getDate() - 13);
   } else if (preset === '30d'){
     start = new Date();
     start.setDate(today.getDate() - 29);
   } else if (preset === 'thisMonth'){
     start = new Date(today.getFullYear(), today.getMonth(), 1);
-  } else if (preset === 'lastMonth'){
-    start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
-    end = new Date(today.getFullYear(), today.getMonth(), 0);
-  } else if (preset === 'thisYear'){
-    start = new Date(today.getFullYear(), 0, 1);
+  } else if (preset === 'all'){
+    start = state.data.length ? new Date(state.data[0].d + 'T00:00:00') : new Date(today.getFullYear(), 0, 1);
   }
+
+  document.querySelectorAll('#dateRangePresets button').forEach(function(b){
+    b.classList.toggle('on', b.dataset.preset === preset);
+  });
+
   if (start && end){
     var pad = function(n){ return ('0' + n).slice(-2); };
     var sStr = start.getFullYear() + '-' + pad(start.getMonth() + 1) + '-' + pad(start.getDate());
@@ -1982,10 +1990,20 @@ function handleDateRangeSubmit(e){
     errEl.hidden = false;
     return;
   }
-  state.period = 'custom:' + start + ':' + end;
+
+  var activePreset = document.querySelector('#dateRangePresets button.on');
+  var presetKey = activePreset ? activePreset.dataset.preset : null;
+  if (presetKey === 'thisMonth'){
+    state.period = currentYM();
+  } else if (presetKey === 'all'){
+    state.period = 'all';
+  } else {
+    state.period = 'custom:' + start + ':' + end;
+  }
+
   closeDateRangeModal();
   renderAll();
-  toast('Showing ' + formatCustomRange(start, end));
+  toast('Showing ' + getPeriodLabel(state.period));
 }
 
 /* ---------- wiring ---------- */
@@ -2059,14 +2077,7 @@ function wire(){
     state.q = e.target.value;
     renderTable();
   });
-  document.getElementById('periodSelect').addEventListener('change', function(e){
-    if (e.target.value === 'custom-modal-trigger'){
-      openDateRangeModal();
-    } else {
-      state.period = e.target.value;
-      renderAll();
-    }
-  });
+  document.getElementById('periodBtn').addEventListener('click', openDateRangeModal);
   document.getElementById('dateRangeForm').addEventListener('submit', handleDateRangeSubmit);
   document.getElementById('cancelDateRangeBtn').addEventListener('click', closeDateRangeModal);
   document.getElementById('dateRangeModal').addEventListener('click', function(e){
@@ -2077,6 +2088,11 @@ function wire(){
       applyPreset(btn.dataset.preset);
     });
   });
+  var onDateInputChange = function(){
+    document.querySelectorAll('#dateRangePresets button').forEach(function(b){ b.classList.remove('on'); });
+  };
+  document.getElementById('rangeStartDate').addEventListener('input', onDateInputChange);
+  document.getElementById('rangeEndDate').addEventListener('input', onDateInputChange);
   document.getElementById('retryBtn').addEventListener('click', function(){
     document.getElementById('errorPanel').hidden = true;
     document.getElementById('splash').classList.remove('hide');
