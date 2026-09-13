@@ -45,16 +45,15 @@
     position:sticky;top:0;z-index:40;background:var(--bg);
   }
   .topbar.scrolled{border-bottom-color:var(--line)}
+  .brand-trigger{width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;background:none;border:0;cursor:pointer;flex:0 0 36px}
+  .brand-trigger img{width:28px;height:28px;border-radius:6px;display:block}
   .profile-trigger{display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;padding:2px 0;text-align:left}
   .profile-trigger:hover .profile-name{color:var(--accent)}
   .profile-avatar{width:36px;height:36px;border-radius:50%;background-color:var(--surface-2);background-position:center;background-size:cover;display:block}
   .profile-placeholder{display:flex;align-items:center;justify-content:center;color:var(--muted)}
   .profile-placeholder svg{width:21px;height:21px}
-  .profile-name{font-weight:700;font-size:13.5px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .profile-name{font-weight:700;font-size:16px;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .topbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .settings-trigger{width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--muted);cursor:pointer;padding:0}
-  .settings-trigger:hover{color:var(--ink)}
-  .settings-trigger svg{width:19px;height:19px}
 
   .period-btn{
     display:flex;align-items:center;gap:8px;
@@ -69,7 +68,6 @@
     cursor:pointer;
   }
   .period-btn svg{width:14px;height:14px;flex:0 0 14px}
-  .period-btn svg.chevron{width:11px;height:11px;margin-left:2px}
   .period-btn:hover{
     background-color:rgba(37,211,102,.08);
     border-color:var(--accent-2);
@@ -287,6 +285,9 @@
 <div id="app" hidden class="appshell">
   <div class="main">
     <div class="topbar">
+      <button class="brand-trigger" id="brandTrigger" type="button" aria-label="Go to dashboard">
+        <img src="tally.png" alt="Tally">
+      </button>
       <button class="profile-trigger" id="profileTrigger" type="button" aria-label="Open settings">
         <span class="profile-avatar profile-placeholder" id="profileAvatar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-3.4 3.2-5.2 7.5-5.2s6.7 1.8 7.5 5.2"></path></svg>
@@ -297,10 +298,6 @@
         <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           <span id="periodLabel">This month</span>
-          <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-        </button>
-        <button class="settings-trigger" id="settingsTrigger" type="button" aria-label="Open settings" title="Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         </button>
         <button class="btn primary" id="addTxBtn" type="button">+ Add</button>
       </div>
@@ -1694,6 +1691,11 @@ function openSettings(){
   document.getElementById('settingsPage').hidden = false;
 }
 
+function openDashboard(){
+  document.getElementById('settingsPage').hidden = true;
+  document.getElementById('dashboardPage').hidden = false;
+}
+
 function loadProfile(){
   if (!currentUser) return;
   supabase
@@ -2094,8 +2096,8 @@ function wire(){
     document.getElementById('splash').classList.remove('hide');
     fetchData(false);
   });
+  document.getElementById('brandTrigger').addEventListener('click', openDashboard);
   document.getElementById('profileTrigger').addEventListener('click', openSettings);
-  document.getElementById('settingsTrigger').addEventListener('click', openSettings);
 
   document.getElementById('addTxBtn').addEventListener('click', openAddModal);
   document.getElementById('cancelTxBtn').addEventListener('click', closeAddModal);
