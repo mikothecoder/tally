@@ -80,3 +80,30 @@ grant execute on function get_email_for_username(text) to anon, authenticated;
 -- won't block signups if display_name is ever missing.
 create unique index if not exists profiles_display_name_unique_idx
   on profiles (lower(display_name));
+
+-- Lets a signed-in user delete their own account from the Settings
+-- page. Supabase's client SDK has no user-facing "delete my account"
+-- call - deleting from auth.users normally requires the admin API
+-- (service_role key), which must never be exposed in frontend code.
+-- SECURITY DEFINER is what makes this safe to expose to `authenticated`
+-- instead: the function runs with the privileges of whoever created
+-- it (here, that's you, via the SQL editor - which does have rights
+-- on the auth schema), while the `where id = auth.uid()` clause hard-
+-- limits every caller to deleting only their own row, never anyone
+-- else's. profiles (references auth.users on delete cascade) and
+-- transactions (same, from schema.sql) both clean up automatically.
+--
+-- This is irreversible. Test it on a throwaway account before trusting
+-- it with a real one.
+create or replace function delete_own_account()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+grant execute on function delete_own_account() to authenticated;

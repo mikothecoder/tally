@@ -15,8 +15,8 @@
     --surface-2:#1E1E26;
     --ink:#F5F5F7;
     --muted:#8B8B95;
-    --accent:#F97316;
-    --accent-2:#FB923C;
+    --accent:#25D366;
+    --accent-2:#4ADE80;
     --bad:#EF4444;
     --normal:#64748B;
     --line:rgba(255,255,255,.07);
@@ -39,10 +39,15 @@
   .appshell{display:flex;min-height:100vh}
   .appshell[hidden]{display:none}
   .sidebar{
-    width:216px;flex:0 0 216px;background:var(--bg-side);
-    border-right:1px solid var(--line);padding:22px 14px;
-    display:flex;flex-direction:column;gap:26px;
+    width:0;flex:0 0 0;background:var(--bg-side);
+    border-right:1px solid transparent;padding:22px 0;overflow:hidden;
+    display:flex;flex-direction:column;gap:22px;white-space:nowrap;
+    transition:width .18s ease,padding .18s ease;
   }
+  .sidebar.open{width:216px;flex:0 0 216px;padding:22px 14px;border-right-color:var(--line)}
+  .side-user{padding:0 12px}
+  .side-user .name{font-weight:800;font-size:14.5px}
+  .side-user .email{color:var(--muted);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
   .sidenav{display:flex;flex-direction:column;gap:2px}
   .sidenav button{
     display:flex;align-items:center;gap:10px;background:none;border:none;
@@ -52,19 +57,22 @@
   .sidenav button svg{width:16px;height:16px;flex:0 0 16px}
   .sidenav button:hover{background:rgba(255,255,255,.04);color:var(--ink)}
   .sidenav button.active{
-    background:linear-gradient(135deg,rgba(249,115,22,.16),rgba(249,115,22,.04));
-    color:#FDBA74;box-shadow:inset 0 0 0 1px rgba(249,115,22,.25);
+    background:linear-gradient(135deg,rgba(37,211,102,.16),rgba(37,211,102,.04));
+    color:#6EE7A0;box-shadow:inset 0 0 0 1px rgba(37,211,102,.25);
   }
 
   /* ---------- main / topbar ---------- */
   .main{flex:1;min-width:0}
   .topbar{
-    padding:20px 28px;display:flex;align-items:center;justify-content:space-between;
+    padding:16px 28px;display:flex;align-items:center;justify-content:space-between;
     gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line);
   }
-  .crumbs{color:var(--muted);font-size:12px;margin-bottom:5px}
-  .crumbs b{color:var(--ink);font-weight:600}
-  .topbar h1{font-size:19px;font-weight:800;letter-spacing:-.01em}
+  .sidebar-toggle{
+    width:36px;height:36px;padding:0;flex:0 0 36px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--surface-2);border:1px solid var(--line);border-radius:10px;cursor:pointer;
+  }
+  .sidebar-toggle img{width:22px;height:22px;border-radius:5px;display:block}
   .topbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
   select.period{
@@ -77,13 +85,17 @@
   .search{
     display:flex;align-items:center;gap:8px;background:var(--surface-2);
     border:1px solid var(--line);border-radius:var(--radius-sm);
-    padding:8px 12px;min-width:220px;
+    padding:8px 12px;min-width:220px;margin-bottom:16px;
   }
   .search svg{width:15px;height:15px;color:var(--muted);flex:0 0 15px}
   .search input{background:none;border:none;color:var(--ink);font:inherit;font-size:13px;width:100%}
   .search input::placeholder{color:var(--muted)}
   .search input:focus{outline:none}
-  .user-tag{color:var(--muted);font-size:12.5px}
+
+  .section-heading{font-size:17px;font-weight:800;letter-spacing:-.01em;margin:30px 0 14px}
+  .section-heading:first-child{margin-top:0}
+  .page-title{font-size:20px;font-weight:800;letter-spacing:-.01em;margin-bottom:20px}
+  .stack > * + *{margin-top:18px}
 
   .btn{
     background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
@@ -91,7 +103,9 @@
     padding:9px 15px;border-radius:var(--radius-sm);cursor:pointer;
   }
   .btn:hover{border-color:var(--muted)}
-  .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent;color:#1B0F02;font-weight:700}
+  .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent;color:#06280F;font-weight:700}
+  .btn.danger{border-color:var(--bad);color:var(--bad)}
+  .btn.danger:hover{background:rgba(239,68,68,.08)}
   button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
   /* ---------- add-transaction modal ---------- */
@@ -116,13 +130,14 @@
     color:var(--ink);font:inherit;font-size:13.5px;padding:9px 11px;width:100%;
   }
   .field input:focus,.field select:focus{outline:none;border-color:var(--accent)}
+  .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .seg{display:flex;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
   .seg button{
     flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
     font-weight:600;padding:9px 0;cursor:pointer;
   }
-  .seg button.on.in-on{background:rgba(249,115,22,.16);color:var(--accent)}
+  .seg button.on.in-on{background:rgba(37,211,102,.16);color:var(--accent)}
   .seg button.on.out-on{background:rgba(239,68,68,.14);color:var(--bad)}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
   .form-error{color:var(--bad);font-size:12.5px;margin-bottom:12px}
@@ -185,8 +200,6 @@
 
   /* ---------- table ---------- */
   .txns-card{margin-top:2px}
-  .txns-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
-  .txns-head h3{font-size:14.5px;font-weight:700}
   .cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
   .cats button{
     background:none;border:1px solid var(--line);border-radius:999px;
@@ -237,7 +250,7 @@
   .auth-tabs{display:flex;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:20px}
   .auth-tabs[hidden]{display:none}
   .auth-tabs button{flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;padding:10px 0;cursor:pointer}
-  .auth-tabs button.on{background:rgba(249,115,22,.16);color:var(--accent)}
+  .auth-tabs button.on{background:rgba(37,211,102,.16);color:var(--accent)}
   .link-btn{background:none;border:none;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;padding:0;text-decoration:underline;align-self:center}
   .link-btn[disabled]{color:var(--muted);cursor:default;text-decoration:none;pointer-events:none}
   .pw-field{position:relative}
@@ -263,7 +276,10 @@
     .grid-even{grid-template-columns:1fr}
   }
   @media (max-width:720px){
-    .sidebar{display:none}
+    .sidebar.open{
+      position:fixed;inset:0 auto 0 0;z-index:60;
+      box-shadow:0 0 0 100vmax rgba(0,0,0,.45);
+    }
     .stat-cards{grid-template-columns:1fr}
     thead th:nth-child(3),tbody td.cat{display:none}
   }
@@ -278,43 +294,36 @@
 <div class="splash" id="splash">Checking your session…</div>
 
 <div id="app" hidden class="appshell">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-user">
+      <div class="name" id="sideUserName">Account</div>
+      <div class="email" id="sideUserEmail"></div>
+    </div>
     <nav class="sidenav" id="sideNav">
-      <button data-target="dashSection" class="active" type="button">
+      <button data-target="dashboardPage" class="active" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
         Dashboard
       </button>
-      <button data-target="chartsSection" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-        Analytics
-      </button>
-      <button data-target="txnsSection" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-        Transactions
+      <button data-target="settingsPage" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        Settings
       </button>
     </nav>
   </aside>
 
   <div class="main">
     <div class="topbar">
-      <div>
-        <div class="crumbs">Tally&nbsp;›&nbsp;<b id="periodTag">All time</b></div>
-        <h1 id="welcomeHeading">Welcome back</h1>
-      </div>
+      <button class="sidebar-toggle" id="sidebarToggleBtn" type="button" aria-label="Toggle sidebar">
+        <img src="tally.png" alt="">
+      </button>
       <div class="topbar-actions">
         <select class="period" id="periodSelect" aria-label="Period filter"></select>
-        <div class="search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input type="search" id="searchBox" placeholder="Search name, category, remarks…" aria-label="Search transactions">
-        </div>
-        <span class="user-tag" id="userTag"></span>
         <button class="btn primary" id="addTxBtn" type="button">+ Add</button>
-        <button class="btn" id="signOutBtn" type="button">Sign out</button>
       </div>
     </div>
 
     <div class="content">
-      <section id="dashSection">
+      <section id="dashboardPage">
         <div class="stat-cards">
           <div class="card stat-card">
             <div class="stat-head"><span>Total In</span><i class="dots">⋯</i></div>
@@ -378,9 +387,8 @@
             <div class="reck-empty" id="reasonsEmpty" hidden>Nothing flagged bad in this period. Suspicious, but okay.</div>
           </div>
         </div>
-      </section>
 
-      <section id="chartsSection">
+        <h2 class="section-heading">Analytics</h2>
         <div class="grid-even">
           <div class="card panel-card">
             <h3>Where it went</h3>
@@ -394,21 +402,74 @@
             <div class="chart-box"><canvas id="balanceChart" aria-label="Balance over time"></canvas></div>
           </div>
         </div>
+
+        <h2 class="section-heading">Transactions</h2>
+        <div class="card txns-card">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="search" id="searchBox" placeholder="Search name, category, remarks…" aria-label="Search transactions">
+          </div>
+          <div class="cats" id="catChips"></div>
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Name</th><th>Category</th><th class="r">Amount</th></tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+          <div class="table-empty" id="tableEmpty" hidden>No transactions match. Loosen the filters.</div>
+          <div class="count-note num" id="countNote"></div>
+        </div>
       </section>
 
-      <section id="txnsSection" class="card txns-card">
-        <div class="txns-head">
-          <h3>Transactions</h3>
+      <section id="settingsPage" hidden>
+        <h1 class="page-title">Settings</h1>
+        <div class="stack">
+          <div class="card">
+            <h3>Account</h3>
+            <p class="sub">Your email can't be changed. Your username is what others log you in with.</p>
+            <div class="field">
+              <label for="settingsEmail">Email</label>
+              <input type="email" id="settingsEmail" disabled>
+            </div>
+            <div class="field">
+              <label for="settingsUsername">Username</label>
+              <input type="text" id="settingsUsername" autocomplete="off">
+              <div class="field-hint" id="settingsUsernameHint"></div>
+            </div>
+            <button class="btn primary" id="saveUsernameBtn" type="button">Save username</button>
+          </div>
+
+          <div class="card">
+            <h3>Change password</h3>
+            <p class="sub">You can't view your current password, but you can set a new one below.</p>
+            <div class="field">
+              <label for="settingsNewPassword">New password</label>
+              <div class="pw-field">
+                <input type="password" id="settingsNewPassword" minlength="6">
+                <button type="button" class="pw-toggle" id="settingsNewPasswordToggle" aria-label="Show password"></button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="settingsNewPasswordConfirm">Confirm new password</label>
+              <div class="pw-field">
+                <input type="password" id="settingsNewPasswordConfirm" minlength="6">
+                <button type="button" class="pw-toggle" id="settingsNewPasswordConfirmToggle" aria-label="Show password"></button>
+              </div>
+            </div>
+            <button class="btn primary" id="updatePasswordBtn" type="button">Update password</button>
+          </div>
+
+          <div class="auth-msg" id="settingsMsg" hidden></div>
+
+          <div class="card">
+            <h3>Danger zone</h3>
+            <p class="sub">Deleting your account permanently removes your transactions and profile. This can't be undone.</p>
+            <div class="modal-actions" style="justify-content:flex-start">
+              <button class="btn" id="signOutBtn" type="button">Sign out</button>
+              <button class="btn danger" id="deleteAccountBtn" type="button">Delete account</button>
+            </div>
+          </div>
         </div>
-        <div class="cats" id="catChips"></div>
-        <table>
-          <thead>
-            <tr><th>Date</th><th>Name</th><th>Category</th><th class="r">Amount</th></tr>
-          </thead>
-          <tbody id="txBody"></tbody>
-        </table>
-        <div class="table-empty" id="tableEmpty" hidden>No transactions match. Loosen the filters.</div>
-        <div class="count-note num" id="countNote"></div>
       </section>
     </div>
   </div>
@@ -600,7 +661,8 @@ var state = {
   loadedAt: null,
   period: 'all',   // 'all' | 'y-YYYY' | 'YYYY-MM'
   q: '',
-  cat: 'all'
+  cat: 'all',
+  username: ''      // current profile display_name, for the settings form
 };
 
 var charts = { hero: null, cat: null, balance: null };
@@ -794,11 +856,6 @@ function renderHero(){
   var prevKey = prevPeriodKey();
   var prevT = prevKey ? periodMonthlyTotals(prevKey) : { inflow: 0, outflow: 0, net: 0, bad: 0 };
 
-  document.getElementById('periodTag').textContent =
-    state.period === 'all' ? 'All time' :
-    state.period.indexOf('y-') === 0 ? state.period.slice(2) :
-    monthLabel(state.period);
-
   animateNumber(document.getElementById('inflowNum'), t.inflow);
   animateNumber(document.getElementById('outflowNum'), t.outflow);
   var netEl = document.getElementById('netNum');
@@ -955,7 +1012,7 @@ function renderCharts(){
   }
   destroyCharts();
 
-  var accent = '#F97316', badC = '#EF4444', normC = '#64748B';
+  var accent = '#25D366', badC = '#EF4444', normC = '#64748B';
 
   // ----- hero: daily spending with amount labels -----
   var dailyInPeriod = state.daily.filter(function(row){ return periodMatch(row.date) && (row.normal + row.bad) > 0; });
@@ -1031,8 +1088,8 @@ function renderCharts(){
   var series = state.balanceSeries.filter(function(pt){ return periodMatch(pt.date); });
   var bctx = document.getElementById('balanceChart').getContext('2d');
   var grad = bctx.createLinearGradient(0, 0, 0, 230);
-  grad.addColorStop(0, 'rgba(249,115,22,.28)');
-  grad.addColorStop(1, 'rgba(249,115,22,0)');
+  grad.addColorStop(0, 'rgba(37,211,102,.28)');
+  grad.addColorStop(1, 'rgba(37,211,102,0)');
   charts.balance = new Chart(bctx, {
     type: 'line',
     data: {
@@ -1244,22 +1301,24 @@ function resolveLoginEmail(identifier){
   });
 }
 
-// Live username-availability check on signup, debounced so it only
-// fires once typing pauses. Reuses get_email_for_username (already
-// exposed to anon for username login) - a non-null result means the
-// username is taken. This is a UX assist only; the unique index in
-// profiles.sql is what actually enforces it, so a race between two
-// people checking the same name at once still ends with only one of
-// them able to sign up, just caught later with a clear error either way.
+// Live username-availability check (used on signup and in Settings),
+// debounced so it only fires once typing pauses. Reuses
+// get_email_for_username (already exposed to anon for username login) -
+// a non-null result means the username is taken. This is a UX assist
+// only; the unique index in profiles.sql is what actually enforces it,
+// so a race between two people checking the same name at once still
+// ends with only one of them able to save it, just caught later with a
+// clear error either way. `currentUsername`, when given, skips the
+// check entirely if the typed value is just your own existing username.
 var usernameCheckTimer = null;
 var usernameCheckSeq = 0;
 
-function checkUsernameAvailability(){
-  var hint = document.getElementById('usernameHint');
-  var username = document.getElementById('signupUsername').value.trim();
+function checkUsernameAvailability(inputId, hintId, currentUsername){
+  var hint = document.getElementById(hintId);
+  var username = document.getElementById(inputId).value.trim();
   clearTimeout(usernameCheckTimer);
 
-  if (!username){
+  if (!username || (currentUsername && username.toLowerCase() === currentUsername.toLowerCase())){
     hint.className = 'field-hint';
     hint.textContent = '';
     return;
@@ -1424,6 +1483,103 @@ function handleSignupSubmit(e){
     });
 }
 
+/* ---------- settings page ---------- */
+function showSettingsMsg(text, isErr){
+  var m = document.getElementById('settingsMsg');
+  m.className = 'auth-msg' + (isErr ? ' err' : '');
+  m.textContent = text;
+  m.hidden = false;
+}
+
+function handleSaveUsername(){
+  var newUsername = document.getElementById('settingsUsername').value.trim();
+  if (!newUsername){ showSettingsMsg('Username is required.', true); return; }
+
+  var btn = document.getElementById('saveUsernameBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  supabase
+    .from('profiles')
+    .update({ display_name: newUsername })
+    .eq('id', currentUser.id)
+    .then(function(res){
+      if (res.error) throw res.error;
+      state.username = newUsername;
+      document.getElementById('sideUserName').textContent = newUsername;
+      showSettingsMsg('Username updated.', false);
+    })
+    .catch(function(err){
+      var msg = (err && err.message) || 'Could not update username.';
+      if (/duplicate key|profiles_display_name/i.test(msg)) msg = 'That username is already taken.';
+      showSettingsMsg(msg, true);
+    })
+    .finally(function(){
+      btn.disabled = false;
+      btn.textContent = 'Save username';
+    });
+}
+
+function handleUpdatePassword(){
+  var password = document.getElementById('settingsNewPassword').value;
+  var confirmPassword = document.getElementById('settingsNewPasswordConfirm').value;
+  if (password.length < 6){ showSettingsMsg('Password must be at least 6 characters.', true); return; }
+  if (password !== confirmPassword){ showSettingsMsg('Passwords do not match.', true); return; }
+
+  var btn = document.getElementById('updatePasswordBtn');
+  btn.disabled = true;
+  btn.textContent = 'Updating…';
+  supabase.auth.updateUser({ password: password })
+    .then(function(res){
+      if (res.error) throw res.error;
+      document.getElementById('settingsNewPassword').value = '';
+      document.getElementById('settingsNewPasswordConfirm').value = '';
+      showSettingsMsg('Password updated.', false);
+    })
+    .catch(function(err){
+      showSettingsMsg((err && err.message) || 'Could not update password.', true);
+    })
+    .finally(function(){
+      btn.disabled = false;
+      btn.textContent = 'Update password';
+    });
+}
+
+// Requires clicking twice (a confirm step) rather than a browser
+// confirm() dialog, consistent with the app's existing pattern for
+// destructive/rate-limited actions (see the forgot-password countdown).
+var deleteConfirmPending = false;
+var deleteConfirmTimer = null;
+
+function handleDeleteAccountClick(){
+  var btn = document.getElementById('deleteAccountBtn');
+  if (!deleteConfirmPending){
+    deleteConfirmPending = true;
+    btn.textContent = 'Click again to permanently delete';
+    clearTimeout(deleteConfirmTimer);
+    deleteConfirmTimer = setTimeout(function(){
+      deleteConfirmPending = false;
+      btn.textContent = 'Delete account';
+    }, 4000);
+    return;
+  }
+
+  clearTimeout(deleteConfirmTimer);
+  deleteConfirmPending = false;
+  btn.disabled = true;
+  btn.textContent = 'Deleting…';
+  supabase.rpc('delete_own_account')
+    .then(function(res){
+      if (res.error) throw res.error;
+      return supabase.auth.signOut();
+      // onAuthStateChange's SIGNED_OUT branch takes it from here.
+    })
+    .catch(function(err){
+      btn.disabled = false;
+      btn.textContent = 'Delete account';
+      showSettingsMsg((err && err.message) || 'Could not delete account.', true);
+    });
+}
+
 function loadProfile(){
   if (!currentUser) return;
   supabase
@@ -1434,8 +1590,11 @@ function loadProfile(){
     .then(function(res){
       var profile = res.data || {};
       var name = profile.display_name || (profile.email || currentUser.email || '').split('@')[0];
-      document.getElementById('welcomeHeading').textContent = name ? ('Welcome back, ' + name) : 'Welcome back';
-      document.getElementById('userTag').textContent = currentUser.email || '';
+      state.username = profile.display_name || '';
+      document.getElementById('sideUserName').textContent = name || 'Account';
+      document.getElementById('sideUserEmail').textContent = currentUser.email || '';
+      document.getElementById('settingsEmail').value = currentUser.email || '';
+      document.getElementById('settingsUsername').value = profile.display_name || '';
     });
 }
 
@@ -1639,12 +1798,23 @@ function wirePasswordToggle(toggleId, inputId){
 }
 
 function wire(){
-  document.getElementById('signupUsername').addEventListener('input', checkUsernameAvailability);
+  document.getElementById('signupUsername').addEventListener('input', function(){
+    checkUsernameAvailability('signupUsername', 'usernameHint');
+  });
+  document.getElementById('settingsUsername').addEventListener('input', function(){
+    checkUsernameAvailability('settingsUsername', 'settingsUsernameHint', state.username);
+  });
 
   wirePasswordToggle('recoveryPasswordToggle', 'recoveryPassword');
   wirePasswordToggle('recoveryPasswordConfirmToggle', 'recoveryPasswordConfirm');
   wirePasswordToggle('loginPasswordToggle', 'loginPassword');
   wirePasswordToggle('signupPasswordToggle', 'signupPassword');
+  wirePasswordToggle('settingsNewPasswordToggle', 'settingsNewPassword');
+  wirePasswordToggle('settingsNewPasswordConfirmToggle', 'settingsNewPasswordConfirm');
+
+  document.getElementById('saveUsernameBtn').addEventListener('click', handleSaveUsername);
+  document.getElementById('updatePasswordBtn').addEventListener('click', handleUpdatePassword);
+  document.getElementById('deleteAccountBtn').addEventListener('click', handleDeleteAccountClick);
 
   document.getElementById('searchBox').addEventListener('input', function(e){
     state.q = e.target.value;
@@ -1663,9 +1833,16 @@ function wire(){
     btn.addEventListener('click', function(){
       document.querySelectorAll('#sideNav button').forEach(function(b){ b.classList.remove('active'); });
       btn.classList.add('active');
-      var target = document.getElementById(btn.dataset.target);
-      if (target) target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+      var targetId = btn.dataset.target;
+      document.getElementById('dashboardPage').hidden = targetId !== 'dashboardPage';
+      document.getElementById('settingsPage').hidden = targetId !== 'settingsPage';
     });
+  });
+
+  var sidebarOpen = false;
+  document.getElementById('sidebarToggleBtn').addEventListener('click', function(){
+    sidebarOpen = !sidebarOpen;
+    document.getElementById('sidebar').classList.toggle('open', sidebarOpen);
   });
 
   document.getElementById('addTxBtn').addEventListener('click', openAddModal);
@@ -1743,8 +1920,9 @@ supabase.auth.onAuthStateChange(function(event, session){
   } else if (event === 'SIGNED_OUT'){
     currentUser = null;
     state.data = [];
-    document.getElementById('welcomeHeading').textContent = 'Welcome back';
-    document.getElementById('userTag').textContent = '';
+    state.username = '';
+    document.getElementById('sideUserName').textContent = 'Account';
+    document.getElementById('sideUserEmail').textContent = '';
     document.getElementById('app').hidden = true;
     showAuthPanel();
   }
