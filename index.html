@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tally</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#0B0B0F;
@@ -27,7 +27,7 @@
   body{
     background:var(--bg);
     color:var(--ink);
-    font-family:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
     font-size:14.5px;
     line-height:1.5;
     -webkit-font-smoothing:antialiased;
@@ -891,7 +891,7 @@ function chartDefaults(){
   if (!window.Chart) return;
   Chart.defaults.color = '#8B8B95';
   Chart.defaults.borderColor = 'rgba(255,255,255,.07)';
-  Chart.defaults.font.family = "'Archivo', system-ui, sans-serif";
+  Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
   Chart.defaults.font.size = 11.5;
   if (reduceMotion) Chart.defaults.animation = false;
 }
@@ -915,7 +915,7 @@ var stackLabels = {
     var dsCount = chart.data.datasets.length;
     ctx.save();
     ctx.textAlign = 'center';
-    ctx.font = "700 10px 'Archivo', system-ui, sans-serif";
+    ctx.font = "700 10px 'Inter', system-ui, sans-serif";
     for (var i = 0; i < n; i++){
       var segs = [];
       for (var d = 0; d < dsCount; d++){
