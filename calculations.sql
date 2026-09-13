@@ -48,7 +48,7 @@ select
 from transactions
 group by user_id, date;
 
--- ---------- 3. Expense category breakdown per month ----------
+-- ---------- 3. Expense category breakdown per month, split Normal vs Bad ----------
 -- (matches the "where it went" chart; grouped by month so the client
 -- can filter it to whatever period is selected, same as monthly_totals)
 create view category_spending
@@ -64,15 +64,15 @@ where amount < 0
 group by user_id, date_trunc('month', date), coalesce(nullif(expense_category, ''), 'Uncategorised');
 
 -- ---------- 4. Income category breakdown per month ----------
--- Income categories are kept separate from expense categories. The
--- frontend can filter this view by month in the same way as category_spending.
+-- Income categories are kept separate from expense categories and only
+-- include positive transactions.
 create view income_category_spending
 with (security_invoker = on) as
 select
   user_id,
   date_trunc('month', date)::date as month,
-  coalesce(nullif(income_category, ''), 'Uncategorised') as category,
-  sum(amount) as total
+  coalesce(nullif(income_category, ''), 'Uncategorised') as income_category,
+  coalesce(sum(amount), 0) as total
 from transactions
 where amount > 0
 group by user_id, date_trunc('month', date), coalesce(nullif(income_category, ''), 'Uncategorised');
