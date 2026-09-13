@@ -1547,33 +1547,28 @@ chartDefaults();
 wire();
 
 var linkError = parseAuthErrorFromUrl();
-if (linkError){
-  showAuthPanel();
-  var authMsg = document.getElementById('authMsg');
-  authMsg.className = 'auth-msg err';
-  authMsg.textContent = linkError;
-  authMsg.hidden = false;
-} else {
-  supabase.auth.getSession().then(function(res){
-    var session = res.data && res.data.session;
-    if (session){
-      currentUser = session.user;
-      hideAuthPanel();
-      initApp();
-    } else {
-      showAuthPanel();
-    }
-  });
-}
 
+// Registered before any other Supabase call so we never miss a
+// one-time auth event (like PASSWORD_RECOVERY) that the client fires
+// as soon as it parses a token out of the URL on page load. This
+// also fires once immediately on subscribe with the current session
+// state (INITIAL_SESSION), which replaces a separate getSession()
+// call for initial routing - doing both created a race where the
+// recovery event could fire and be missed before getSession()
+// resolved and logged the user straight into the dashboard instead
+// of showing the set-password form.
 supabase.auth.onAuthStateChange(function(event, session){
+  if (linkError) return;
+
   if (event === 'PASSWORD_RECOVERY'){
     if (session) currentUser = session.user;
     showAuthPanel('recovery');
-  } else if (event === 'SIGNED_IN' && session && authMode !== 'recovery'){
+  } else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session && authMode !== 'recovery'){
     currentUser = session.user;
     hideAuthPanel();
     initApp();
+  } else if (event === 'INITIAL_SESSION' && !session){
+    showAuthPanel();
   } else if (event === 'SIGNED_OUT'){
     currentUser = null;
     state.data = [];
@@ -1583,6 +1578,14 @@ supabase.auth.onAuthStateChange(function(event, session){
     showAuthPanel();
   }
 });
+
+if (linkError){
+  showAuthPanel();
+  var authMsg = document.getElementById('authMsg');
+  authMsg.className = 'auth-msg err';
+  authMsg.textContent = linkError;
+  authMsg.hidden = false;
+}
 </script>
 </body>
 </html>
