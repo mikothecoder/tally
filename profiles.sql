@@ -48,3 +48,24 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute procedure handle_new_user();
+
+-- Lets the login form accept a username instead of email. Supabase's
+-- password login only accepts email, so "username -> email" has to be
+-- resolved before the person is authenticated. profiles' RLS above
+-- only allows reading your own row, which is correct and should stay
+-- that way - this function is a narrow, deliberate exception:
+-- SECURITY DEFINER makes it run with the function owner's privileges
+-- (bypassing RLS), but it only ever returns a single email string for
+-- an exact username match - nothing else about the account is exposed.
+create or replace function get_email_for_username(uname text)
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select email from profiles where lower(display_name) = lower(uname) limit 1;
+$$;
+
+-- Callable before login (anon) and after (authenticated).
+grant execute on function get_email_for_username(text) to anon, authenticated;
