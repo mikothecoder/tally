@@ -236,6 +236,8 @@
   .auth-panel form{display:flex;flex-direction:column;gap:12px}
   .auth-msg{margin-top:14px;font-size:13px;color:var(--muted)}
   .auth-msg.err{color:var(--bad)}
+  .auth-switch{margin-top:16px;font-size:12.5px;color:var(--muted);text-align:center}
+  .link-btn{background:none;border:none;color:var(--accent);font:inherit;font-size:inherit;cursor:pointer;padding:0;text-decoration:underline}
 
   .toast{
     position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
@@ -406,16 +408,47 @@
 </div>
 
 <div class="auth-panel" id="authPanel" hidden>
-  <h2>Sign in to Tally</h2>
-  <p>Enter your email and we'll send you a magic sign-in link. No password needed.</p>
-  <form id="authForm">
+  <h2 id="authTitle">Log in to Tally</h2>
+  <p id="authSubtitle">Enter your email and password.</p>
+
+  <form id="loginForm">
     <div class="field">
-      <label for="authEmail">Email</label>
-      <input type="email" id="authEmail" placeholder="you@example.com" required>
+      <label for="loginEmail">Email</label>
+      <input type="email" id="loginEmail" placeholder="you@example.com" required>
     </div>
-    <button type="submit" class="btn primary" id="authSubmitBtn">Send magic link</button>
+    <div class="field">
+      <label for="loginPassword">Password</label>
+      <input type="password" id="loginPassword" required>
+    </div>
+    <button type="submit" class="btn primary" id="loginSubmitBtn">Log in</button>
   </form>
+
+  <form id="signupForm" hidden>
+    <div class="field">
+      <label for="signupUsername">Username</label>
+      <input type="text" id="signupUsername" placeholder="e.g. Miko" required>
+    </div>
+    <div class="field">
+      <label for="signupEmail">Email</label>
+      <input type="email" id="signupEmail" placeholder="you@example.com" required>
+    </div>
+    <div class="field">
+      <label for="signupPassword">Password</label>
+      <input type="password" id="signupPassword" minlength="6" required>
+    </div>
+    <div class="field">
+      <label for="signupPasswordConfirm">Confirm password</label>
+      <input type="password" id="signupPasswordConfirm" minlength="6" required>
+    </div>
+    <button type="submit" class="btn primary" id="signupSubmitBtn">Sign up</button>
+  </form>
+
   <div class="auth-msg" id="authMsg" hidden></div>
+
+  <p class="auth-switch">
+    <span id="switchToSignup">Don't have an account? <button type="button" class="link-btn" id="toSignupBtn">Sign up</button></span>
+    <span id="switchToLogin" hidden>Already have an account? <button type="button" class="link-btn" id="toLoginBtn">Log in</button></span>
+  </p>
 </div>
 
 <div class="error-panel" id="errorPanel" hidden>
@@ -1117,39 +1150,118 @@ function showError(msg){
 
 /* ---------- auth ---------- */
 var currentUser = null;
+var authMode = 'login';
 
 function showAuthPanel(){
   document.getElementById('splash').classList.add('hide');
   document.getElementById('app').hidden = true;
   document.getElementById('errorPanel').hidden = true;
   document.getElementById('authPanel').hidden = false;
+  setAuthMode('login');
 }
 function hideAuthPanel(){
   document.getElementById('authPanel').hidden = true;
 }
 
-function handleAuthSubmit(e){
+function setAuthMode(mode){
+  authMode = mode;
+  document.getElementById('loginForm').hidden = mode !== 'login';
+  document.getElementById('signupForm').hidden = mode !== 'signup';
+  document.getElementById('authTitle').textContent = mode === 'login' ? 'Log in to Tally' : 'Create your Tally account';
+  document.getElementById('authSubtitle').textContent = mode === 'login'
+    ? 'Enter your email and password.'
+    : 'Pick a username, then set your email and password.';
+  document.getElementById('switchToSignup').hidden = mode !== 'login';
+  document.getElementById('switchToLogin').hidden = mode !== 'signup';
+  hideAuthMsg();
+}
+
+function hideAuthMsg(){
+  var m = document.getElementById('authMsg');
+  m.hidden = true;
+  m.textContent = '';
+}
+function showAuthMsg(text, isErr){
+  var m = document.getElementById('authMsg');
+  m.className = 'auth-msg' + (isErr ? ' err' : '');
+  m.textContent = text;
+  m.hidden = false;
+}
+
+function handleLoginSubmit(e){
   e.preventDefault();
-  var email = document.getElementById('authEmail').value.trim();
-  var msg = document.getElementById('authMsg');
-  var btn = document.getElementById('authSubmitBtn');
+  var email = document.getElementById('loginEmail').value.trim();
+  var password = document.getElementById('loginPassword').value;
+  var btn = document.getElementById('loginSubmitBtn');
   btn.disabled = true;
-  btn.textContent = 'Sending…';
-  supabase.auth.signInWithOtp({ email: email, options: { emailRedirectTo: window.location.href } })
+  btn.textContent = 'Logging in…';
+  supabase.auth.signInWithPassword({ email: email, password: password })
     .then(function(res){
-      if (res.error) throw new Error(res.error.message);
-      msg.className = 'auth-msg';
-      msg.textContent = 'Check ' + email + ' for a sign-in link.';
-      msg.hidden = false;
+      if (res.error) throw res.error;
+      // onAuthStateChange picks up the SIGNED_IN event from here.
     })
     .catch(function(err){
-      msg.className = 'auth-msg err';
-      msg.textContent = (err && err.message) ? err.message : 'Could not send the link.';
-      msg.hidden = false;
+      var msg = (err && err.message) || 'Could not log in.';
+      if (/email not confirmed/i.test(msg)){
+        msg = 'Please confirm your email first — check your inbox for the confirmation link.';
+      } else if (/invalid login credentials/i.test(msg)){
+        msg = 'Wrong email or password.';
+      }
+      showAuthMsg(msg, true);
     })
     .finally(function(){
       btn.disabled = false;
-      btn.textContent = 'Send magic link';
+      btn.textContent = 'Log in';
+    });
+}
+
+function handleSignupSubmit(e){
+  e.preventDefault();
+  var username = document.getElementById('signupUsername').value.trim();
+  var email = document.getElementById('signupEmail').value.trim();
+  var password = document.getElementById('signupPassword').value;
+  var confirmPassword = document.getElementById('signupPasswordConfirm').value;
+
+  if (!username){ showAuthMsg('Username is required.', true); return; }
+  if (password.length < 6){ showAuthMsg('Password must be at least 6 characters.', true); return; }
+  if (password !== confirmPassword){ showAuthMsg('Passwords do not match.', true); return; }
+
+  var btn = document.getElementById('signupSubmitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Creating account…';
+  supabase.auth.signUp({
+    email: email,
+    password: password,
+    options: { data: { username: username } }
+  })
+    .then(function(res){
+      if (res.error) throw res.error;
+      var user = res.data && res.data.user;
+      // With "Confirm email" on, Supabase won't error on a duplicate,
+      // already-confirmed email (to avoid leaking who's registered) —
+      // it just returns a user with an empty identities array instead.
+      if (user && user.identities && user.identities.length === 0){
+        setAuthMode('login');
+        document.getElementById('loginEmail').value = email;
+        showAuthMsg('This email is already registered. Log in below.', true);
+        return;
+      }
+      setAuthMode('login');
+      document.getElementById('loginEmail').value = email;
+      showAuthMsg('Account created. Check ' + email + ' for a confirmation link — clicking it logs you in.', false);
+    })
+    .catch(function(err){
+      var msg = (err && err.message) || 'Could not create account.';
+      if (/already registered/i.test(msg)){
+        setAuthMode('login');
+        document.getElementById('loginEmail').value = email;
+        msg = 'This email is already registered. Log in below.';
+      }
+      showAuthMsg(msg, true);
+    })
+    .finally(function(){
+      btn.disabled = false;
+      btn.textContent = 'Sign up';
     });
 }
 
@@ -1177,7 +1289,7 @@ function parseAuthErrorFromUrl(){
   var hash = window.location.hash || '';
   if (hash.indexOf('error=') === -1) return null;
   var params = new URLSearchParams(hash.replace(/^#/, ''));
-  var desc = params.get('error_description') || params.get('error') || 'Sign-in link is invalid or expired.';
+  var desc = params.get('error_description') || params.get('error') || 'Confirmation link is invalid or expired.';
   history.replaceState(null, '', window.location.pathname + window.location.search);
   return desc.replace(/\+/g, ' ');
 }
@@ -1360,7 +1472,10 @@ function wire(){
     if (e.key === 'Escape' && !document.getElementById('addModal').hidden) closeAddModal();
   });
 
-  document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
+  document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
+  document.getElementById('signupForm').addEventListener('submit', handleSignupSubmit);
+  document.getElementById('toSignupBtn').addEventListener('click', function(){ setAuthMode('signup'); });
+  document.getElementById('toLoginBtn').addEventListener('click', function(){ setAuthMode('login'); });
   document.getElementById('signOutBtn').addEventListener('click', function(){
     supabase.auth.signOut();
   });
