@@ -18,6 +18,8 @@ drop view if exists daily_spending;
 drop view if exists daily_totals;
 drop view if exists category_spending;
 drop view if exists income_category_spending;
+drop view if exists expense_category_totals;
+drop view if exists income_category_totals;
 drop view if exists bad_spending_reasons;
 drop view if exists running_balance;
 drop view if exists overall_totals;
@@ -51,7 +53,7 @@ group by user_id, date;
 -- ---------- 3. Expense category breakdown per month, split Normal vs Bad ----------
 -- (matches the "where it went" chart; grouped by month so the client
 -- can filter it to whatever period is selected, same as monthly_totals)
-create view category_spending
+create view expense_category_totals
 with (security_invoker = on) as
 select
   user_id,
@@ -66,7 +68,7 @@ group by user_id, date_trunc('month', date), coalesce(nullif(expense_category, '
 -- ---------- 4. Income category breakdown per month ----------
 -- Income categories are kept separate from expense categories and only
 -- include positive transactions.
-create view income_category_spending
+create view income_category_totals
 with (security_invoker = on) as
 select
   user_id,
@@ -79,7 +81,7 @@ group by user_id, date_trunc('month', date), coalesce(nullif(income_category, ''
 
 -- ---------- 5. Bad-spending reasons per month (grouped by remarks) ----------
 -- (matches the "bad spending" reckoning list; grouped by month for the
--- same period-filtering reason as category_spending above)
+-- same period-filtering reason as expense_category_totals above)
 create view bad_spending_reasons
 with (security_invoker = on) as
 select

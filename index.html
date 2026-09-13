@@ -565,13 +565,13 @@
         <label for="fName">Name</label>
         <input type="text" id="fName" placeholder="e.g. Coffee, Salary" required>
       </div>
-      <div class="row-2">
+      <div class="row-2" id="txCategoryStatusRow">
         <div class="field">
           <label for="fCategory">Category</label>
-          <input type="text" id="fCategory" list="fCategoryList" placeholder="e.g. Salary or Food">
+          <input type="text" id="fCategory" list="fCategoryList" placeholder="e.g. Food">
           <datalist id="fCategoryList"></datalist>
         </div>
-        <div class="field" id="txStatusField">
+        <div class="field">
           <label for="fStatus">Status</label>
           <select id="fStatus">
             <option value="normal">Normal</option>
@@ -712,7 +712,7 @@ var state = {
   data: [],           // raw transactions (for the table/search/chips only)
   monthly: [],        // monthly_totals rows: {month, inflow, outflow, net, bad}
   daily: [],          // daily_totals rows: {date, inflow, normal, bad}
-  categoryMonthly: [],// category_spending rows: {month, category, normal, bad}
+  categoryMonthly: [],// expense_category_totals rows: {month, category, normal, bad}
   badReasonsMonthly: [], // bad_spending_reasons rows: {month, reason, times, total}
   balanceSeries: [],  // running_balance, deduped to one row per date: {date, balance}
   overall: { inflow: 0, outflow: 0, balance: 0, bad: 0 }, // overall_totals, all-time
@@ -1302,9 +1302,9 @@ function renderTable(){
 
     var tdC = document.createElement('td');
     tdC.className = 'cat';
-    if (t.c){
+    if (t.a < 0){
       var chip = document.createElement('span');
-      chip.textContent = t.c;
+      chip.textContent = t.c || 'Uncategorised';
       tdC.appendChild(chip);
     }
 
@@ -1827,7 +1827,7 @@ function fetchData(isRefresh, isRetry){
     supabase.from(TABLE_NAME).select('*').order('date', { ascending: true }),
     supabase.from('monthly_totals').select('*').order('month', { ascending: true }),
     supabase.from('daily_totals').select('*').order('date', { ascending: true }),
-    supabase.from('category_spending').select('*'),
+    supabase.from('expense_category_totals').select('*'),
     supabase.from('bad_spending_reasons').select('*'),
     supabase.from('running_balance').select('*').order('date', { ascending: true }),
     supabase.from('overall_totals').select('*')
@@ -1923,8 +1923,9 @@ function setAddTxType(type){
   var outBtn = inBtn.nextElementSibling;
   inBtn.className = type === 'in' ? 'on in-on' : '';
   outBtn.className = type === 'out' ? 'on out-on' : '';
-  document.getElementById('txStatusField').hidden = type === 'in';
+  document.getElementById('txCategoryStatusRow').hidden = type === 'in';
   if (type === 'in'){
+    document.getElementById('fCategory').value = '';
     document.getElementById('fStatus').value = 'normal';
   }
 }
@@ -2022,7 +2023,7 @@ function handleAddSubmit(e){
     d: document.getElementById('fDate').value,
     n: document.getElementById('fName').value.trim(),
     a: addTxType === 'in' ? amount : -amount,
-    c: document.getElementById('fCategory').value.trim(),
+    c: addTxType === 'in' ? '' : document.getElementById('fCategory').value.trim(),
     st: addTxType === 'in' ? '' : document.getElementById('fStatus').value,
     acc: document.getElementById('fAccount').value.trim(),
     p: document.getElementById('fPerson').value.trim(),
