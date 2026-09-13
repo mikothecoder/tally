@@ -1045,51 +1045,30 @@ function destroyCharts(){
   });
 }
 
-/* Draws amounts on the daily bars:
-   - one spending type that day  -> amount on top of the bar
-   - both Normal and Bad         -> each amount inside its segment, total on top
-   Labels skip when bars get too narrow or segments too short to stay readable. */
+/* Draws one total above each daily stacked bar. */
 function labelNum(n){ return fmtCompact.format(n); }
 var stackLabels = {
   id: 'stackLabels',
   afterDatasetsDraw: function(chart){
     var ctx = chart.ctx;
     var n = chart.data.labels.length;
-    var dsCount = chart.data.datasets.length;
     ctx.save();
     ctx.textAlign = 'center';
     ctx.font = "700 10px 'Inter', system-ui, sans-serif";
     for (var i = 0; i < n; i++){
-      var segs = [];
-      for (var d = 0; d < dsCount; d++){
-        var v = Number(chart.data.datasets[d].data[i]) || 0;
-        if (v <= 0) continue;
-        var meta = chart.getDatasetMeta(d);
-        var el = meta.data[i];
-        if (el) segs.push({ v: v, el: el });
-      }
-      if (!segs.length) continue;
-      var x = segs[0].el.x;
-      var barW = segs[0].el.width || 0;
-      if (barW < 22) continue;
-      var total = 0, topY = Infinity;
-      segs.forEach(function(s){ total += s.v; if (s.el.y < topY) topY = s.el.y; });
-      if (segs.length === 1){
-        ctx.fillStyle = '#F5F5F7';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(labelNum(segs[0].v), x, topY - 3);
-      } else {
-        segs.forEach(function(s){
-          var h = Math.abs(s.el.base - s.el.y);
-          if (h < 13) return;
-          ctx.fillStyle = '#0B0B0F';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(labelNum(s.v), x, (s.el.y + s.el.base) / 2);
-        });
-        ctx.fillStyle = '#F5F5F7';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText(labelNum(total), x, topY - 3);
-      }
+      var total = 0, topY = Infinity, x = null;
+      chart.data.datasets.forEach(function(dataset, d){
+        total += Number(dataset.data[i]) || 0;
+        var el = chart.getDatasetMeta(d).data[i];
+        if (el){
+          x = el.x;
+          if (el.y < topY) topY = el.y;
+        }
+      });
+      if (!x || total <= 0) continue;
+      ctx.fillStyle = '#F5F5F7';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(labelNum(total), x, topY - 3);
     }
     ctx.restore();
   }
@@ -1151,7 +1130,7 @@ function renderCharts(){
         }
       },
       scales: {
-        x: { stacked: true, grid: { display: false }, categoryPercentage: .72, barPercentage: .68 },
+        x: { stacked: true, grid: { display: false }, categoryPercentage: .72, barPercentage: .34 },
         y: { stacked: true, grace: '18%', ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } }
       }
     },
