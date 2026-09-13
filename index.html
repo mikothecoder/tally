@@ -1353,7 +1353,7 @@ function applyLedger(tx){
     var t = tx[i];
     var d = normalizeDate(t.d);
     if (!d || typeof t.a !== 'number' || isNaN(t.a)) continue;
-    clean.push({ d: d, n: t.n || '(no name)', a: t.a, c: t.c || '', acc: t.acc || '', st: t.st || '', p: t.p || '', r: t.r || '' });
+    clean.push({ id: t.id, d: d, n: t.n || '(no name)', a: t.a, c: t.c || '', acc: t.acc || '', st: t.st || '', p: t.p || '', r: t.r || '' });
   }
   state.data = clean;
   state.loadedAt = new Date();
