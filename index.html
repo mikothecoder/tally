@@ -123,8 +123,13 @@
   .field-hint.checking{color:var(--muted)}
   .field-hint.ok{color:#4ADE80}
   .field-hint.bad{color:var(--bad)}
-  .category-recommendation{display:block;background:none;border:0;color:var(--accent);font:inherit;font-size:11.5px;padding:0;text-align:left;cursor:pointer}
-  .category-recommendation:hover{text-decoration:underline}
+  .category-picker{position:relative}
+  .category-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px;box-shadow:0 12px 28px rgba(0,0,0,.35);max-height:170px;overflow:auto}
+  .category-menu[hidden]{display:none}
+  .category-option{display:flex;width:100%;align-items:center;background:transparent;border:0;border-radius:6px;color:var(--ink);font:inherit;font-size:12.5px;padding:8px 9px;text-align:left;cursor:pointer}
+  .category-option:hover,.category-option:focus-visible{background:rgba(37,211,102,.12);color:var(--accent)}
+  .category-option.add-new{color:var(--accent);border-top:1px solid var(--line);margin-top:4px;border-radius:0 0 6px 6px}
+  .category-empty{color:var(--muted);font-size:12px;padding:8px 9px}
   .field input,.field select{
     background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);
     color:var(--ink);font:inherit;font-size:13.5px;padding:9px 11px;width:100%;
@@ -570,9 +575,10 @@
       <div class="row-2" id="txCategoryStatusRow">
         <div class="field">
           <label for="fCategory" id="fCategoryLabel">Expense category</label>
-          <input type="text" id="fCategory" list="fCategoryList" placeholder="Select or add new" autocomplete="off">
-          <datalist id="fCategoryList"></datalist>
-          <button type="button" class="category-recommendation" id="categoryRecommendation" hidden></button>
+          <div class="category-picker">
+            <input type="text" id="fCategory" placeholder="Select or add new" autocomplete="off">
+            <div class="category-menu" id="categoryMenu" hidden></div>
+          </div>
         </div>
         <div class="field">
           <label for="fStatus">Status</label>
@@ -1305,7 +1311,7 @@ function renderTable(){
     tdType.className = 'spending-type';
     var spendingType = (t.st || '').toLowerCase();
     tdType.textContent = t.a >= 0
-      ? (spendingType ? spendingType.charAt(0).toUpperCase() + spendingType.slice(1) : 'Empty')
+      ? (spendingType ? spendingType.charAt(0).toUpperCase() + spendingType.slice(1) : '')
       : (spendingType === 'bad' ? 'Bad' : 'Normal');
 
     var tdPeople = document.createElement('td');
@@ -1903,20 +1909,13 @@ var addTxType = 'in';
 var editingTransactionId = null;
 var deletingTransaction = null;
 
-function fillCategoryList(){
+function fillCategoryList(showMenu){
   var cats = {};
   state.data.forEach(function(t){
     var category = addTxType === 'in' ? t.ic : t.ec;
     if (category) cats[category] = true;
   });
-  var list = document.getElementById('fCategoryList');
-  list.innerHTML = '';
-  Object.keys(cats).sort().forEach(function(c){
-    var o = document.createElement('option');
-    o.value = c;
-    list.appendChild(o);
-  });
-  updateCategoryRecommendation();
+  renderCategoryMenu(Object.keys(cats).sort(), showMenu === true);
 }
 
 function categoryDistance(a, b){
@@ -1935,35 +1934,41 @@ function categoryDistance(a, b){
   return row[b.length];
 }
 
-function updateCategoryRecommendation(){
+function renderCategoryMenu(categories, showMenu){
   var input = document.getElementById('fCategory');
-  var recommendation = document.getElementById('categoryRecommendation');
+  var menu = document.getElementById('categoryMenu');
   var query = input.value.trim().toLowerCase();
-  var categories = {};
-  state.data.forEach(function(t){
-    var category = addTxType === 'in' ? t.ic : t.ec;
-    if (category) categories[category] = true;
+  var filtered = categories.filter(function(category){
+    return !query || category.toLowerCase().indexOf(query) !== -1 || categoryDistance(query, category.toLowerCase()) <= 2;
   });
-  var values = Object.keys(categories);
-  var best = null;
-  var bestScore = Infinity;
-  values.forEach(function(category){
-    var normalized = category.toLowerCase();
-    if (!query || normalized === query) return;
-    var score = normalized.indexOf(query) === 0 ? 0 : normalized.indexOf(query) !== -1 ? 1 : categoryDistance(query, normalized) <= 2 ? 2 : Infinity;
-    if (score < bestScore){ best = category; bestScore = score; }
-  });
-  if (!best){
-    recommendation.hidden = true;
-    recommendation.textContent = '';
-    return;
+  menu.innerHTML = '';
+  if (filtered.length){
+    filtered.forEach(function(category){
+      var option = document.createElement('button');
+      option.type = 'button';
+      option.className = 'category-option';
+      option.textContent = category;
+      option.addEventListener('click', function(){
+        input.value = category;
+        menu.hidden = true;
+      });
+      menu.appendChild(option);
+    });
+  } else {
+    var empty = document.createElement('div');
+    empty.className = 'category-empty';
+    empty.textContent = 'No matching category';
+    menu.appendChild(empty);
   }
-  recommendation.hidden = false;
-  recommendation.textContent = 'Use existing category: ' + best;
-  recommendation.onclick = function(){
-    input.value = best;
-    recommendation.hidden = true;
-  };
+  if (query && !categories.some(function(category){ return category.toLowerCase() === query; })){
+    var add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'category-option add-new';
+    add.textContent = 'Add new: ' + input.value.trim();
+    add.addEventListener('click', function(){ menu.hidden = true; input.focus(); });
+    menu.appendChild(add);
+  }
+  menu.hidden = !showMenu;
 }
 
 function openAddModal(){
@@ -2010,7 +2015,6 @@ function openTransactionModal(t){
   document.getElementById('fRemarks').value = t.r || '';
   setAddTxType(t.a >= 0 ? 'in' : 'out');
   document.getElementById('fCategory').value = transactionCategory(t) || '';
-  updateCategoryRecommendation();
   document.getElementById('fStatus').value = t.st || 'normal';
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
@@ -2306,8 +2310,11 @@ function wire(){
     state.q = e.target.value;
     renderTable();
   });
-  document.getElementById('fCategory').addEventListener('input', updateCategoryRecommendation);
-  document.getElementById('fCategory').addEventListener('focus', fillCategoryList);
+  document.getElementById('fCategory').addEventListener('input', function(){ fillCategoryList(true); });
+  document.getElementById('fCategory').addEventListener('focus', function(){ fillCategoryList(true); });
+  document.addEventListener('click', function(e){
+    if (!e.target.closest('.category-picker')) document.getElementById('categoryMenu').hidden = true;
+  });
   document.getElementById('periodBtn').addEventListener('click', openDateRangeModal);
   document.getElementById('dateRangeForm').addEventListener('submit', handleDateRangeSubmit);
   document.getElementById('cancelDateRangeBtn').addEventListener('click', closeDateRangeModal);
