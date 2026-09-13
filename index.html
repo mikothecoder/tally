@@ -1300,7 +1300,7 @@ function renderTable(){
 
     var tdType = document.createElement('td');
     tdType.className = 'spending-type';
-    tdType.textContent = t.a >= 0 ? 'Income' : (t.st || 'Normal');
+    tdType.textContent = t.a >= 0 ? (t.st || 'Empty') : (t.st || 'Normal');
 
     var tdPeople = document.createElement('td');
     tdPeople.className = 'people';
