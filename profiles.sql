@@ -69,3 +69,14 @@ $$;
 
 -- Callable before login (anon) and after (authenticated).
 grant execute on function get_email_for_username(text) to anon, authenticated;
+
+-- Enforces one account per username (case-insensitive, so "Miko" and
+-- "miko" can't coexist). Without this, get_email_for_username's
+-- `limit 1` would silently resolve to whichever of two same-named
+-- accounts happens to match first, permanently locking the other
+-- person out of username login. NULLs (shouldn't happen - the
+-- frontend requires a username at signup - but just in case) don't
+-- count as duplicates of each other under a unique index, so this
+-- won't block signups if display_name is ever missing.
+create unique index if not exists profiles_display_name_unique_idx
+  on profiles (lower(display_name));

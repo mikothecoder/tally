@@ -1374,6 +1374,13 @@ function handleSignupSubmit(e){
         setAuthMode('login');
         document.getElementById('loginEmail').value = email;
         msg = 'This email is already registered. Log in below.';
+      } else if (/duplicate key|profiles_display_name|database error saving new user/i.test(msg)){
+        // The only thing that can make the handle_new_user() trigger
+        // fail is the unique index on display_name - a duplicate
+        // username. Supabase wraps trigger failures in a generic
+        // "Database error saving new user" message, so that's treated
+        // as this case too since it's the only cause right now.
+        msg = 'That username is already taken. Try another.';
       }
       showAuthMsg(msg, true);
     })
