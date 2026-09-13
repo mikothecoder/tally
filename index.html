@@ -238,8 +238,10 @@
   .auth-msg{margin-top:14px;font-size:13px;color:var(--muted)}
   .auth-msg.err{color:var(--bad)}
   .auth-tabs{display:flex;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:20px}
+  .auth-tabs[hidden]{display:none}
   .auth-tabs button{flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;padding:10px 0;cursor:pointer}
   .auth-tabs button.on{background:rgba(249,115,22,.16);color:var(--accent)}
+  .link-btn{background:none;border:none;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;padding:0;text-decoration:underline;align-self:center}
 
   .toast{
     position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
@@ -427,6 +429,7 @@
       <input type="password" id="loginPassword" required>
     </div>
     <button type="submit" class="btn primary" id="loginSubmitBtn">Log in</button>
+    <button type="button" class="link-btn" id="forgotPasswordBtn">Forgot password, or never set one? Send a reset link</button>
   </form>
 
   <form id="signupForm" hidden>
@@ -447,6 +450,18 @@
       <input type="password" id="signupPasswordConfirm" minlength="6" required>
     </div>
     <button type="submit" class="btn primary" id="signupSubmitBtn">Sign up</button>
+  </form>
+
+  <form id="recoveryForm" hidden>
+    <div class="field">
+      <label for="recoveryPassword">New password</label>
+      <input type="password" id="recoveryPassword" minlength="6" required>
+    </div>
+    <div class="field">
+      <label for="recoveryPasswordConfirm">Confirm new password</label>
+      <input type="password" id="recoveryPasswordConfirm" minlength="6" required>
+    </div>
+    <button type="submit" class="btn primary" id="recoverySubmitBtn">Set password</button>
   </form>
 
   <div class="auth-msg" id="authMsg" hidden></div>
@@ -1153,12 +1168,12 @@ function showError(msg){
 var currentUser = null;
 var authMode = 'login';
 
-function showAuthPanel(){
+function showAuthPanel(mode){
   document.getElementById('splash').classList.add('hide');
   document.getElementById('app').hidden = true;
   document.getElementById('errorPanel').hidden = true;
   document.getElementById('authPanel').hidden = false;
-  setAuthMode('login');
+  setAuthMode(mode || 'login');
 }
 function hideAuthPanel(){
   document.getElementById('authPanel').hidden = true;
@@ -1168,13 +1183,57 @@ function setAuthMode(mode){
   authMode = mode;
   document.getElementById('loginForm').hidden = mode !== 'login';
   document.getElementById('signupForm').hidden = mode !== 'signup';
-  document.getElementById('authTitle').textContent = mode === 'login' ? 'Log in to Tally' : 'Create your Tally account';
-  document.getElementById('authSubtitle').textContent = mode === 'login'
-    ? 'Enter your email and password.'
-    : 'Pick a username, then set your email and password.';
+  document.getElementById('recoveryForm').hidden = mode !== 'recovery';
+  document.getElementById('authTabs').hidden = mode === 'recovery';
+  document.getElementById('authTitle').textContent =
+    mode === 'login' ? 'Log in to Tally' :
+    mode === 'signup' ? 'Create your Tally account' :
+    'Set a new password';
+  document.getElementById('authSubtitle').textContent =
+    mode === 'login' ? 'Enter your email and password.' :
+    mode === 'signup' ? 'Pick a username, then set your email and password.' :
+    'Choose a password for your account.';
   document.getElementById('tabLogin').className = mode === 'login' ? 'on' : '';
   document.getElementById('tabSignup').className = mode === 'signup' ? 'on' : '';
   hideAuthMsg();
+}
+
+function handleForgotPassword(){
+  var email = document.getElementById('loginEmail').value.trim();
+  if (!email){ showAuthMsg('Enter your email above first, then click this.', true); return; }
+  supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.href })
+    .then(function(res){
+      if (res.error) throw res.error;
+      showAuthMsg('Check ' + email + ' for a link to set your password.', false);
+    })
+    .catch(function(err){
+      showAuthMsg((err && err.message) || 'Could not send the reset link.', true);
+    });
+}
+
+function handleRecoverySubmit(e){
+  e.preventDefault();
+  var password = document.getElementById('recoveryPassword').value;
+  var confirmPassword = document.getElementById('recoveryPasswordConfirm').value;
+  if (password.length < 6){ showAuthMsg('Password must be at least 6 characters.', true); return; }
+  if (password !== confirmPassword){ showAuthMsg('Passwords do not match.', true); return; }
+
+  var btn = document.getElementById('recoverySubmitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  supabase.auth.updateUser({ password: password })
+    .then(function(res){
+      if (res.error) throw res.error;
+      hideAuthPanel();
+      initApp();
+    })
+    .catch(function(err){
+      showAuthMsg((err && err.message) || 'Could not set password.', true);
+    })
+    .finally(function(){
+      btn.disabled = false;
+      btn.textContent = 'Set password';
+    });
 }
 
 function hideAuthMsg(){
@@ -1475,6 +1534,8 @@ function wire(){
 
   document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
   document.getElementById('signupForm').addEventListener('submit', handleSignupSubmit);
+  document.getElementById('forgotPasswordBtn').addEventListener('click', handleForgotPassword);
+  document.getElementById('recoveryForm').addEventListener('submit', handleRecoverySubmit);
   document.getElementById('tabLogin').addEventListener('click', function(){ setAuthMode('login'); });
   document.getElementById('tabSignup').addEventListener('click', function(){ setAuthMode('signup'); });
   document.getElementById('signOutBtn').addEventListener('click', function(){
@@ -1506,7 +1567,10 @@ if (linkError){
 }
 
 supabase.auth.onAuthStateChange(function(event, session){
-  if (event === 'SIGNED_IN' && session){
+  if (event === 'PASSWORD_RECOVERY'){
+    if (session) currentUser = session.user;
+    showAuthPanel('recovery');
+  } else if (event === 'SIGNED_IN' && session && authMode !== 'recovery'){
     currentUser = session.user;
     hideAuthPanel();
     initApp();
