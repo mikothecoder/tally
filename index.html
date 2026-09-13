@@ -567,7 +567,7 @@
       </div>
       <div class="row-2" id="txCategoryStatusRow">
         <div class="field">
-          <label for="fCategory">Category</label>
+          <label for="fCategory" id="fCategoryLabel">Expense category</label>
           <input type="text" id="fCategory" list="fCategoryList" placeholder="e.g. Food">
           <datalist id="fCategoryList"></datalist>
         </div>
@@ -681,7 +681,8 @@ function rowToTx(row){
     d: row.date,
     n: row.name,
     a: Number(row.amount),
-    c: row.category,
+    ec: row.expense_category || '',
+    ic: row.income_category || '',
     acc: row.account,
     st: row.spending_type,
     p: row.people,
@@ -693,12 +694,17 @@ function txToRow(t){
     date: t.d,
     name: t.n,
     amount: t.a,
-    category: t.c,
+    expense_category: t.ec || '',
+    income_category: t.ic || '',
     account: t.acc,
     spending_type: t.st,
     people: t.p,
     remarks: t.r
   };
+}
+
+function transactionCategory(t){
+  return t.a >= 0 ? t.ic : t.ec;
 }
 
 var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1144,7 +1150,7 @@ function renderCharts(){
   if (state.period && state.period.indexOf('custom:') === 0){
     state.data.filter(inPeriod).forEach(function(t){
       if (t.a < 0){
-        var cat = t.c || 'Uncategorised';
+        var cat = t.ec || 'Uncategorised';
         var isBad = (t.st || '').toLowerCase() === 'bad';
         if (!byCat[cat]) byCat[cat] = { normal: 0, bad: 0 };
         if (isBad) byCat[cat].bad += -t.a;
@@ -1218,7 +1224,7 @@ function renderCharts(){
 /* ---------- rendering: table ---------- */
 function renderChips(){
   var cats = {};
-  periodTx().forEach(function(t){ if (t.a < 0) cats[t.c || 'Uncategorised'] = true; });
+  periodTx().forEach(function(t){ if (t.a < 0) cats[t.ec || 'Uncategorised'] = true; });
   var keys = Object.keys(cats).sort();
   if (state.cat !== 'all' && !cats[state.cat]) state.cat = 'all';
   var box = document.getElementById('catChips');
@@ -1240,9 +1246,9 @@ function renderChips(){
 function renderTable(){
   var q = state.q.trim().toLowerCase();
   var rows = periodTx().filter(function(t){
-    if (state.cat !== 'all' && (t.c || 'Uncategorised') !== state.cat) return false;
+    if (state.cat !== 'all' && (t.ec || 'Uncategorised') !== state.cat) return false;
     if (!q) return true;
-    return (t.n + ' ' + (t.c||'') + ' ' + (t.acc||'') + ' ' + (t.st||'') + ' ' + (t.r||'') + ' ' + (t.p||'')).toLowerCase().indexOf(q) !== -1;
+    return (t.n + ' ' + (transactionCategory(t)||'') + ' ' + (t.acc||'') + ' ' + (t.st||'') + ' ' + (t.r||'') + ' ' + (t.p||'')).toLowerCase().indexOf(q) !== -1;
   });
   var indexed = rows.map(function(t, i){ return { t: t, i: i }; });
   indexed.sort(function(a,b){
@@ -1280,7 +1286,7 @@ function renderTable(){
     b.textContent = t.n;
     tdN.appendChild(b);
     var subBits = [];
-    if (t.c && t.a < 0) subBits.push(t.c);
+    if (transactionCategory(t)) subBits.push(transactionCategory(t));
     if (t.r) subBits.push(t.r);
     if (subBits.length){
       var sm = document.createElement('small');
@@ -1304,7 +1310,7 @@ function renderTable(){
     tdC.className = 'cat';
     if (t.a < 0){
       var chip = document.createElement('span');
-      chip.textContent = t.c || 'Uncategorised';
+      chip.textContent = transactionCategory(t) || 'Uncategorised';
       tdC.appendChild(chip);
     }
 
@@ -1353,7 +1359,7 @@ function applyLedger(tx){
     var t = tx[i];
     var d = normalizeDate(t.d);
     if (!d || typeof t.a !== 'number' || isNaN(t.a)) continue;
-    clean.push({ id: t.id, d: d, n: t.n || '(no name)', a: t.a, c: t.c || '', acc: t.acc || '', st: t.st || '', p: t.p || '', r: t.r || '' });
+    clean.push({ id: t.id, d: d, n: t.n || '(no name)', a: t.a, ec: t.ec || '', ic: t.ic || '', acc: t.acc || '', st: t.st || '', p: t.p || '', r: t.r || '' });
   }
   state.data = clean;
   state.loadedAt = new Date();
@@ -1893,7 +1899,10 @@ var deletingTransaction = null;
 
 function fillCategoryList(){
   var cats = {};
-  state.data.forEach(function(t){ if (t.c) cats[t.c] = true; });
+  state.data.forEach(function(t){
+    var category = addTxType === 'in' ? t.ic : t.ec;
+    if (category) cats[category] = true;
+  });
   var list = document.getElementById('fCategoryList');
   list.innerHTML = '';
   Object.keys(cats).sort().forEach(function(c){
@@ -1924,6 +1933,9 @@ function setAddTxType(type){
   inBtn.className = type === 'in' ? 'on in-on' : '';
   outBtn.className = type === 'out' ? 'on out-on' : '';
   document.getElementById('txCategoryStatusRow').hidden = type === 'in';
+  document.getElementById('fCategoryLabel').textContent = type === 'in' ? 'Income category' : 'Expense category';
+  document.getElementById('fCategory').placeholder = type === 'in' ? 'e.g. Salary' : 'e.g. Food';
+  fillCategoryList();
   if (type === 'in'){
     document.getElementById('fCategory').value = '';
     document.getElementById('fStatus').value = 'normal';
@@ -1943,7 +1955,7 @@ function openTransactionModal(t){
   document.getElementById('fPerson').value = t.p || '';
   document.getElementById('fRemarks').value = t.r || '';
   setAddTxType(t.a >= 0 ? 'in' : 'out');
-  document.getElementById('fCategory').value = t.c || '';
+  document.getElementById('fCategory').value = transactionCategory(t) || '';
   document.getElementById('fStatus').value = t.st || 'normal';
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
@@ -2023,7 +2035,8 @@ function handleAddSubmit(e){
     d: document.getElementById('fDate').value,
     n: document.getElementById('fName').value.trim(),
     a: addTxType === 'in' ? amount : -amount,
-    c: addTxType === 'in' ? '' : document.getElementById('fCategory').value.trim(),
+    ec: addTxType === 'in' ? '' : document.getElementById('fCategory').value.trim(),
+    ic: addTxType === 'in' ? document.getElementById('fCategory').value.trim() : '',
     st: addTxType === 'in' ? '' : document.getElementById('fStatus').value,
     acc: document.getElementById('fAccount').value.trim(),
     p: document.getElementById('fPerson').value.trim(),
