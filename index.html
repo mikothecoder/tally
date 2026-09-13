@@ -47,7 +47,7 @@
   .topbar.scrolled{border-bottom-color:var(--line)}
   .profile-trigger{display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;padding:2px 0;text-align:left}
   .profile-trigger:hover .profile-name{color:var(--accent)}
-  .profile-avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--surface-2);display:block}
+  .profile-avatar{width:36px;height:36px;border-radius:50%;background-color:var(--surface-2);background-position:center;background-size:cover;display:block}
   .profile-placeholder{display:flex;align-items:center;justify-content:center;color:var(--muted)}
   .profile-placeholder svg{width:21px;height:21px}
   .profile-name{font-weight:700;font-size:13.5px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1665,23 +1665,27 @@ function handleDeleteConfirm(){
 function setProfileIdentity(name, avatarUrl){
   var nameEl = document.getElementById('profileName');
   var avatarEl = document.getElementById('profileAvatar');
+  var showPlaceholder = function(){
+    avatarEl.className = 'profile-avatar profile-placeholder';
+    avatarEl.style.backgroundImage = '';
+    avatarEl.removeAttribute('aria-label');
+    avatarEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-3.4 3.2-5.2 7.5-5.2s6.7 1.8 7.5 5.2"></path></svg>';
+  };
   nameEl.textContent = name || 'Account';
   avatarEl.innerHTML = '';
+  avatarEl.style.backgroundImage = '';
   if (avatarUrl){
-    avatarEl.className = 'profile-avatar';
-    avatarEl.src = avatarUrl;
-    avatarEl.alt = name || 'Profile picture';
-    avatarEl.onerror = function(){
-      avatarEl.onerror = null;
-      avatarEl.className = 'profile-avatar profile-placeholder';
-      avatarEl.removeAttribute('src');
-      avatarEl.alt = '';
-      avatarEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-3.4 3.2-5.2 7.5-5.2s6.7 1.8 7.5 5.2"></path></svg>';
+    showPlaceholder();
+    var image = new Image();
+    image.onload = function(){
+      avatarEl.className = 'profile-avatar';
+      avatarEl.style.backgroundImage = 'url(' + JSON.stringify(avatarUrl) + ')';
+      avatarEl.setAttribute('aria-label', name || 'Profile picture');
     };
+    image.onerror = showPlaceholder;
+    image.src = avatarUrl;
   } else {
-    avatarEl.className = 'profile-avatar profile-placeholder';
-    avatarEl.alt = '';
-    avatarEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-3.4 3.2-5.2 7.5-5.2s6.7 1.8 7.5 5.2"></path></svg>';
+    showPlaceholder();
   }
 }
 
