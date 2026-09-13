@@ -114,6 +114,10 @@
   .modal-card h2{font-size:16px;font-weight:700;margin-bottom:16px}
   .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
   .field label{font-size:12px;color:var(--muted)}
+  .field-hint{font-size:11.5px;min-height:14px}
+  .field-hint.checking{color:var(--muted)}
+  .field-hint.ok{color:#4ADE80}
+  .field-hint.bad{color:var(--bad)}
   .field input,.field select{
     background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);
     color:var(--ink);font:inherit;font-size:13.5px;padding:9px 11px;width:100%;
@@ -448,7 +452,8 @@
   <form id="signupForm" hidden>
     <div class="field">
       <label for="signupUsername">Username</label>
-      <input type="text" id="signupUsername" placeholder="e.g. Miko" required>
+      <input type="text" id="signupUsername" placeholder="e.g. Miko" required autocomplete="off">
+      <div class="field-hint" id="usernameHint"></div>
     </div>
     <div class="field">
       <label for="signupEmail">Email</label>
@@ -1250,6 +1255,46 @@ function resolveLoginEmail(identifier){
   });
 }
 
+// Live username-availability check on signup, debounced so it only
+// fires once typing pauses. Reuses get_email_for_username (already
+// exposed to anon for username login) - a non-null result means the
+// username is taken. This is a UX assist only; the unique index in
+// profiles.sql is what actually enforces it, so a race between two
+// people checking the same name at once still ends with only one of
+// them able to sign up, just caught later with a clear error either way.
+var usernameCheckTimer = null;
+var usernameCheckSeq = 0;
+
+function checkUsernameAvailability(){
+  var hint = document.getElementById('usernameHint');
+  var username = document.getElementById('signupUsername').value.trim();
+  clearTimeout(usernameCheckTimer);
+
+  if (!username){
+    hint.className = 'field-hint';
+    hint.textContent = '';
+    return;
+  }
+
+  hint.className = 'field-hint checking';
+  hint.textContent = 'Checking…';
+
+  var seq = ++usernameCheckSeq;
+  usernameCheckTimer = setTimeout(function(){
+    supabase.rpc('get_email_for_username', { uname: username }).then(function(res){
+      if (seq !== usernameCheckSeq) return; // a newer keystroke already superseded this check
+      if (res.error){ hint.className = 'field-hint'; hint.textContent = ''; return; }
+      if (res.data){
+        hint.className = 'field-hint bad';
+        hint.textContent = 'Username is taken';
+      } else {
+        hint.className = 'field-hint ok';
+        hint.textContent = 'Username is available';
+      }
+    });
+  }, 450);
+}
+
 function handleForgotPassword(){
   var identifier = document.getElementById('loginEmail').value.trim();
   if (!identifier){ showAuthMsg('Enter your email or username above first, then click this.', true); return; }
@@ -1605,6 +1650,8 @@ function wirePasswordToggle(toggleId, inputId){
 }
 
 function wire(){
+  document.getElementById('signupUsername').addEventListener('input', checkUsernameAvailability);
+
   wirePasswordToggle('recoveryPasswordToggle', 'recoveryPassword');
   wirePasswordToggle('recoveryPasswordConfirmToggle', 'recoveryPasswordConfirm');
   wirePasswordToggle('loginPasswordToggle', 'loginPassword');
