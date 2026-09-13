@@ -1104,7 +1104,8 @@ function renderCharts(){
   }
   destroyCharts();
 
-  var accent = '#25D366', badC = '#EF4444', normC = '#64748B';
+  var accent = '#25D366', badC = '#EF4444';
+  var normC = getComputedStyle(document.documentElement).getPropertyValue('--normal').trim();
 
   // ----- hero: daily spending with amount labels -----
   var dailyInPeriod = state.daily.filter(function(row){ return periodMatch(row.date) && (row.normal + row.bad) > 0; });
