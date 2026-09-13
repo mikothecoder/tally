@@ -78,9 +78,38 @@
   .topbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
   select.period{
-    background:var(--surface-2);border:none;color:var(--ink);
-    font:inherit;font-size:13px;font-weight:500;
-    padding:9px 12px;border-radius:var(--radius-sm);cursor:pointer;
+    appearance:none;
+    -webkit-appearance:none;
+    -moz-appearance:none;
+    background-color:transparent;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2325D366' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat:no-repeat;
+    background-position:right 12px center;
+    background-size:12px 12px;
+    border:1.5px solid var(--accent);
+    color:var(--accent);
+    font:inherit;
+    font-size:13px;
+    font-weight:600;
+    padding:8px 34px 8px 14px;
+    border-radius:var(--radius-sm);
+    cursor:pointer;
+    transition:all .15s ease;
+  }
+  select.period:hover{
+    background-color:rgba(37,211,102,.08);
+    border-color:var(--accent-2);
+    color:var(--accent-2);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234ADE80' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  }
+  select.period:focus{
+    outline:none;
+    box-shadow:0 0 0 2px rgba(37,211,102,.35);
+  }
+  select.period option, select.period optgroup{
+    background-color:var(--surface-2);
+    color:var(--ink);
+    font-weight:500;
   }
 
   .search{
@@ -157,7 +186,6 @@
   .stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
   .stat-card .stat-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
   .stat-head span{color:var(--muted);font-size:12.5px;font-weight:500}
-  .stat-head .dots{color:var(--muted);font-size:16px;line-height:1}
   .stat-body{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
   .stat-value{font-size:21px;font-weight:800;letter-spacing:-.01em}
   .stat-value.net-pos{color:var(--accent)}
@@ -328,7 +356,7 @@
         <h2 class="section-heading">Overview</h2>
         <div class="stat-cards">
           <div class="card stat-card">
-            <div class="stat-head"><span>Balance</span><i class="dots">⋯</i></div>
+            <div class="stat-head"><span>Balance</span></div>
             <div class="stat-body">
               <div>
                 <div class="stat-value num" id="balanceNum">Rp0</div>
@@ -337,7 +365,7 @@
             </div>
           </div>
           <div class="card stat-card">
-            <div class="stat-head"><span>Total in</span><i class="dots">⋯</i></div>
+            <div class="stat-head"><span>Total in</span></div>
             <div class="stat-body">
               <div>
                 <div class="stat-value num" id="inflowNum">Rp0</div>
@@ -346,7 +374,7 @@
             </div>
           </div>
           <div class="card stat-card">
-            <div class="stat-head"><span>Total out</span><i class="dots">⋯</i></div>
+            <div class="stat-head"><span>Total out</span></div>
             <div class="stat-body">
               <div>
                 <div class="stat-value num" id="outflowNum">Rp0</div>
@@ -355,7 +383,7 @@
             </div>
           </div>
           <div class="card stat-card">
-            <div class="stat-head"><span>Net flow</span><i class="dots">⋯</i></div>
+            <div class="stat-head"><span>Net flow</span></div>
             <div class="stat-body">
               <div>
                 <div class="stat-value num" id="netNum">Rp0</div>
@@ -601,6 +629,36 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="dateRangeModal" hidden>
+  <div class="modal-card">
+    <h2>Select custom date range</h2>
+    <form id="dateRangeForm">
+      <div class="form-error" id="dateRangeError" hidden></div>
+      <div class="cats" style="margin-bottom:14px" id="dateRangePresets">
+        <button type="button" data-preset="7d">Last 7 days</button>
+        <button type="button" data-preset="30d">Last 30 days</button>
+        <button type="button" data-preset="thisMonth">This month</button>
+        <button type="button" data-preset="lastMonth">Last month</button>
+        <button type="button" data-preset="thisYear">This year</button>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="rangeStartDate">Start date</label>
+          <input type="date" id="rangeStartDate" required>
+        </div>
+        <div class="field">
+          <label for="rangeEndDate">End date</label>
+          <input type="date" id="rangeEndDate" required>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="cancelDateRangeBtn">Cancel</button>
+        <button type="submit" class="btn primary" id="applyDateRangeBtn">Apply range</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal-overlay" id="deleteConfirmModal" hidden>
   <div class="modal-card">
     <h2>Are you sure you want to delete this account?</h2>
@@ -711,10 +769,21 @@ function normalizeDate(raw){
 }
 
 /* ---------- derived data ---------- */
-/* state.period is 'all', 'y-YYYY' (yearly), or 'YYYY-MM' (monthly) */
+/* state.period is 'all', 'y-YYYY' (yearly), 'YYYY-MM' (monthly), or 'custom:YYYY-MM-DD:YYYY-MM-DD' */
+function formatCustomRange(startStr, endStr){
+  return dayLabel(startStr) + ' – ' + dayLabel(endStr);
+}
+
 function periodKeyMatch(d, key){
   if (!key) return false;
   if (key === 'all') return true;
+  if (key.indexOf('custom:') === 0){
+    var parts = key.split(':');
+    var start = parts[1], end = parts[2];
+    if (d.length === 10) return d >= start && d <= end;
+    if (d.length === 7) return d >= start.slice(0,7) && d <= end.slice(0,7);
+    return false;
+  }
   if (key.indexOf('y-') === 0) return d.slice(0,4) === key.slice(2);
   return d.slice(0,7) === key;
 }
@@ -724,6 +793,17 @@ function periodTx(){ return state.data.filter(inPeriod); }
 
 function prevPeriodKey(){
   if (state.period === 'all') return null;
+  if (state.period.indexOf('custom:') === 0){
+    var parts = state.period.split(':');
+    var s = new Date(parts[1] + 'T00:00:00'), e = new Date(parts[2] + 'T00:00:00');
+    var spanMs = e.getTime() - s.getTime();
+    var prevE = new Date(s.getTime() - 86400000);
+    var prevS = new Date(prevE.getTime() - spanMs);
+    var pad = function(n){ return ('0' + n).slice(-2); };
+    var sStr = prevS.getFullYear() + '-' + pad(prevS.getMonth() + 1) + '-' + pad(prevS.getDate());
+    var eStr = prevE.getFullYear() + '-' + pad(prevE.getMonth() + 1) + '-' + pad(prevE.getDate());
+    return 'custom:' + sStr + ':' + eStr;
+  }
   if (state.period.indexOf('y-') === 0){
     return 'y-' + (Number(state.period.slice(2)) - 1);
   }
@@ -733,11 +813,24 @@ function prevPeriodKey(){
   return y + '-' + ('0'+m).slice(-2);
 }
 
-// Sums pre-aggregated monthly_totals rows that fall inside a period key
-// ('all' | 'y-YYYY' | 'YYYY-MM'). This is the one place period filtering
-// meets the numbers - everything else is already computed in Postgres.
+// Sums pre-aggregated monthly_totals rows that fall inside a period key,
+// or directly sums matching transactions when using a custom date range.
 function periodMonthlyTotals(key){
   var sums = { inflow: 0, outflow: 0, net: 0, bad: 0 };
+  if (key && key.indexOf('custom:') === 0){
+    state.data.forEach(function(t){
+      if (!periodKeyMatch(t.d, key)) return;
+      if (t.a > 0){
+        sums.inflow += t.a;
+      } else {
+        var out = -t.a;
+        sums.outflow += out;
+        if ((t.st || '').toLowerCase() === 'bad') sums.bad += out;
+      }
+      sums.net += t.a;
+    });
+    return sums;
+  }
   state.monthly.forEach(function(m){
     if (!periodKeyMatch(m.month, key)) return;
     sums.inflow += m.inflow;
@@ -785,7 +878,8 @@ function renderPeriods(){
   var yearKeys = Object.keys(years).sort().reverse();   // newest first
   var monthKeys = Object.keys(months).sort().reverse(); // newest first
 
-  var valid = state.period === 'all' ||
+  var isCustom = state.period && state.period.indexOf('custom:') === 0;
+  var valid = state.period === 'all' || isCustom ||
     (state.period.indexOf('y-') === 0 && years[state.period.slice(2)]) ||
     months[state.period];
   if (!valid) state.period = 'all';
@@ -801,6 +895,12 @@ function renderPeriods(){
   };
 
   mk(sel, 'all', 'All time');
+
+  if (isCustom){
+    var parts = state.period.split(':');
+    mk(sel, state.period, formatCustomRange(parts[1], parts[2]));
+  }
+  mk(sel, 'custom-modal-trigger', 'Custom range…');
 
   if (yearKeys.length){
     var gy = document.createElement('optgroup');
@@ -823,6 +923,11 @@ function currentYM(){
 function periodIsCurrent(){
   if (state.period === 'all') return true;
   if (state.period.indexOf('y-') === 0) return state.period.slice(2) === String(new Date().getFullYear());
+  if (state.period.indexOf('custom:') === 0){
+    var parts = state.period.split(':');
+    var todayStr = new Date().toISOString().slice(0,10);
+    return parts[2] >= todayStr;
+  }
   return state.period === currentYM();
 }
 
@@ -903,12 +1008,23 @@ function renderReckoning(){
   document.getElementById('qbarPct').textContent = pct + '%';
 
   var groups = {};
-  state.badReasonsMonthly.forEach(function(row){
-    if (!periodKeyMatch(row.month, state.period)) return;
-    if (!groups[row.reason]) groups[row.reason] = { total: 0, count: 0 };
-    groups[row.reason].total += row.total;
-    groups[row.reason].count += row.times;
-  });
+  if (state.period && state.period.indexOf('custom:') === 0){
+    state.data.filter(inPeriod).forEach(function(t){
+      if (t.a < 0 && (t.st || '').toLowerCase() === 'bad'){
+        var reason = t.r || 'No excuse given';
+        if (!groups[reason]) groups[reason] = { total: 0, count: 0 };
+        groups[reason].total += -t.a;
+        groups[reason].count += 1;
+      }
+    });
+  } else {
+    state.badReasonsMonthly.forEach(function(row){
+      if (!periodKeyMatch(row.month, state.period)) return;
+      if (!groups[row.reason]) groups[row.reason] = { total: 0, count: 0 };
+      groups[row.reason].total += row.total;
+      groups[row.reason].count += row.times;
+    });
+  }
   var list = document.getElementById('reasonsList');
   var empty = document.getElementById('reasonsEmpty');
   list.innerHTML = '';
@@ -1047,12 +1163,24 @@ function renderCharts(){
 
   // ----- category stacked bars -----
   var byCat = {};
-  state.categoryMonthly.forEach(function(row){
-    if (!periodKeyMatch(row.month, state.period)) return;
-    if (!byCat[row.category]) byCat[row.category] = { normal: 0, bad: 0 };
-    byCat[row.category].normal += row.normal;
-    byCat[row.category].bad += row.bad;
-  });
+  if (state.period && state.period.indexOf('custom:') === 0){
+    state.data.filter(inPeriod).forEach(function(t){
+      if (t.a < 0){
+        var cat = t.c || 'Uncategorised';
+        var isBad = (t.st || '').toLowerCase() === 'bad';
+        if (!byCat[cat]) byCat[cat] = { normal: 0, bad: 0 };
+        if (isBad) byCat[cat].bad += -t.a;
+        else byCat[cat].normal += -t.a;
+      }
+    });
+  } else {
+    state.categoryMonthly.forEach(function(row){
+      if (!periodKeyMatch(row.month, state.period)) return;
+      if (!byCat[row.category]) byCat[row.category] = { normal: 0, bad: 0 };
+      byCat[row.category].normal += row.normal;
+      byCat[row.category].bad += row.bad;
+    });
+  }
   var cats = Object.keys(byCat).sort(function(a,b){
     return (byCat[b].normal + byCat[b].bad) - (byCat[a].normal + byCat[a].bad);
   });
@@ -1783,6 +1911,79 @@ function handleAddSubmit(e){
     });
 }
 
+/* ---------- custom date range modal ---------- */
+function openDateRangeModal(){
+  document.getElementById('dateRangeError').hidden = true;
+  var startInput = document.getElementById('rangeStartDate');
+  var endInput = document.getElementById('rangeEndDate');
+  if (state.period && state.period.indexOf('custom:') === 0){
+    var parts = state.period.split(':');
+    startInput.value = parts[1];
+    endInput.value = parts[2];
+  } else {
+    var today = new Date();
+    var thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(today.getDate() - 29);
+    startInput.value = thirtyDaysAgo.toISOString().slice(0,10);
+    endInput.value = today.toISOString().slice(0,10);
+  }
+  document.getElementById('dateRangeModal').hidden = false;
+  startInput.focus();
+}
+
+function closeDateRangeModal(){
+  document.getElementById('dateRangeModal').hidden = true;
+  var sel = document.getElementById('periodSelect');
+  if (sel) sel.value = state.period;
+}
+
+function applyPreset(preset){
+  var today = new Date();
+  var start = null, end = today;
+  if (preset === '7d'){
+    start = new Date();
+    start.setDate(today.getDate() - 6);
+  } else if (preset === '30d'){
+    start = new Date();
+    start.setDate(today.getDate() - 29);
+  } else if (preset === 'thisMonth'){
+    start = new Date(today.getFullYear(), today.getMonth(), 1);
+  } else if (preset === 'lastMonth'){
+    start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    end = new Date(today.getFullYear(), today.getMonth(), 0);
+  } else if (preset === 'thisYear'){
+    start = new Date(today.getFullYear(), 0, 1);
+  }
+  if (start && end){
+    var pad = function(n){ return ('0' + n).slice(-2); };
+    var sStr = start.getFullYear() + '-' + pad(start.getMonth() + 1) + '-' + pad(start.getDate());
+    var eStr = end.getFullYear() + '-' + pad(end.getMonth() + 1) + '-' + pad(end.getDate());
+    document.getElementById('rangeStartDate').value = sStr;
+    document.getElementById('rangeEndDate').value = eStr;
+  }
+}
+
+function handleDateRangeSubmit(e){
+  e.preventDefault();
+  var start = document.getElementById('rangeStartDate').value;
+  var end = document.getElementById('rangeEndDate').value;
+  var errEl = document.getElementById('dateRangeError');
+  if (!start || !end){
+    errEl.textContent = 'Please select both a start and end date.';
+    errEl.hidden = false;
+    return;
+  }
+  if (start > end){
+    errEl.textContent = 'Start date cannot be after end date.';
+    errEl.hidden = false;
+    return;
+  }
+  state.period = 'custom:' + start + ':' + end;
+  closeDateRangeModal();
+  renderAll();
+  toast('Showing ' + formatCustomRange(start, end));
+}
+
 /* ---------- wiring ---------- */
 function renderAll(){
   renderPeriods();
@@ -1855,8 +2056,22 @@ function wire(){
     renderTable();
   });
   document.getElementById('periodSelect').addEventListener('change', function(e){
-    state.period = e.target.value;
-    renderAll();
+    if (e.target.value === 'custom-modal-trigger'){
+      openDateRangeModal();
+    } else {
+      state.period = e.target.value;
+      renderAll();
+    }
+  });
+  document.getElementById('dateRangeForm').addEventListener('submit', handleDateRangeSubmit);
+  document.getElementById('cancelDateRangeBtn').addEventListener('click', closeDateRangeModal);
+  document.getElementById('dateRangeModal').addEventListener('click', function(e){
+    if (e.target === e.currentTarget) closeDateRangeModal();
+  });
+  document.querySelectorAll('#dateRangePresets button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      applyPreset(btn.dataset.preset);
+    });
   });
   document.getElementById('retryBtn').addEventListener('click', function(){
     document.getElementById('errorPanel').hidden = true;
@@ -1890,6 +2105,7 @@ function wire(){
   document.addEventListener('keydown', function(e){
     if (e.key !== 'Escape') return;
     if (!document.getElementById('addModal').hidden) closeAddModal();
+    if (!document.getElementById('dateRangeModal').hidden) closeDateRangeModal();
     if (!document.getElementById('deleteConfirmModal').hidden) closeDeleteConfirmModal();
   });
 
