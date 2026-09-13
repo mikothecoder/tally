@@ -9,8 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#141416;
-    --bg-side:#0D0D12;
+    --bg:#0A0A0B;
     --surface:#000000;
     --surface-2:#1E1E26;
     --ink:#F5F5F7;
@@ -39,7 +38,7 @@
   .appshell{display:flex;min-height:100vh}
   .appshell[hidden]{display:none}
   .sidebar{
-    width:0;flex:0 0 0;background:var(--bg-side);
+    width:0;flex:0 0 0;background:var(--surface);
     border-right:1px solid transparent;padding:22px 0;overflow:hidden;
     display:flex;flex-direction:column;gap:22px;white-space:nowrap;
     transition:width .18s ease,padding .18s ease;
@@ -65,23 +64,24 @@
   .main{flex:1;min-width:0}
   .topbar{
     padding:16px 28px;display:flex;align-items:center;justify-content:space-between;
-    gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line);
+    gap:20px;flex-wrap:wrap;border-bottom:1px solid transparent;
     position:sticky;top:0;z-index:40;background:var(--bg);
+    transition:border-color .15s ease;
   }
+  .topbar.scrolled{border-bottom-color:var(--line)}
   .sidebar-toggle{
     width:36px;height:36px;padding:0;flex:0 0 36px;
     display:flex;align-items:center;justify-content:center;
-    background:var(--surface-2);border:1px solid var(--line);border-radius:10px;cursor:pointer;
+    background:none;border:none;cursor:pointer;
   }
-  .sidebar-toggle img{width:22px;height:22px;border-radius:5px;display:block}
+  .sidebar-toggle img{width:26px;height:26px;border-radius:6px;display:block}
   .topbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
   select.period{
-    background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+    background:var(--surface-2);border:none;color:var(--ink);
     font:inherit;font-size:13px;font-weight:500;
     padding:9px 12px;border-radius:var(--radius-sm);cursor:pointer;
   }
-  select.period:hover{border-color:var(--muted)}
 
   .search{
     display:flex;align-items:center;gap:8px;background:var(--surface-2);
@@ -150,8 +150,8 @@
     background:var(--surface);
     border-radius:var(--radius);padding:20px;
   }
-  .panel-card h3{font-size:14.5px;font-weight:700;margin-bottom:4px}
-  .panel-card p.sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+  .card h3{font-size:14.5px;font-weight:700;margin-bottom:4px}
+  .card p.sub,.modal-card p.sub{color:var(--muted);font-size:12px;margin-bottom:14px}
 
   /* ---------- stat cards ---------- */
   .stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
@@ -325,6 +325,7 @@
 
     <div class="content">
       <section id="dashboardPage">
+        <h2 class="section-heading">Overview</h2>
         <div class="stat-cards">
           <div class="card stat-card">
             <div class="stat-head"><span>Total In</span><i class="dots">⋯</i></div>
@@ -427,7 +428,6 @@
         <div class="stack">
           <div class="card">
             <h3>Account</h3>
-            <p class="sub">Your email can't be changed. Your username is what others log you in with.</p>
             <div class="field">
               <label for="settingsEmail">Email</label>
               <input type="email" id="settingsEmail" disabled>
@@ -438,11 +438,11 @@
               <div class="field-hint" id="settingsUsernameHint"></div>
             </div>
             <button class="btn primary" id="saveUsernameBtn" type="button">Save username</button>
+            <div class="auth-msg" id="accountMsg" hidden></div>
           </div>
 
           <div class="card">
             <h3>Change password</h3>
-            <p class="sub">You can't view your current password, but you can set a new one below.</p>
             <div class="field">
               <label for="settingsNewPassword">New password</label>
               <div class="pw-field">
@@ -458,17 +458,17 @@
               </div>
             </div>
             <button class="btn primary" id="updatePasswordBtn" type="button">Update password</button>
+            <div class="auth-msg" id="passwordMsg" hidden></div>
           </div>
 
-          <div class="auth-msg" id="settingsMsg" hidden></div>
+          <div class="card">
+            <button class="btn" id="signOutBtn" type="button">Sign out</button>
+          </div>
 
           <div class="card">
             <h3>Danger zone</h3>
             <p class="sub">Deleting your account permanently removes your transactions and profile. This can't be undone.</p>
-            <div class="modal-actions" style="justify-content:flex-start">
-              <button class="btn" id="signOutBtn" type="button">Sign out</button>
-              <button class="btn danger" id="deleteAccountBtn" type="button">Delete account</button>
-            </div>
+            <button class="btn danger" id="deleteAccountBtn" type="button">Delete account</button>
           </div>
         </div>
       </section>
@@ -602,6 +602,19 @@
         <button type="submit" class="btn primary" id="saveTxBtn">Save</button>
       </div>
     </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="deleteConfirmModal" hidden>
+  <div class="modal-card">
+    <h2>Are you sure you want to delete this account?</h2>
+    <p class="sub">Click "Delete account" one more time to permanently delete this account.</p>
+    <div class="auth-msg" id="deleteMsg" hidden></div>
+    <div class="modal-actions">
+      <button class="btn" id="deleteCancelBtn" type="button">Cancel</button>
+      <button class="btn danger" id="deleteConfirmBtn" type="button">Delete account</button>
+    </div>
+    <p class="sub" id="deleteCountdownLine" style="margin-top:14px;margin-bottom:0">Cancelling in <span id="deleteCountdownNum">10</span>s</p>
   </div>
 </div>
 
@@ -1485,8 +1498,8 @@ function handleSignupSubmit(e){
 }
 
 /* ---------- settings page ---------- */
-function showSettingsMsg(text, isErr){
-  var m = document.getElementById('settingsMsg');
+function showCardMsg(elId, text, isErr){
+  var m = document.getElementById(elId);
   m.className = 'auth-msg' + (isErr ? ' err' : '');
   m.textContent = text;
   m.hidden = false;
@@ -1494,7 +1507,7 @@ function showSettingsMsg(text, isErr){
 
 function handleSaveUsername(){
   var newUsername = document.getElementById('settingsUsername').value.trim();
-  if (!newUsername){ showSettingsMsg('Username is required.', true); return; }
+  if (!newUsername){ showCardMsg('accountMsg', 'Username is required.', true); return; }
 
   var btn = document.getElementById('saveUsernameBtn');
   btn.disabled = true;
@@ -1507,12 +1520,12 @@ function handleSaveUsername(){
       if (res.error) throw res.error;
       state.username = newUsername;
       document.getElementById('sideUserName').textContent = newUsername;
-      showSettingsMsg('Username updated.', false);
+      showCardMsg('accountMsg', 'Username updated.', false);
     })
     .catch(function(err){
       var msg = (err && err.message) || 'Could not update username.';
       if (/duplicate key|profiles_display_name/i.test(msg)) msg = 'That username is already taken.';
-      showSettingsMsg(msg, true);
+      showCardMsg('accountMsg', msg, true);
     })
     .finally(function(){
       btn.disabled = false;
@@ -1523,8 +1536,8 @@ function handleSaveUsername(){
 function handleUpdatePassword(){
   var password = document.getElementById('settingsNewPassword').value;
   var confirmPassword = document.getElementById('settingsNewPasswordConfirm').value;
-  if (password.length < 6){ showSettingsMsg('Password must be at least 6 characters.', true); return; }
-  if (password !== confirmPassword){ showSettingsMsg('Passwords do not match.', true); return; }
+  if (password.length < 6){ showCardMsg('passwordMsg', 'Password must be at least 6 characters.', true); return; }
+  if (password !== confirmPassword){ showCardMsg('passwordMsg', 'Passwords do not match.', true); return; }
 
   var btn = document.getElementById('updatePasswordBtn');
   btn.disabled = true;
@@ -1534,10 +1547,10 @@ function handleUpdatePassword(){
       if (res.error) throw res.error;
       document.getElementById('settingsNewPassword').value = '';
       document.getElementById('settingsNewPasswordConfirm').value = '';
-      showSettingsMsg('Password updated.', false);
+      showCardMsg('passwordMsg', 'Password updated.', false);
     })
     .catch(function(err){
-      showSettingsMsg((err && err.message) || 'Could not update password.', true);
+      showCardMsg('passwordMsg', (err && err.message) || 'Could not update password.', true);
     })
     .finally(function(){
       btn.disabled = false;
@@ -1545,39 +1558,56 @@ function handleUpdatePassword(){
     });
 }
 
-// Requires clicking twice (a confirm step) rather than a browser
-// confirm() dialog, consistent with the app's existing pattern for
-// destructive/rate-limited actions (see the forgot-password countdown).
-var deleteConfirmPending = false;
-var deleteConfirmTimer = null;
+/* ---------- delete account (confirm modal + auto-cancel countdown) ---------- */
+var deleteCountdownTimer = null;
 
-function handleDeleteAccountClick(){
-  var btn = document.getElementById('deleteAccountBtn');
-  if (!deleteConfirmPending){
-    deleteConfirmPending = true;
-    btn.textContent = 'Click again to permanently delete';
-    clearTimeout(deleteConfirmTimer);
-    deleteConfirmTimer = setTimeout(function(){
-      deleteConfirmPending = false;
-      btn.textContent = 'Delete account';
-    }, 4000);
-    return;
-  }
+function openDeleteConfirmModal(){
+  document.getElementById('deleteMsg').hidden = true;
+  var confirmBtn = document.getElementById('deleteConfirmBtn');
+  confirmBtn.disabled = false;
+  confirmBtn.textContent = 'Delete account';
+  document.getElementById('deleteConfirmModal').hidden = false;
+  startDeleteCountdown();
+}
 
-  clearTimeout(deleteConfirmTimer);
-  deleteConfirmPending = false;
+function closeDeleteConfirmModal(){
+  clearInterval(deleteCountdownTimer);
+  document.getElementById('deleteConfirmModal').hidden = true;
+}
+
+function startDeleteCountdown(){
+  var seconds = 10;
+  var numEl = document.getElementById('deleteCountdownNum');
+  numEl.textContent = seconds;
+  clearInterval(deleteCountdownTimer);
+  deleteCountdownTimer = setInterval(function(){
+    seconds -= 1;
+    if (seconds <= 0){
+      closeDeleteConfirmModal();
+    } else {
+      numEl.textContent = seconds;
+    }
+  }, 1000);
+}
+
+function handleDeleteConfirm(){
+  clearInterval(deleteCountdownTimer);
+  var btn = document.getElementById('deleteConfirmBtn');
   btn.disabled = true;
   btn.textContent = 'Deleting…';
   supabase.rpc('delete_own_account')
     .then(function(res){
       if (res.error) throw res.error;
       return supabase.auth.signOut();
-      // onAuthStateChange's SIGNED_OUT branch takes it from here.
+    })
+    .then(function(){
+      closeDeleteConfirmModal();
+      // onAuthStateChange's SIGNED_OUT branch takes care of #app itself.
     })
     .catch(function(err){
       btn.disabled = false;
       btn.textContent = 'Delete account';
-      showSettingsMsg((err && err.message) || 'Could not delete account.', true);
+      showCardMsg('deleteMsg', (err && err.message) || 'Could not delete account.', true);
     });
 }
 
@@ -1798,12 +1828,26 @@ function wirePasswordToggle(toggleId, inputId){
   });
 }
 
+function clearUsernameHint(hintId){
+  clearTimeout(usernameCheckTimer);
+  usernameCheckSeq++; // invalidate any check already in flight
+  var hint = document.getElementById(hintId);
+  hint.className = 'field-hint';
+  hint.textContent = '';
+}
+
 function wire(){
   document.getElementById('signupUsername').addEventListener('input', function(){
     checkUsernameAvailability('signupUsername', 'usernameHint');
   });
+  document.getElementById('signupUsername').addEventListener('blur', function(){
+    clearUsernameHint('usernameHint');
+  });
   document.getElementById('settingsUsername').addEventListener('input', function(){
     checkUsernameAvailability('settingsUsername', 'settingsUsernameHint', state.username);
+  });
+  document.getElementById('settingsUsername').addEventListener('blur', function(){
+    clearUsernameHint('settingsUsernameHint');
   });
 
   wirePasswordToggle('recoveryPasswordToggle', 'recoveryPassword');
@@ -1815,7 +1859,16 @@ function wire(){
 
   document.getElementById('saveUsernameBtn').addEventListener('click', handleSaveUsername);
   document.getElementById('updatePasswordBtn').addEventListener('click', handleUpdatePassword);
-  document.getElementById('deleteAccountBtn').addEventListener('click', handleDeleteAccountClick);
+  document.getElementById('deleteAccountBtn').addEventListener('click', openDeleteConfirmModal);
+  document.getElementById('deleteCancelBtn').addEventListener('click', closeDeleteConfirmModal);
+  document.getElementById('deleteConfirmBtn').addEventListener('click', handleDeleteConfirm);
+  document.getElementById('deleteConfirmModal').addEventListener('click', function(e){
+    if (e.target === e.currentTarget) closeDeleteConfirmModal();
+  });
+
+  window.addEventListener('scroll', function(){
+    document.querySelector('.topbar').classList.toggle('scrolled', window.scrollY > 0);
+  });
 
   document.getElementById('searchBox').addEventListener('input', function(e){
     state.q = e.target.value;
@@ -1855,7 +1908,9 @@ function wire(){
   document.getElementById('typeIn').addEventListener('click', function(){ setAddTxType('in'); });
   document.getElementById('typeIn').nextElementSibling.addEventListener('click', function(){ setAddTxType('out'); });
   document.addEventListener('keydown', function(e){
-    if (e.key === 'Escape' && !document.getElementById('addModal').hidden) closeAddModal();
+    if (e.key !== 'Escape') return;
+    if (!document.getElementById('addModal').hidden) closeAddModal();
+    if (!document.getElementById('deleteConfirmModal').hidden) closeDeleteConfirmModal();
   });
 
   document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
