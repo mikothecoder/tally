@@ -150,6 +150,7 @@
   .seg button.on.in-on{background:rgba(37,211,102,.16);color:var(--accent)}
   .seg button.on.out-on{background:rgba(239,68,68,.14);color:var(--bad)}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+  #addModal .modal-actions .danger{margin-right:auto}
   .form-error{color:var(--bad);font-size:12.5px;margin-bottom:12px}
 
   .content{padding:24px 28px 60px}
@@ -623,7 +624,7 @@
     <div class="form-error" id="deleteTxError" hidden></div>
     <div class="modal-actions">
       <button class="btn" id="cancelDeleteTxBtn" type="button">Cancel</button>
-      <button class="btn danger" id="confirmDeleteTxBtn" type="button">Delete transaction</button>
+      <button class="btn danger" id="confirmDeleteTxBtn" type="button">Delete</button>
     </div>
   </div>
 </div>
@@ -2086,7 +2087,7 @@ function handleDeleteTransaction(){
     })
     .finally(function(){
       btn.disabled = false;
-      btn.textContent = 'Delete transaction';
+      btn.textContent = 'Delete';
     });
 }
 
