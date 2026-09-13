@@ -123,6 +123,8 @@
   .field-hint.checking{color:var(--muted)}
   .field-hint.ok{color:#4ADE80}
   .field-hint.bad{color:var(--bad)}
+  .category-recommendation{display:block;background:none;border:0;color:var(--accent);font:inherit;font-size:11.5px;padding:0;text-align:left;cursor:pointer}
+  .category-recommendation:hover{text-decoration:underline}
   .field input,.field select{
     background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);
     color:var(--ink);font:inherit;font-size:13.5px;padding:9px 11px;width:100%;
@@ -568,8 +570,9 @@
       <div class="row-2" id="txCategoryStatusRow">
         <div class="field">
           <label for="fCategory" id="fCategoryLabel">Expense category</label>
-          <input type="text" id="fCategory" list="fCategoryList" placeholder="e.g. Food">
+          <input type="text" id="fCategory" list="fCategoryList" placeholder="Select or add new" autocomplete="off">
           <datalist id="fCategoryList"></datalist>
+          <button type="button" class="category-recommendation" id="categoryRecommendation" hidden></button>
         </div>
         <div class="field">
           <label for="fStatus">Status</label>
@@ -1913,6 +1916,54 @@ function fillCategoryList(){
     o.value = c;
     list.appendChild(o);
   });
+  updateCategoryRecommendation();
+}
+
+function categoryDistance(a, b){
+  var row = Array.from({ length: b.length + 1 }, function(_, i){ return i; });
+  for (var i = 1; i <= a.length; i++){
+    var next = [i];
+    for (var j = 1; j <= b.length; j++){
+      next[j] = Math.min(
+        next[j - 1] + 1,
+        row[j] + 1,
+        row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+    row = next;
+  }
+  return row[b.length];
+}
+
+function updateCategoryRecommendation(){
+  var input = document.getElementById('fCategory');
+  var recommendation = document.getElementById('categoryRecommendation');
+  var query = input.value.trim().toLowerCase();
+  var categories = {};
+  state.data.forEach(function(t){
+    var category = addTxType === 'in' ? t.ic : t.ec;
+    if (category) categories[category] = true;
+  });
+  var values = Object.keys(categories);
+  var best = null;
+  var bestScore = Infinity;
+  values.forEach(function(category){
+    var normalized = category.toLowerCase();
+    if (!query || normalized === query) return;
+    var score = normalized.indexOf(query) === 0 ? 0 : normalized.indexOf(query) !== -1 ? 1 : categoryDistance(query, normalized) <= 2 ? 2 : Infinity;
+    if (score < bestScore){ best = category; bestScore = score; }
+  });
+  if (!best){
+    recommendation.hidden = true;
+    recommendation.textContent = '';
+    return;
+  }
+  recommendation.hidden = false;
+  recommendation.textContent = 'Use existing category: ' + best;
+  recommendation.onclick = function(){
+    input.value = best;
+    recommendation.hidden = true;
+  };
 }
 
 function openAddModal(){
@@ -1937,7 +1988,7 @@ function setAddTxType(type){
   outBtn.className = type === 'out' ? 'on out-on' : '';
   document.getElementById('txCategoryStatusRow').hidden = type === 'in';
   document.getElementById('fCategoryLabel').textContent = type === 'in' ? 'Income category' : 'Expense category';
-  document.getElementById('fCategory').placeholder = type === 'in' ? 'e.g. Salary' : 'e.g. Food';
+  document.getElementById('fCategory').placeholder = 'Select or add new';
   fillCategoryList();
   if (type === 'in'){
     document.getElementById('fCategory').value = '';
@@ -1959,6 +2010,7 @@ function openTransactionModal(t){
   document.getElementById('fRemarks').value = t.r || '';
   setAddTxType(t.a >= 0 ? 'in' : 'out');
   document.getElementById('fCategory').value = transactionCategory(t) || '';
+  updateCategoryRecommendation();
   document.getElementById('fStatus').value = t.st || 'normal';
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
@@ -2254,6 +2306,8 @@ function wire(){
     state.q = e.target.value;
     renderTable();
   });
+  document.getElementById('fCategory').addEventListener('input', updateCategoryRecommendation);
+  document.getElementById('fCategory').addEventListener('focus', fillCategoryList);
   document.getElementById('periodBtn').addEventListener('click', openDateRangeModal);
   document.getElementById('dateRangeForm').addEventListener('submit', handleDateRangeSubmit);
   document.getElementById('cancelDateRangeBtn').addEventListener('click', closeDateRangeModal);
