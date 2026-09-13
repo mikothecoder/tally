@@ -431,8 +431,8 @@
 
   <form id="loginForm">
     <div class="field">
-      <label for="loginEmail">Email</label>
-      <input type="email" id="loginEmail" placeholder="you@example.com" required>
+      <label for="loginEmail">Email or username</label>
+      <input type="text" id="loginEmail" placeholder="you@example.com or username" required>
     </div>
     <div class="field">
       <label for="loginPassword">Password</label>
@@ -1236,14 +1236,30 @@ function startForgotPasswordCountdown(){
   }, 1000);
 }
 
+// Login accepts either an email or a username in the same box. If it
+// looks like an email, use it as-is; otherwise resolve it to an email
+// via the get_email_for_username RPC (profiles' RLS only allows
+// reading your own row, so this narrow SECURITY DEFINER function is
+// the one deliberate exception that makes username login possible).
+function resolveLoginEmail(identifier){
+  if (identifier.indexOf('@') !== -1) return Promise.resolve(identifier);
+  return supabase.rpc('get_email_for_username', { uname: identifier }).then(function(res){
+    if (res.error) throw res.error;
+    if (!res.data) throw new Error('No account found for that username.');
+    return res.data;
+  });
+}
+
 function handleForgotPassword(){
-  var email = document.getElementById('loginEmail').value.trim();
-  if (!email){ showAuthMsg('Enter your email above first, then click this.', true); return; }
-  supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.href })
-    .then(function(res){
-      if (res.error) throw res.error;
-      showAuthMsg('A link has been sent to your email to change your password.', false);
-      startForgotPasswordCountdown();
+  var identifier = document.getElementById('loginEmail').value.trim();
+  if (!identifier){ showAuthMsg('Enter your email or username above first, then click this.', true); return; }
+  resolveLoginEmail(identifier)
+    .then(function(email){
+      return supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.href }).then(function(res){
+        if (res.error) throw res.error;
+        showAuthMsg('A link has been sent to your email to change your password.', false);
+        startForgotPasswordCountdown();
+      });
     })
     .catch(function(err){
       showAuthMsg((err && err.message) || 'Could not send the reset link.', true);
@@ -1291,12 +1307,15 @@ function showAuthMsg(text, isErr){
 
 function handleLoginSubmit(e){
   e.preventDefault();
-  var email = document.getElementById('loginEmail').value.trim();
+  var identifier = document.getElementById('loginEmail').value.trim();
   var password = document.getElementById('loginPassword').value;
   var btn = document.getElementById('loginSubmitBtn');
   btn.disabled = true;
   btn.textContent = 'Logging in…';
-  supabase.auth.signInWithPassword({ email: email, password: password })
+  resolveLoginEmail(identifier)
+    .then(function(email){
+      return supabase.auth.signInWithPassword({ email: email, password: password });
+    })
     .then(function(res){
       if (res.error) throw res.error;
       // onAuthStateChange picks up the SIGNED_IN event from here.
@@ -1305,8 +1324,8 @@ function handleLoginSubmit(e){
       var msg = (err && err.message) || 'Could not log in.';
       if (/email not confirmed/i.test(msg)){
         msg = 'Please confirm your email first — check your inbox for the confirmation link.';
-      } else if (/invalid login credentials/i.test(msg)){
-        msg = 'Wrong email or password.';
+      } else if (/invalid login credentials/i.test(msg) || /no account found/i.test(msg)){
+        msg = 'Wrong email/username or password.';
       }
       showAuthMsg(msg, true);
     })
