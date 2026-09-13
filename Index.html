@@ -1,0 +1,1233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Miko's Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B0B0F;
+    --bg-side:#0D0D12;
+    --surface:#17171D;
+    --surface-2:#1E1E26;
+    --ink:#F5F5F7;
+    --muted:#8B8B95;
+    --accent:#F97316;
+    --accent-2:#FB923C;
+    --bad:#EF4444;
+    --normal:#64748B;
+    --line:rgba(255,255,255,.07);
+    --radius:16px;
+    --radius-sm:9px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Archivo',system-ui,-apple-system,'Segoe UI',sans-serif;
+    font-size:14.5px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .num{font-feature-settings:"tnum" 1;font-variant-numeric:tabular-nums}
+
+  /* ---------- shell / sidebar ---------- */
+  .appshell{display:flex;min-height:100vh}
+  .sidebar{
+    width:216px;flex:0 0 216px;background:var(--bg-side);
+    border-right:1px solid var(--line);padding:22px 14px;
+    display:flex;flex-direction:column;gap:26px;
+  }
+  .logo{display:flex;align-items:center;gap:10px;padding:0 6px}
+  .logo-mark{
+    width:32px;height:32px;border-radius:10px;flex:0 0 32px;
+    background:linear-gradient(135deg,var(--accent-2),var(--accent));
+    display:flex;align-items:center;justify-content:center;
+    color:#1B0F02;font-weight:900;font-size:15px;
+  }
+  .logo-text{font-weight:800;font-size:15px;letter-spacing:-.01em}
+  .sidenav{display:flex;flex-direction:column;gap:2px}
+  .sidenav button{
+    display:flex;align-items:center;gap:10px;background:none;border:none;
+    color:var(--muted);font:inherit;font-size:13.5px;font-weight:500;
+    padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left;width:100%;
+  }
+  .sidenav button svg{width:16px;height:16px;flex:0 0 16px}
+  .sidenav button:hover{background:rgba(255,255,255,.04);color:var(--ink)}
+  .sidenav button.active{
+    background:linear-gradient(135deg,rgba(249,115,22,.16),rgba(249,115,22,.04));
+    color:#FDBA74;box-shadow:inset 0 0 0 1px rgba(249,115,22,.25);
+  }
+
+  /* ---------- main / topbar ---------- */
+  .main{flex:1;min-width:0}
+  .topbar{
+    padding:20px 28px;display:flex;align-items:center;justify-content:space-between;
+    gap:20px;flex-wrap:wrap;border-bottom:1px solid var(--line);
+  }
+  .crumbs{color:var(--muted);font-size:12px;margin-bottom:5px}
+  .crumbs b{color:var(--ink);font-weight:600}
+  .topbar h1{font-size:19px;font-weight:800;letter-spacing:-.01em}
+  .topbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+  select.period{
+    background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+    font:inherit;font-size:13px;font-weight:500;
+    padding:9px 12px;border-radius:var(--radius-sm);cursor:pointer;
+  }
+  select.period:hover{border-color:var(--muted)}
+
+  .search{
+    display:flex;align-items:center;gap:8px;background:var(--surface-2);
+    border:1px solid var(--line);border-radius:var(--radius-sm);
+    padding:8px 12px;min-width:220px;
+  }
+  .search svg{width:15px;height:15px;color:var(--muted);flex:0 0 15px}
+  .search input{background:none;border:none;color:var(--ink);font:inherit;font-size:13px;width:100%}
+  .search input::placeholder{color:var(--muted)}
+  .search input:focus{outline:none}
+
+  .btn{
+    background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+    font:inherit;font-size:13px;font-weight:500;
+    padding:9px 15px;border-radius:var(--radius-sm);cursor:pointer;
+  }
+  .btn:hover{border-color:var(--muted)}
+  .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent;color:#1B0F02;font-weight:700}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* ---------- add-transaction modal ---------- */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;
+    align-items:center;justify-content:center;padding:20px;z-index:80;
+  }
+  .modal-overlay[hidden]{display:none}
+  .modal-card{
+    width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:22px;max-height:90vh;overflow:auto;
+  }
+  .modal-card h2{font-size:16px;font-weight:700;margin-bottom:16px}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+  .field label{font-size:12px;color:var(--muted)}
+  .field input,.field select{
+    background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);
+    color:var(--ink);font:inherit;font-size:13.5px;padding:9px 11px;width:100%;
+  }
+  .field input:focus,.field select:focus{outline:none;border-color:var(--accent)}
+  .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
+  .seg button{
+    flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
+    font-weight:600;padding:9px 0;cursor:pointer;
+  }
+  .seg button.on.in-on{background:rgba(249,115,22,.16);color:var(--accent)}
+  .seg button.on.out-on{background:rgba(239,68,68,.14);color:var(--bad)}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+  .form-error{color:var(--bad);font-size:12.5px;margin-bottom:12px}
+
+  .content{padding:24px 28px 60px}
+
+  /* ---------- cards (generic) ---------- */
+  .card{
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:20px;
+  }
+  .panel-card h3{font-size:14.5px;font-weight:700;margin-bottom:4px}
+  .panel-card p.sub{color:var(--muted);font-size:12px;margin-bottom:14px}
+
+  /* ---------- stat cards ---------- */
+  .stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+  .stat-card .stat-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .stat-head span{color:var(--muted);font-size:12.5px;font-weight:500}
+  .stat-head .dots{color:var(--muted);font-size:16px;line-height:1}
+  .stat-body{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  .stat-value{font-size:21px;font-weight:800;letter-spacing:-.01em}
+  .stat-value.net-pos{color:var(--accent)}
+  .stat-value.net-neg{color:var(--bad)}
+  .stat-trend{font-size:11px;margin-top:7px;color:var(--muted)}
+  .stat-trend.up{color:#4ADE80}
+  .stat-trend.down{color:#F87171}
+  .spark{display:flex;align-items:flex-end;gap:3px;height:38px;flex:0 0 auto}
+  .spark i{display:block;width:5px;min-height:4px;border-radius:2px;
+    background:linear-gradient(180deg,var(--accent-2),var(--accent));opacity:.9}
+
+  /* ---------- grids ---------- */
+  .grid-main{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px}
+  .grid-even{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+  .chart-box{position:relative;height:230px}
+  .chart-box canvas{max-width:100%}
+  .legend{display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  .no-chart{color:var(--muted);font-size:13px;padding:20px 0}
+  .burn{border-left:3px solid var(--accent);padding:6px 12px;font-size:13px;color:var(--muted);margin-top:14px}
+  .burn b{color:var(--ink)}
+
+  /* ---------- reckoning (bad spending) card ---------- */
+  .reck-card{display:flex;flex-direction:column}
+  .reck-head h2{font-size:14.5px;font-weight:700;color:var(--bad);margin-bottom:4px}
+  .reck-head .big{font-size:27px;font-weight:900;letter-spacing:-.02em;margin:2px 0}
+  .reck-head p{color:var(--muted);font-size:12px;margin-bottom:10px}
+  .qbar{height:9px;border-radius:999px;background:var(--normal);overflow:hidden;display:flex;margin:2px 0 6px}
+  .qbar i{display:block;height:100%;background:var(--bad)}
+  .qbar-legend{font-size:11.5px;color:var(--muted);margin-bottom:16px}
+  .qbar-legend em{font-style:normal;color:var(--bad);font-weight:700}
+  .reasons{list-style:none;display:flex;flex-direction:column;gap:9px;overflow:auto}
+  .reasons li{
+    display:flex;justify-content:space-between;gap:12px;align-items:baseline;
+    border-bottom:1px dashed var(--line);padding-bottom:8px;font-size:13px;
+  }
+  .reasons li .why{color:var(--ink)}
+  .reasons li .why small{color:var(--muted);font-weight:400}
+  .reasons li .amt{color:var(--bad);font-weight:700;white-space:nowrap}
+  .reck-empty{color:var(--muted);font-size:13px}
+
+  /* ---------- table ---------- */
+  .txns-card{margin-top:2px}
+  .txns-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .txns-head h3{font-size:14.5px;font-weight:700}
+  .cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .cats button{
+    background:none;border:1px solid var(--line);border-radius:999px;
+    color:var(--muted);font:inherit;font-size:12px;padding:5px 12px;cursor:pointer;
+  }
+  .cats button.on{border-color:var(--accent);color:var(--accent)}
+  table{width:100%;border-collapse:collapse}
+  thead th{
+    text-align:left;font-size:11.5px;font-weight:500;color:var(--muted);
+    padding:8px 10px;border-bottom:1px solid var(--line);
+  }
+  thead th.r{text-align:right}
+  tbody td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:13px}
+  tbody tr.badrow{box-shadow:inset 3px 0 0 var(--bad)}
+  td.date{color:var(--muted);white-space:nowrap;width:70px}
+  td.name b{font-weight:500;display:block}
+  td.name small{color:var(--muted);font-size:11.5px}
+  td.cat span{
+    border:1px solid var(--line);border-radius:999px;padding:2px 9px;
+    font-size:11px;color:var(--muted);white-space:nowrap;
+  }
+  td.amt{text-align:right;white-space:nowrap;font-weight:500}
+  td.amt.in{color:var(--accent);font-weight:700}
+  td.amt.bad{color:var(--bad)}
+  .table-empty{color:var(--muted);padding:26px 10px;font-size:13px}
+  .count-note{color:var(--muted);font-size:12px;margin-top:12px}
+
+  /* ---------- states ---------- */
+  .splash{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;z-index:100;transition:opacity .2s}
+  .splash.hide{opacity:0;pointer-events:none}
+  .error-panel{
+    max-width:520px;margin:80px auto;padding:24px;
+    background:var(--surface);border:1px solid var(--bad);border-radius:var(--radius);
+  }
+  .error-panel h2{font-size:16px;font-weight:700;color:var(--bad);margin-bottom:8px}
+  .error-panel p{color:var(--muted);font-size:13.5px;margin-bottom:16px;white-space:pre-wrap}
+
+  .toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
+    background:var(--surface-2);border:1px solid var(--line);border-radius:999px;
+    padding:9px 18px;font-size:13.5px;opacity:0;transition:.25s;pointer-events:none;z-index:50;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:1000px){
+    .stat-cards{grid-template-columns:1fr 1fr}
+    .grid-main{grid-template-columns:1fr}
+    .grid-even{grid-template-columns:1fr}
+  }
+  @media (max-width:720px){
+    .sidebar{display:none}
+    .stat-cards{grid-template-columns:1fr}
+    thead th:nth-child(3),tbody td.cat{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .toast{transition:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="splash" id="splash">Reading your sheet…</div>
+
+<div id="app" hidden class="appshell">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">M</div>
+      <div class="logo-text">Miko&#39;s Ledger</div>
+    </div>
+    <nav class="sidenav" id="sideNav">
+      <button data-target="dashSection" class="active" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        Dashboard
+      </button>
+      <button data-target="chartsSection" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        Analytics
+      </button>
+      <button data-target="txnsSection" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        Transactions
+      </button>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="crumbs">Miko&#39;s Ledger&nbsp;›&nbsp;<b id="periodTag">All time</b></div>
+        <h1>Welcome back, Miko</h1>
+      </div>
+      <div class="topbar-actions">
+        <select class="period" id="periodSelect" aria-label="Period filter"></select>
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="search" id="searchBox" placeholder="Search name, category, remarks…" aria-label="Search transactions">
+        </div>
+        <button class="btn primary" id="addTxBtn" type="button">+ Add</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <section id="dashSection">
+        <div class="stat-cards">
+          <div class="card stat-card">
+            <div class="stat-head"><span>Total In</span><i class="dots">⋯</i></div>
+            <div class="stat-body">
+              <div>
+                <div class="stat-value num" id="inflowNum">Rp0</div>
+                <div class="stat-trend" id="inflowTrend"></div>
+              </div>
+              <div class="spark" id="inflowSpark"></div>
+            </div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-head"><span>Total Out</span><i class="dots">⋯</i></div>
+            <div class="stat-body">
+              <div>
+                <div class="stat-value num" id="outflowNum">Rp0</div>
+                <div class="stat-trend" id="outflowTrend"></div>
+              </div>
+              <div class="spark" id="outflowSpark"></div>
+            </div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-head"><span>Net Flow</span><i class="dots">⋯</i></div>
+            <div class="stat-body">
+              <div>
+                <div class="stat-value num" id="netNum">Rp0</div>
+                <div class="stat-trend" id="netTrend"></div>
+              </div>
+              <div class="spark" id="netSpark"></div>
+            </div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-head"><span>Balance</span><i class="dots">⋯</i></div>
+            <div class="stat-body">
+              <div>
+                <div class="stat-value num" id="balanceNum">Rp0</div>
+                <div class="stat-trend" id="balanceTrend">as of end of period</div>
+              </div>
+              <div class="spark" id="balanceSpark"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-main">
+          <div class="card panel-card">
+            <h3>Daily spending</h3>
+            <p class="sub">Normal vs flagged-bad, per day</p>
+            <div class="chart-box"><canvas id="heroDailyChart" aria-label="Daily spending"></canvas></div>
+            <div class="legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
+            <div class="burn" id="burnLine"></div>
+          </div>
+          <div class="card reck-card">
+            <div class="reck-head">
+              <h2>Bad spending</h2>
+              <div class="big num" id="badTotal">Rp0</div>
+              <p id="badShare"></p>
+              <div class="qbar" aria-hidden="true"><i id="qbarBad" style="width:0%"></i></div>
+              <div class="qbar-legend">of every rupiah out, <em id="qbarPct">0%</em> was flagged bad</div>
+            </div>
+            <ul class="reasons" id="reasonsList"></ul>
+            <div class="reck-empty" id="reasonsEmpty" hidden>Nothing flagged bad in this period. Suspicious, but okay.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="chartsSection">
+        <div class="grid-even">
+          <div class="card panel-card">
+            <h3>Where it went</h3>
+            <p class="sub">Outflow by category, split by spending type</p>
+            <div class="chart-box"><canvas id="catChart" aria-label="Spending by category"></canvas></div>
+            <div class="legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
+          </div>
+          <div class="card panel-card">
+            <h3>Balance over time</h3>
+            <p class="sub">End-of-day balance, computed from the ledger</p>
+            <div class="chart-box"><canvas id="balanceChart" aria-label="Balance over time"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="txnsSection" class="card txns-card">
+        <div class="txns-head">
+          <h3>Transactions</h3>
+        </div>
+        <div class="cats" id="catChips"></div>
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Name</th><th>Category</th><th class="r">Amount</th></tr>
+          </thead>
+          <tbody id="txBody"></tbody>
+        </table>
+        <div class="table-empty" id="tableEmpty" hidden>No transactions match. Loosen the filters.</div>
+        <div class="count-note num" id="countNote"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="error-panel" id="errorPanel" hidden>
+  <h2>Couldn't read the sheet</h2>
+  <p id="errorMsg"></p>
+  <button class="btn primary" id="retryBtn">Try again</button>
+</div>
+
+<div class="modal-overlay" id="addModal" hidden>
+  <div class="modal-card">
+    <h2>Add transaction</h2>
+    <form id="addForm">
+      <div class="form-error" id="addFormError" hidden></div>
+      <div class="field">
+        <label>Type</label>
+        <div class="seg">
+          <button type="button" class="on in-on" id="typeIn" data-type="in">Money in</button>
+          <button type="button" data-type="out">Money out</button>
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="fDate">Date</label>
+          <input type="date" id="fDate" required>
+        </div>
+        <div class="field">
+          <label for="fAmount">Amount (Rp)</label>
+          <input type="number" id="fAmount" min="0" step="1" placeholder="0" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fName">Name</label>
+        <input type="text" id="fName" placeholder="e.g. Coffee, Salary" required>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="fCategory">Category</label>
+          <input type="text" id="fCategory" list="fCategoryList" placeholder="e.g. Food">
+          <datalist id="fCategoryList"></datalist>
+        </div>
+        <div class="field">
+          <label for="fStatus">Status</label>
+          <select id="fStatus">
+            <option value="normal">Normal</option>
+            <option value="bad">Bad</option>
+          </select>
+        </div>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="fPerson">With (optional)</label>
+          <input type="text" id="fPerson" placeholder="e.g. a friend">
+        </div>
+        <div class="field">
+          <label for="fRemarks">Reason / remarks (optional)</label>
+          <input type="text" id="fRemarks" placeholder="e.g. impulse buy">
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="cancelTxBtn">Cancel</button>
+        <button type="submit" class="btn primary" id="saveTxBtn">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+/* =========================================================
+   Miko's Ledger - live ledger dashboard (client)
+   Data arrives from Code.gs getLedger():
+   { tx:[{d:'YYYY-MM-DD', n, a, c, acc, st, p, r}], sheetName, updatedAt }
+   Type is derived from the sign of a.
+   ========================================================= */
+
+/* Paste your Apps Script web app URL here (ends in /exec) after deploying Code.gs. */
+var API_URL = 'https://script.google.com/macros/s/AKfycbzAGSu9uz6o6fVV758usTQMiOXPKN2cTpcBEh3XDjisvvvqH02FZmDX4aMSjhaKahZBgQ/exec';
+
+var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+var state = {
+  data: [],
+  sheetName: '',
+  loadedAt: null,
+  period: 'all',   // 'all' | 'y-YYYY' | 'YYYY-MM'
+  q: '',
+  cat: 'all'
+};
+
+var charts = { hero: null, cat: null, balance: null };
+
+/* ---------- formatting ---------- */
+var fmtFull = new Intl.NumberFormat('id-ID', { style:'currency', currency:'IDR', maximumFractionDigits:0 });
+var fmtCompact = new Intl.NumberFormat('id-ID', { notation:'compact', maximumFractionDigits:1 });
+function rp(n){ return fmtFull.format(n); }
+function rpc(n){ return 'Rp' + fmtCompact.format(n); }
+function monthLabel(ym){
+  var parts = ym.split('-');
+  var dt = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+  return dt.toLocaleDateString('en-GB', { month:'short', year:'numeric' });
+}
+function dayLabel(iso){
+  var parts = iso.split('-');
+  var dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  return dt.toLocaleDateString('en-GB', { day:'numeric', month:'short' });
+}
+
+/* ---------- date normalisation (for text-date cells) ---------- */
+function normalizeDate(raw){
+  if (!raw) return null;
+  var s = String(raw).trim();
+  var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return m[1] + '-' + ('0'+m[2]).slice(-2) + '-' + ('0'+m[3]).slice(-2);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m){
+    var a = Number(m[1]), b = Number(m[2]), y = m[3];
+    var mo = a, da = b;
+    if (a > 12 && b <= 12){ mo = b; da = a; }
+    if (mo < 1 || mo > 12 || da < 1 || da > 31) return null;
+    return y + '-' + ('0'+mo).slice(-2) + '-' + ('0'+da).slice(-2);
+  }
+  return null;
+}
+
+/* ---------- derived data ---------- */
+/* state.period is 'all', 'y-YYYY' (yearly), or 'YYYY-MM' (monthly) */
+function periodKeyMatch(d, key){
+  if (!key) return false;
+  if (key === 'all') return true;
+  if (key.indexOf('y-') === 0) return d.slice(0,4) === key.slice(2);
+  return d.slice(0,7) === key;
+}
+function periodMatch(d){ return periodKeyMatch(d, state.period); }
+function inPeriod(tx){ return periodMatch(tx.d); }
+function periodTx(){ return state.data.filter(inPeriod); }
+
+function prevPeriodKey(){
+  if (state.period === 'all') return null;
+  if (state.period.indexOf('y-') === 0){
+    return 'y-' + (Number(state.period.slice(2)) - 1);
+  }
+  var parts = state.period.split('-');
+  var y = Number(parts[0]), m = Number(parts[1]) - 1;
+  if (m < 1){ m = 12; y -= 1; }
+  return y + '-' + ('0'+m).slice(-2);
+}
+
+function totals(txs){
+  var inflow = 0, outflow = 0, bad = 0;
+  for (var i = 0; i < txs.length; i++){
+    var t = txs[i];
+    if (t.a >= 0) inflow += t.a;
+    else {
+      outflow += -t.a;
+      if ((t.st||'').toLowerCase() === 'bad') bad += -t.a;
+    }
+  }
+  return { inflow: inflow, outflow: outflow, net: inflow - outflow, bad: bad };
+}
+
+function fullBalanceSeries(){
+  var sorted = state.data.slice().sort(function(a,b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+  var bal = 0, byDay = {}, order = [];
+  for (var i = 0; i < sorted.length; i++){
+    bal += sorted[i].a;
+    if (!(sorted[i].d in byDay)) order.push(sorted[i].d);
+    byDay[sorted[i].d] = bal;
+  }
+  return order.map(function(d){ return { d: d, bal: byDay[d] }; });
+}
+
+function periodEndDate(){
+  var txs = periodTx();
+  if (txs.length) return txs.map(function(x){ return x.d; }).sort().pop();
+  var all = state.data.map(function(x){ return x.d; }).sort();
+  return all.length ? all.pop() : null;
+}
+function balanceThrough(dateStr){
+  if (!dateStr) return 0;
+  var sum = 0;
+  state.data.forEach(function(x){ if (x.d <= dateStr) sum += x.a; });
+  return sum;
+}
+
+function dailySeries(txs, pick){
+  var byDay = {};
+  txs.forEach(function(x){
+    var v = pick(x);
+    if (!v) return;
+    byDay[x.d] = (byDay[x.d] || 0) + v;
+  });
+  return Object.keys(byDay).sort().map(function(d){ return byDay[d]; });
+}
+
+/* ---------- rendering: header / periods ---------- */
+function renderPeriods(){
+  var years = {}, months = {};
+  state.data.forEach(function(t){
+    years[t.d.slice(0,4)] = true;
+    months[t.d.slice(0,7)] = true;
+  });
+  var yearKeys = Object.keys(years).sort().reverse();   // newest first
+  var monthKeys = Object.keys(months).sort().reverse(); // newest first
+
+  var valid = state.period === 'all' ||
+    (state.period.indexOf('y-') === 0 && years[state.period.slice(2)]) ||
+    months[state.period];
+  if (!valid) state.period = 'all';
+
+  var sel = document.getElementById('periodSelect');
+  sel.innerHTML = '';
+  var mk = function(parent, val, label){
+    var o = document.createElement('option');
+    o.value = val;
+    o.textContent = label;
+    if (state.period === val) o.selected = true;
+    parent.appendChild(o);
+  };
+
+  mk(sel, 'all', 'All time');
+
+  if (yearKeys.length){
+    var gy = document.createElement('optgroup');
+    gy.label = 'Yearly';
+    yearKeys.forEach(function(y){ mk(gy, 'y-' + y, y); });
+    sel.appendChild(gy);
+  }
+  if (monthKeys.length){
+    var gm = document.createElement('optgroup');
+    gm.label = 'Monthly';
+    monthKeys.forEach(function(k){ mk(gm, k, monthLabel(k)); });
+    sel.appendChild(gm);
+  }
+}
+
+function currentYM(){
+  var d = new Date();
+  return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+}
+function periodIsCurrent(){
+  if (state.period === 'all') return true;
+  if (state.period.indexOf('y-') === 0) return state.period.slice(2) === String(new Date().getFullYear());
+  return state.period === currentYM();
+}
+
+/* ---------- rendering: hero / stat cards ---------- */
+function animateNumber(el, target){
+  if (reduceMotion){ el.textContent = rp(target); return; }
+  var start = performance.now(), dur = 700;
+  function step(now){
+    var p = Math.min(1, (now - start) / dur);
+    var eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = rp(Math.round(target * eased));
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function setTrend(elId, cur, prev, goodDirectionUp){
+  var el = document.getElementById(elId);
+  if (prev === 0 || prev == null){ el.textContent = ''; el.className = 'stat-trend'; return; }
+  var pct = Math.round(((cur - prev) / prev) * 100);
+  var isUp = pct >= 0;
+  var positive = goodDirectionUp !== false ? isUp : !isUp;
+  el.className = 'stat-trend ' + (positive ? 'up' : 'down');
+  el.textContent = (isUp ? '↑ ' : '↓ ') + Math.abs(pct) + '% vs last period';
+}
+
+function buildSpark(elId, values){
+  var el = document.getElementById(elId);
+  el.innerHTML = '';
+  if (!values.length) return;
+  var max = Math.max.apply(null, values.map(Math.abs)) || 1;
+  values.slice(-10).forEach(function(v){
+    var i = document.createElement('i');
+    i.style.height = Math.max(8, Math.round((Math.abs(v) / max) * 100)) + '%';
+    el.appendChild(i);
+  });
+}
+
+function renderHero(){
+  var txs = periodTx();
+  var t = totals(txs);
+  var all = totals(state.data);
+
+  var prevKey = prevPeriodKey();
+  var prevTxs = prevKey ? state.data.filter(function(x){ return periodKeyMatch(x.d, prevKey); }) : [];
+  var prevT = totals(prevTxs);
+
+  document.getElementById('periodTag').textContent =
+    state.period === 'all' ? 'All time' :
+    state.period.indexOf('y-') === 0 ? state.period.slice(2) :
+    monthLabel(state.period);
+
+  animateNumber(document.getElementById('inflowNum'), t.inflow);
+  animateNumber(document.getElementById('outflowNum'), t.outflow);
+  var netEl = document.getElementById('netNum');
+  netEl.className = 'stat-value num ' + (t.net >= 0 ? 'net-pos' : 'net-neg');
+  netEl.textContent = (t.net >= 0 ? '+' : '−') + rp(Math.abs(t.net));
+
+  animateNumber(document.getElementById('balanceNum'), balanceThrough(periodEndDate()));
+
+  setTrend('inflowTrend', t.inflow, prevT.inflow, true);
+  setTrend('outflowTrend', t.outflow, prevT.outflow, false);
+  setTrend('netTrend', t.net, prevT.net, true);
+
+  buildSpark('inflowSpark', dailySeries(txs, function(x){ return x.a >= 0 ? x.a : 0; }));
+  buildSpark('outflowSpark', dailySeries(txs, function(x){ return x.a < 0 ? -x.a : 0; }));
+  buildSpark('netSpark', dailySeries(txs, function(x){ return x.a; }));
+  buildSpark('balanceSpark', fullBalanceSeries().filter(function(p){ return periodMatch(p.d); }).map(function(p){ return p.bal; }));
+
+  var burnEl = document.getElementById('burnLine');
+  var outTx = txs.filter(function(x){ return x.a < 0; });
+  var showBalance = periodIsCurrent();
+  if (!outTx.length){
+    burnEl.textContent = 'No spending in this period.';
+  } else {
+    var days = outTx.map(function(x){ return x.d; }).sort();
+    var first = days[0], last = days[days.length - 1];
+    var span = Math.round((new Date(last) - new Date(first)) / 86400000) + 1;
+    var perDay = t.outflow / span;
+    var isMonthly = state.period !== 'all' && state.period.indexOf('y-') !== 0;
+    var html = 'Spending <b>' + rp(Math.round(perDay)) + '</b>/day over ' + span + ' day' + (span === 1 ? '' : 's') + '.';
+    if (isMonthly && showBalance && all.net > 0 && perDay > 0){
+      var runway = all.net / perDay;
+      var lastDate = state.data.map(function(x){ return x.d; }).sort().pop();
+      var empty = new Date(lastDate);
+      empty.setDate(empty.getDate() + Math.ceil(runway));
+      html += ' At this pace the balance runs out in <b>~' + Math.max(1, Math.round(runway)) + ' day' + (Math.round(runway) === 1 ? '' : 's') + '</b> (around ' + empty.toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + ').';
+    } else if (isMonthly && showBalance && all.net <= 0){
+      html += ' Balance is already at or below zero.';
+    }
+    burnEl.innerHTML = html;
+  }
+}
+
+/* ---------- rendering: reckoning ---------- */
+function renderReckoning(){
+  var txs = periodTx();
+  var t = totals(txs);
+  document.getElementById('badTotal').textContent = rp(t.bad);
+  var pct = t.outflow > 0 ? Math.round((t.bad / t.outflow) * 100) : 0;
+  document.getElementById('badShare').textContent =
+    t.outflow > 0 ? ('flagged bad, out of ' + rp(t.outflow) + ' spent') : 'no spending in this period';
+  document.getElementById('qbarBad').style.width = pct + '%';
+  document.getElementById('qbarPct').textContent = pct + '%';
+
+  var badTx = txs.filter(function(x){ return x.a < 0 && (x.st||'').toLowerCase() === 'bad'; });
+  var groups = {};
+  badTx.forEach(function(x){
+    var key = (x.r || '').trim() || 'No excuse given';
+    if (!groups[key]) groups[key] = { total: 0, count: 0 };
+    groups[key].total += -x.a;
+    groups[key].count += 1;
+  });
+  var list = document.getElementById('reasonsList');
+  var empty = document.getElementById('reasonsEmpty');
+  list.innerHTML = '';
+  var keys = Object.keys(groups).sort(function(a,b){ return groups[b].total - groups[a].total; });
+  if (!keys.length){ empty.hidden = false; return; }
+  empty.hidden = true;
+  keys.forEach(function(k){
+    var li = document.createElement('li');
+    var why = document.createElement('span');
+    why.className = 'why';
+    why.textContent = '“' + k + '”';
+    var small = document.createElement('small');
+    small.textContent = ' ×' + groups[k].count;
+    why.appendChild(small);
+    var amt = document.createElement('span');
+    amt.className = 'amt num';
+    amt.textContent = rp(groups[k].total);
+    li.appendChild(why); li.appendChild(amt);
+    list.appendChild(li);
+  });
+}
+
+/* ---------- rendering: charts ---------- */
+function chartDefaults(){
+  if (!window.Chart) return;
+  Chart.defaults.color = '#8B8B95';
+  Chart.defaults.borderColor = 'rgba(255,255,255,.07)';
+  Chart.defaults.font.family = "'Archivo', system-ui, sans-serif";
+  Chart.defaults.font.size = 11.5;
+  if (reduceMotion) Chart.defaults.animation = false;
+}
+
+function destroyCharts(){
+  ['hero','cat','balance'].forEach(function(k){
+    if (charts[k]){ charts[k].destroy(); charts[k] = null; }
+  });
+}
+
+/* Draws amounts on the daily bars:
+   - one spending type that day  -> amount on top of the bar
+   - both Normal and Bad         -> each amount inside its segment, total on top
+   Labels skip when bars get too narrow or segments too short to stay readable. */
+function labelNum(n){ return fmtCompact.format(n); }
+var stackLabels = {
+  id: 'stackLabels',
+  afterDatasetsDraw: function(chart){
+    var ctx = chart.ctx;
+    var n = chart.data.labels.length;
+    var dsCount = chart.data.datasets.length;
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.font = "700 10px 'Archivo', system-ui, sans-serif";
+    for (var i = 0; i < n; i++){
+      var segs = [];
+      for (var d = 0; d < dsCount; d++){
+        var v = Number(chart.data.datasets[d].data[i]) || 0;
+        if (v <= 0) continue;
+        var meta = chart.getDatasetMeta(d);
+        var el = meta.data[i];
+        if (el) segs.push({ v: v, el: el });
+      }
+      if (!segs.length) continue;
+      var x = segs[0].el.x;
+      var barW = segs[0].el.width || 0;
+      if (barW < 22) continue;
+      var total = 0, topY = Infinity;
+      segs.forEach(function(s){ total += s.v; if (s.el.y < topY) topY = s.el.y; });
+      if (segs.length === 1){
+        ctx.fillStyle = '#F5F5F7';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(labelNum(segs[0].v), x, topY - 3);
+      } else {
+        segs.forEach(function(s){
+          var h = Math.abs(s.el.base - s.el.y);
+          if (h < 13) return;
+          ctx.fillStyle = '#0B0B0F';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(labelNum(s.v), x, (s.el.y + s.el.base) / 2);
+        });
+        ctx.fillStyle = '#F5F5F7';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(labelNum(total), x, topY - 3);
+      }
+    }
+    ctx.restore();
+  }
+};
+
+function renderCharts(){
+  if (!window.Chart){
+    document.querySelectorAll('.chart-box').forEach(function(box){
+      box.innerHTML = '<div class="no-chart">Charts couldn’t load (no connection to the chart library). Numbers above are still correct.</div>';
+    });
+    return;
+  }
+  destroyCharts();
+
+  var accent = '#F97316', badC = '#EF4444', normC = '#64748B';
+  var txs = periodTx().filter(function(x){ return x.a < 0; });
+
+  // ----- hero: daily spending with amount labels -----
+  var byDay = {};
+  txs.forEach(function(x){
+    if (!byDay[x.d]) byDay[x.d] = { normal: 0, bad: 0 };
+    if ((x.st||'').toLowerCase() === 'bad') byDay[x.d].bad += -x.a;
+    else byDay[x.d].normal += -x.a;
+  });
+  var days = Object.keys(byDay).sort();
+  charts.hero = new Chart(document.getElementById('heroDailyChart'), {
+    type: 'bar',
+    data: {
+      labels: days.map(dayLabel),
+      datasets: [
+        { label: 'Normal', data: days.map(function(d){ return byDay[d].normal; }), backgroundColor: normC, stack: 's' },
+        { label: 'Bad', data: days.map(function(d){ return byDay[d].bad; }), backgroundColor: badC, stack: 's' }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.y); },
+            footer: function(items){
+              var sum = 0;
+              items.forEach(function(i){ sum += i.parsed.y; });
+              return 'Total ' + rp(sum);
+            }
+          }
+        }
+      },
+      scales: {
+        x: { stacked: true, grid: { display: false } },
+        y: { stacked: true, grace: '18%', ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } }
+      }
+    },
+    plugins: [stackLabels]
+  });
+
+  // ----- category stacked bars -----
+  var byCat = {};
+  txs.forEach(function(x){
+    var c = x.c || 'Uncategorised';
+    if (!byCat[c]) byCat[c] = { normal: 0, bad: 0 };
+    if ((x.st||'').toLowerCase() === 'bad') byCat[c].bad += -x.a;
+    else byCat[c].normal += -x.a;
+  });
+  var cats = Object.keys(byCat).sort(function(a,b){
+    return (byCat[b].normal + byCat[b].bad) - (byCat[a].normal + byCat[a].bad);
+  });
+  charts.cat = new Chart(document.getElementById('catChart'), {
+    type: 'bar',
+    data: {
+      labels: cats,
+      datasets: [
+        { label: 'Normal', data: cats.map(function(c){ return byCat[c].normal; }), backgroundColor: normC, stack: 's' },
+        { label: 'Bad', data: cats.map(function(c){ return byCat[c].bad; }), backgroundColor: badC, stack: 's' }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.x); } } }
+      },
+      scales: {
+        x: { stacked: true, ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } },
+        y: { stacked: true, grid: { display: false } }
+      }
+    }
+  });
+
+  // ----- balance over time -----
+  var series = fullBalanceSeries().filter(function(pt){ return periodMatch(pt.d); });
+  var bctx = document.getElementById('balanceChart').getContext('2d');
+  var grad = bctx.createLinearGradient(0, 0, 0, 230);
+  grad.addColorStop(0, 'rgba(249,115,22,.28)');
+  grad.addColorStop(1, 'rgba(249,115,22,0)');
+  charts.balance = new Chart(bctx, {
+    type: 'line',
+    data: {
+      labels: series.map(function(p){ return dayLabel(p.d); }),
+      datasets: [{
+        data: series.map(function(p){ return p.bal; }),
+        borderColor: accent, backgroundColor: grad,
+        borderWidth: 2, pointRadius: 2.5, pointBackgroundColor: accent,
+        fill: true, tension: .3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: function(c){ return 'Balance ' + rp(c.parsed.y); } } }
+      },
+      scales: {
+        y: { ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+}
+
+/* ---------- rendering: table ---------- */
+function renderChips(){
+  var cats = {};
+  periodTx().forEach(function(t){ if (t.a < 0) cats[t.c || 'Uncategorised'] = true; });
+  var keys = Object.keys(cats).sort();
+  if (state.cat !== 'all' && !cats[state.cat]) state.cat = 'all';
+  var box = document.getElementById('catChips');
+  box.innerHTML = '';
+  var mk = function(val, label){
+    var b = document.createElement('button');
+    b.textContent = label;
+    b.className = (state.cat === val) ? 'on' : '';
+    b.addEventListener('click', function(){
+      state.cat = (state.cat === val) ? 'all' : val;
+      renderTable(); renderChips();
+    });
+    box.appendChild(b);
+  };
+  mk('all', 'All categories');
+  keys.forEach(function(k){ mk(k, k); });
+}
+
+function renderTable(){
+  var q = state.q.trim().toLowerCase();
+  var rows = periodTx().filter(function(t){
+    if (state.cat !== 'all' && (t.c || 'Uncategorised') !== state.cat) return false;
+    if (!q) return true;
+    return (t.n + ' ' + (t.c||'') + ' ' + (t.r||'') + ' ' + (t.p||'')).toLowerCase().indexOf(q) !== -1;
+  });
+  var indexed = rows.map(function(t, i){ return { t: t, i: i }; });
+  indexed.sort(function(a,b){
+    if (a.t.d !== b.t.d) return a.t.d < b.t.d ? 1 : -1;
+    return b.i - a.i;
+  });
+
+  var body = document.getElementById('txBody');
+  body.innerHTML = '';
+  indexed.forEach(function(row){
+    var t = row.t;
+    var isBad = (t.st||'').toLowerCase() === 'bad';
+    var tr = document.createElement('tr');
+    if (isBad) tr.className = 'badrow';
+
+    var tdD = document.createElement('td');
+    tdD.className = 'date num';
+    tdD.textContent = dayLabel(t.d);
+
+    var tdN = document.createElement('td');
+    tdN.className = 'name';
+    var b = document.createElement('b');
+    b.textContent = t.n;
+    tdN.appendChild(b);
+    var subBits = [];
+    if (t.r) subBits.push(t.r);
+    if (t.p) subBits.push('with ' + t.p);
+    if (subBits.length){
+      var sm = document.createElement('small');
+      sm.textContent = subBits.join(', ');
+      tdN.appendChild(sm);
+    }
+
+    var tdC = document.createElement('td');
+    tdC.className = 'cat';
+    if (t.a < 0){
+      var chip = document.createElement('span');
+      chip.textContent = t.c || 'Uncategorised';
+      tdC.appendChild(chip);
+    }
+
+    var tdA = document.createElement('td');
+    tdA.className = 'amt num' + (t.a >= 0 ? ' in' : (isBad ? ' bad' : ''));
+    tdA.textContent = (t.a >= 0 ? '+' : '−') + rp(Math.abs(t.a));
+
+    tr.appendChild(tdD); tr.appendChild(tdN); tr.appendChild(tdC); tr.appendChild(tdA);
+    body.appendChild(tr);
+  });
+
+  document.getElementById('tableEmpty').hidden = indexed.length > 0;
+  var when = state.loadedAt
+    ? state.loadedAt.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' })
+    : '';
+  document.getElementById('countNote').textContent =
+    indexed.length + ' of ' + state.data.length + ' transactions, live from your sheet' +
+    (when ? ', refreshed ' + when : '');
+}
+
+/* ---------- toast ---------- */
+var toastTimer = null;
+function toast(msg){
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2600);
+}
+
+/* ---------- data loading ---------- */
+function applyLedger(result){
+  var tx = (result && result.tx) ? result.tx : [];
+  var clean = [];
+  for (var i = 0; i < tx.length; i++){
+    var t = tx[i];
+    var d = normalizeDate(t.d);
+    if (!d || typeof t.a !== 'number' || isNaN(t.a)) continue;
+    clean.push({ d: d, n: t.n || '(no name)', a: t.a, c: t.c || '', acc: t.acc || '', st: t.st || '', p: t.p || '', r: t.r || '' });
+  }
+  state.data = clean;
+  state.sheetName = (result && result.sheetName) || '';
+  state.loadedAt = new Date();
+}
+
+function showError(msg){
+  document.getElementById('splash').classList.add('hide');
+  document.getElementById('app').hidden = true;
+  var panel = document.getElementById('errorPanel');
+  panel.hidden = false;
+  document.getElementById('errorMsg').textContent = msg;
+}
+
+function fetchData(isRefresh){
+  if (!API_URL || API_URL.indexOf('PASTE_YOUR') === 0){
+    showError('Set API_URL at the top of the script to your Apps Script web app URL (the one ending in /exec).');
+    return;
+  }
+
+  fetch(API_URL)
+    .then(function(res){
+      if (!res.ok) throw new Error('Request failed with status ' + res.status);
+      return res.json();
+    })
+    .then(function(result){
+      if (result && result.error) throw new Error(result.error);
+      applyLedger(result);
+      document.getElementById('errorPanel').hidden = true;
+      document.getElementById('app').hidden = false;
+      renderAll();
+      document.getElementById('splash').classList.add('hide');
+      if (isRefresh) toast('Refreshed, ' + state.data.length + ' transactions');
+    })
+    .catch(function(err){
+      showError((err && err.message) ? err.message : 'Something went wrong reading the sheet.');
+    });
+}
+
+/* ---------- add transaction ---------- */
+var addTxType = 'in';
+
+function fillCategoryList(){
+  var cats = {};
+  state.data.forEach(function(t){ if (t.c) cats[t.c] = true; });
+  var list = document.getElementById('fCategoryList');
+  list.innerHTML = '';
+  Object.keys(cats).sort().forEach(function(c){
+    var o = document.createElement('option');
+    o.value = c;
+    list.appendChild(o);
+  });
+}
+
+function openAddModal(){
+  document.getElementById('addFormError').hidden = true;
+  document.getElementById('addForm').reset();
+  document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+  setAddTxType('in');
+  fillCategoryList();
+  document.getElementById('addModal').hidden = false;
+  document.getElementById('fName').focus();
+}
+function closeAddModal(){ document.getElementById('addModal').hidden = true; }
+
+function setAddTxType(type){
+  addTxType = type;
+  var inBtn = document.getElementById('typeIn');
+  var outBtn = inBtn.nextElementSibling;
+  inBtn.className = type === 'in' ? 'on in-on' : '';
+  outBtn.className = type === 'out' ? 'on out-on' : '';
+}
+
+function postTransaction(payload){
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  }).then(function(res){
+    if (!res.ok) throw new Error('Request failed with status ' + res.status);
+    return res.json();
+  }).then(function(result){
+    if (result && result.error) throw new Error(result.error);
+    return result;
+  });
+}
+
+function handleAddSubmit(e){
+  e.preventDefault();
+  var amount = Number(document.getElementById('fAmount').value);
+  var errEl = document.getElementById('addFormError');
+  if (!amount || amount <= 0){
+    errEl.textContent = 'Enter an amount greater than zero.';
+    errEl.hidden = false;
+    return;
+  }
+  var payload = {
+    d: document.getElementById('fDate').value,
+    n: document.getElementById('fName').value.trim(),
+    a: addTxType === 'in' ? amount : -amount,
+    c: document.getElementById('fCategory').value.trim(),
+    st: document.getElementById('fStatus').value,
+    p: document.getElementById('fPerson').value.trim(),
+    r: document.getElementById('fRemarks').value.trim()
+  };
+  var saveBtn = document.getElementById('saveTxBtn');
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Saving…';
+  postTransaction(payload)
+    .then(function(){
+      closeAddModal();
+      toast('Transaction added');
+      fetchData(true);
+    })
+    .catch(function(err){
+      errEl.textContent = (err && err.message) ? err.message : 'Could not save this transaction.';
+      errEl.hidden = false;
+    })
+    .finally(function(){
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save';
+    });
+}
+
+/* ---------- wiring ---------- */
+function renderAll(){
+  renderPeriods();
+  renderHero();
+  renderReckoning();
+  renderCharts();
+  renderChips();
+  renderTable();
+}
+
+function wire(){
+  document.getElementById('searchBox').addEventListener('input', function(e){
+    state.q = e.target.value;
+    renderTable();
+  });
+  document.getElementById('periodSelect').addEventListener('change', function(e){
+    state.period = e.target.value;
+    renderAll();
+  });
+  document.getElementById('retryBtn').addEventListener('click', function(){
+    document.getElementById('errorPanel').hidden = true;
+    document.getElementById('splash').classList.remove('hide');
+    fetchData(false);
+  });
+  document.querySelectorAll('#sideNav button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('#sideNav button').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      var target = document.getElementById(btn.dataset.target);
+      if (target) target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    });
+  });
+
+  document.getElementById('addTxBtn').addEventListener('click', openAddModal);
+  document.getElementById('cancelTxBtn').addEventListener('click', closeAddModal);
+  document.getElementById('addForm').addEventListener('submit', handleAddSubmit);
+  document.getElementById('addModal').addEventListener('click', function(e){
+    if (e.target === e.currentTarget) closeAddModal();
+  });
+  document.getElementById('typeIn').addEventListener('click', function(){ setAddTxType('in'); });
+  document.getElementById('typeIn').nextElementSibling.addEventListener('click', function(){ setAddTxType('out'); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && !document.getElementById('addModal').hidden) closeAddModal();
+  });
+}
+
+chartDefaults();
+wire();
+fetchData(false);
+</script>
+</body>
+</html>
