@@ -438,9 +438,7 @@
       <label for="loginPassword">Password</label>
       <div class="pw-field">
         <input type="password" id="loginPassword" required>
-        <button type="button" class="pw-toggle" id="loginPasswordToggle" aria-label="Show password">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-        </button>
+        <button type="button" class="pw-toggle" id="loginPasswordToggle" aria-label="Show password"></button>
       </div>
     </div>
     <button type="submit" class="btn primary" id="loginSubmitBtn">Log in</button>
@@ -460,9 +458,7 @@
       <label for="signupPassword">Password</label>
       <div class="pw-field">
         <input type="password" id="signupPassword" minlength="6" required>
-        <button type="button" class="pw-toggle" id="signupPasswordToggle" aria-label="Show password">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-        </button>
+        <button type="button" class="pw-toggle" id="signupPasswordToggle" aria-label="Show password"></button>
       </div>
     </div>
     <button type="submit" class="btn primary" id="signupSubmitBtn">Sign up</button>
@@ -473,18 +469,14 @@
       <label for="recoveryPassword">New password</label>
       <div class="pw-field">
         <input type="password" id="recoveryPassword" minlength="6" required>
-        <button type="button" class="pw-toggle" id="recoveryPasswordToggle" aria-label="Show password">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-        </button>
+        <button type="button" class="pw-toggle" id="recoveryPasswordToggle" aria-label="Show password"></button>
       </div>
     </div>
     <div class="field">
       <label for="recoveryPasswordConfirm">Confirm new password</label>
       <div class="pw-field">
         <input type="password" id="recoveryPasswordConfirm" minlength="6" required>
-        <button type="button" class="pw-toggle" id="recoveryPasswordConfirmToggle" aria-label="Show password">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-        </button>
+        <button type="button" class="pw-toggle" id="recoveryPasswordConfirmToggle" aria-label="Show password"></button>
       </div>
     </div>
     <button type="submit" class="btn primary" id="recoverySubmitBtn">Set password</button>
@@ -1571,13 +1563,18 @@ function renderAll(){
   renderTable();
 }
 
+var EYE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+var EYE_OFF_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a18.53 18.53 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 7 11 7a18.53 18.53 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>';
+
 function wirePasswordToggle(toggleId, inputId){
   var toggle = document.getElementById(toggleId);
   var input = document.getElementById(inputId);
+  toggle.innerHTML = EYE_OFF_ICON; // fields start hidden
   toggle.addEventListener('click', function(){
     var show = input.type === 'password';
     input.type = show ? 'text' : 'password';
     toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    toggle.innerHTML = show ? EYE_ICON : EYE_OFF_ICON;
   });
 }
 
