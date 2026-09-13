@@ -1097,22 +1097,22 @@ function renderCharts(){
       labels: days.map(dayLabel),
       datasets: [
         {
-          label: 'Normal',
-          data: days.map(function(d){ return byDay[d].normal; }),
-          backgroundColor: normC,
+          label: 'Bad',
+          data: days.map(function(d){ return byDay[d].bad > 0 ? byDay[d].bad : null; }),
+          backgroundColor: badC,
           borderRadius: function(context){
             var row = byDay[days[context.dataIndex]];
             return row.bad > 0
-              ? 0
-              : { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 };
+              ? { topLeft: 0, topRight: 0, bottomLeft: 10, bottomRight: 10 }
+              : 0;
           },
           borderSkipped: false,
           stack: 's'
         },
         {
-          label: 'Bad',
-          data: days.map(function(d){ return byDay[d].bad; }),
-          backgroundColor: badC,
+          label: 'Normal',
+          data: days.map(function(d){ return byDay[d].normal; }),
+          backgroundColor: normC,
           borderRadius: { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
           stack: 's'
@@ -1122,7 +1122,7 @@ function renderCharts(){
     options: {
       responsive: true, maintainAspectRatio: false,
       datasets: {
-        bar: { barThickness: 24 }
+        bar: { barThickness: 30 }
       },
       plugins: {
         legend: { display: false },
