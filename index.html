@@ -21,10 +21,9 @@
     --line:rgba(255,255,255,.07);
     --radius:16px;
     --radius-sm:9px;
-    --sidebar-open-w:216px;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
+  html{scroll-behavior:auto}
   body{
     background:var(--bg);
     color:var(--ink);
@@ -35,52 +34,27 @@
   }
   .num{font-feature-settings:"tnum" 1;font-variant-numeric:tabular-nums}
 
-  /* ---------- shell / sidebar ---------- */
+  /* ---------- shell ---------- */
   .appshell{display:flex;min-height:100vh}
   .appshell[hidden]{display:none}
-  .sidebar{
-    width:0;flex:0 0 0;
-    background:var(--surface);
-    padding:22px 0;overflow:hidden;
-    display:flex;flex-direction:column;gap:22px;white-space:nowrap;
-    transition:width .22s ease,flex-basis .22s ease,padding .22s ease;
-  }
-  .sidebar.open{
-    width:var(--sidebar-open-w);flex:0 0 var(--sidebar-open-w);
-    padding:22px 14px;
-  }
-  .side-user{padding:0 12px}
-  .side-user .name{font-weight:800;font-size:14.5px}
-  .side-user .email{color:var(--muted);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
-  .sidenav{display:flex;flex-direction:column;gap:2px}
-  .sidenav button{
-    display:flex;align-items:center;gap:10px;background:none;border:none;
-    color:var(--muted);font:inherit;font-size:13.5px;font-weight:500;
-    padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left;width:100%;
-  }
-  .sidenav button svg{width:16px;height:16px;flex:0 0 16px}
-  .sidenav button:hover{background:rgba(255,255,255,.04);color:var(--ink)}
-  .sidenav button.active{
-    background:linear-gradient(135deg,rgba(37,211,102,.16),rgba(37,211,102,.04));
-    color:#6EE7A0;box-shadow:inset 0 0 0 1px rgba(37,211,102,.25);
-  }
-
   /* ---------- main / topbar ---------- */
   .main{flex:1;min-width:0}
   .topbar{
     padding:16px 28px;display:flex;align-items:center;justify-content:space-between;
     gap:20px;flex-wrap:wrap;border-bottom:1px solid transparent;
     position:sticky;top:0;z-index:40;background:var(--bg);
-    transition:border-color .15s ease;
   }
   .topbar.scrolled{border-bottom-color:var(--line)}
-  .sidebar-toggle{
-    width:36px;height:36px;padding:0;flex:0 0 36px;
-    display:flex;align-items:center;justify-content:center;
-    background:none;border:none;cursor:pointer;
-  }
-  .sidebar-toggle img{width:26px;height:26px;border-radius:6px;display:block}
+  .profile-trigger{display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;padding:2px 0;text-align:left}
+  .profile-trigger:hover .profile-name{color:var(--accent)}
+  .profile-avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--surface-2);display:block}
+  .profile-placeholder{display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .profile-placeholder svg{width:21px;height:21px}
+  .profile-name{font-weight:700;font-size:13.5px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .topbar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .settings-trigger{width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--muted);cursor:pointer;padding:0}
+  .settings-trigger:hover{color:var(--ink)}
+  .settings-trigger svg{width:19px;height:19px}
 
   .period-btn{
     display:flex;align-items:center;gap:8px;
@@ -93,7 +67,6 @@
     padding:8px 14px;
     border-radius:var(--radius-sm);
     cursor:pointer;
-    transition:all .15s ease;
   }
   .period-btn svg{width:14px;height:14px;flex:0 0 14px}
   .period-btn svg.chevron{width:11px;height:11px;margin-left:2px}
@@ -126,7 +99,6 @@
     background:transparent;border:1px solid var(--accent);color:var(--accent);
     font:inherit;font-size:13px;font-weight:600;
     padding:8px 15px;border-radius:var(--radius-sm);cursor:pointer;
-    transition:all .15s ease;
   }
   .btn:hover{background:rgba(37,211,102,.08);border-color:var(--accent-2);color:var(--accent-2)}
   .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent;color:#06280F;font-weight:700}
@@ -230,7 +202,6 @@
   .cats button{
     background:transparent;border:1px solid var(--accent);border-radius:999px;
     color:var(--accent);font:inherit;font-size:12px;font-weight:600;padding:5px 12px;cursor:pointer;
-    transition:all .15s ease;
   }
   .cats button:hover{background:rgba(37,211,102,.08);border-color:var(--accent-2);color:var(--accent-2)}
   .cats button.on{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent;color:#06280F;font-weight:700}
@@ -256,7 +227,7 @@
   .count-note{color:var(--muted);font-size:12px;margin-top:12px}
 
   /* ---------- states ---------- */
-  .splash{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;z-index:100;transition:opacity .2s}
+  .splash{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;z-index:100}
   .splash.hide{opacity:0;pointer-events:none}
   .error-panel{
     max-width:520px;margin:80px auto;padding:24px;
@@ -277,7 +248,7 @@
   .auth-msg.err{color:var(--bad)}
   .auth-tabs{display:flex;border:1px solid var(--accent);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:20px}
   .auth-tabs[hidden]{display:none}
-  .auth-tabs button{flex:1;background:none;border:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:700;padding:10px 0;cursor:pointer;transition:all .15s ease}
+  .auth-tabs button{flex:1;background:none;border:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:700;padding:10px 0;cursor:pointer}
   .auth-tabs button.on{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:#06280F}
   .link-btn{background:none;border:none;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;padding:0;text-decoration:underline;align-self:center}
   .link-btn[disabled]{color:var(--muted);cursor:default;text-decoration:none;pointer-events:none}
@@ -294,7 +265,7 @@
   .toast{
     position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
     background:var(--surface-2);border:1px solid var(--line);border-radius:999px;
-    padding:9px 18px;font-size:13.5px;opacity:0;transition:.25s;pointer-events:none;z-index:50;
+    padding:9px 18px;font-size:13.5px;opacity:0;pointer-events:none;z-index:50;
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
@@ -304,13 +275,8 @@
     .grid-even{grid-template-columns:1fr}
   }
   @media (max-width:720px){
-    :root{ --sidebar-open-w:180px; }
     .stat-cards{grid-template-columns:1fr}
     thead th:nth-child(3),tbody td.cat{display:none}
-  }
-  @media (prefers-reduced-motion:reduce){
-    html{scroll-behavior:auto}
-    .toast{transition:none}
   }
 </style>
 </head>
@@ -319,33 +285,22 @@
 <div class="splash" id="splash">Checking your session…</div>
 
 <div id="app" hidden class="appshell">
-  <aside class="sidebar" id="sidebar">
-    <div class="side-user">
-      <div class="name" id="sideUserName">Account</div>
-      <div class="email" id="sideUserEmail"></div>
-    </div>
-    <nav class="sidenav" id="sideNav">
-      <button data-target="dashboardPage" class="active" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-        <span class="label">Dashboard</span>
-      </button>
-      <button data-target="settingsPage" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-        <span class="label">Settings</span>
-      </button>
-    </nav>
-  </aside>
-
   <div class="main">
     <div class="topbar">
-      <button class="sidebar-toggle" id="sidebarToggleBtn" type="button" aria-label="Toggle sidebar">
-        <img src="tally.png" alt="">
+      <button class="profile-trigger" id="profileTrigger" type="button" aria-label="Open settings">
+        <span class="profile-avatar profile-placeholder" id="profileAvatar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-3.4 3.2-5.2 7.5-5.2s6.7 1.8 7.5 5.2"></path></svg>
+        </span>
+        <span class="profile-name" id="profileName">Account</span>
       </button>
       <div class="topbar-actions">
         <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           <span id="periodLabel">This month</span>
           <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+        <button class="settings-trigger" id="settingsTrigger" type="button" aria-label="Open settings" title="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
         </button>
         <button class="btn primary" id="addTxBtn" type="button">+ Add</button>
       </div>
@@ -915,15 +870,7 @@ function periodIsCurrent(){
 
 /* ---------- rendering: hero / stat cards ---------- */
 function animateNumber(el, target){
-  if (reduceMotion){ el.textContent = rp(target); return; }
-  var start = performance.now(), dur = 700;
-  function step(now){
-    var p = Math.min(1, (now - start) / dur);
-    var eased = 1 - Math.pow(1 - p, 3);
-    el.textContent = rp(Math.round(target * eased));
-    if (p < 1) requestAnimationFrame(step);
-  }
-  requestAnimationFrame(step);
+  el.textContent = rp(target);
 }
 
 function setTrend(elId, cur, prev, goodDirectionUp){
@@ -1036,7 +983,7 @@ function chartDefaults(){
   Chart.defaults.borderColor = 'rgba(255,255,255,.07)';
   Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
   Chart.defaults.font.size = 11.5;
-  if (reduceMotion) Chart.defaults.animation = false;
+  Chart.defaults.animation = false;
 }
 
 function destroyCharts(){
@@ -1623,7 +1570,7 @@ function handleSaveUsername(){
     .then(function(res){
       if (res.error) throw res.error;
       state.username = newUsername;
-      document.getElementById('sideUserName').textContent = newUsername;
+      document.getElementById('profileName').textContent = newUsername;
       showCardMsg('accountMsg', 'Username updated.', false);
     })
     .catch(function(err){
@@ -1715,6 +1662,34 @@ function handleDeleteConfirm(){
     });
 }
 
+function setProfileIdentity(name, avatarUrl){
+  var nameEl = document.getElementById('profileName');
+  var avatarEl = document.getElementById('profileAvatar');
+  nameEl.textContent = name || 'Account';
+  avatarEl.innerHTML = '';
+  if (avatarUrl){
+    avatarEl.className = 'profile-avatar';
+    avatarEl.src = avatarUrl;
+    avatarEl.alt = name || 'Profile picture';
+    avatarEl.onerror = function(){
+      avatarEl.onerror = null;
+      avatarEl.className = 'profile-avatar profile-placeholder';
+      avatarEl.removeAttribute('src');
+      avatarEl.alt = '';
+      avatarEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-3.4 3.2-5.2 7.5-5.2s6.7 1.8 7.5 5.2"></path></svg>';
+    };
+  } else {
+    avatarEl.className = 'profile-avatar profile-placeholder';
+    avatarEl.alt = '';
+    avatarEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-3.4 3.2-5.2 7.5-5.2s6.7 1.8 7.5 5.2"></path></svg>';
+  }
+}
+
+function openSettings(){
+  document.getElementById('dashboardPage').hidden = true;
+  document.getElementById('settingsPage').hidden = false;
+}
+
 function loadProfile(){
   if (!currentUser) return;
   supabase
@@ -1725,9 +1700,10 @@ function loadProfile(){
     .then(function(res){
       var profile = res.data || {};
       var name = profile.display_name || (profile.email || currentUser.email || '').split('@')[0];
+      var metadata = currentUser.user_metadata || {};
+      var avatarUrl = metadata.avatar_url || metadata.picture || metadata.avatar || '';
       state.username = profile.display_name || '';
-      document.getElementById('sideUserName').textContent = name || 'Account';
-      document.getElementById('sideUserEmail').textContent = currentUser.email || '';
+      setProfileIdentity(name || 'Account', avatarUrl);
       document.getElementById('settingsEmail').value = currentUser.email || '';
       document.getElementById('settingsUsername').value = profile.display_name || '';
     });
@@ -2114,21 +2090,8 @@ function wire(){
     document.getElementById('splash').classList.remove('hide');
     fetchData(false);
   });
-  document.querySelectorAll('#sideNav button').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      document.querySelectorAll('#sideNav button').forEach(function(b){ b.classList.remove('active'); });
-      btn.classList.add('active');
-      var targetId = btn.dataset.target;
-      document.getElementById('dashboardPage').hidden = targetId !== 'dashboardPage';
-      document.getElementById('settingsPage').hidden = targetId !== 'settingsPage';
-    });
-  });
-
-  var sidebarOpen = false;
-  document.getElementById('sidebarToggleBtn').addEventListener('click', function(){
-    sidebarOpen = !sidebarOpen;
-    document.getElementById('sidebar').classList.toggle('open', sidebarOpen);
-  });
+  document.getElementById('profileTrigger').addEventListener('click', openSettings);
+  document.getElementById('settingsTrigger').addEventListener('click', openSettings);
 
   document.getElementById('addTxBtn').addEventListener('click', openAddModal);
   document.getElementById('cancelTxBtn').addEventListener('click', closeAddModal);
@@ -2209,8 +2172,7 @@ supabase.auth.onAuthStateChange(function(event, session){
     currentUser = null;
     state.data = [];
     state.username = '';
-    document.getElementById('sideUserName').textContent = 'Account';
-    document.getElementById('sideUserEmail').textContent = '';
+    setProfileIdentity('Account', '');
     document.getElementById('app').hidden = true;
     showAuthPanel();
   }
