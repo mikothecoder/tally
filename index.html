@@ -440,6 +440,12 @@
               <button type="button" class="filter-trigger" id="categoryFilterButton">Categories: All</button>
               <div class="filter-menu" id="categoryFilterMenu" hidden></div>
             </div>
+            <div class="txn-filter">
+              <select id="sortFilter" aria-label="Sort transactions">
+                <option value="date">Sort: Date (newest)</option>
+                <option value="amount">Sort: Amount (highest)</option>
+              </select>
+            </div>
           </div>
           <table>
             <thead>
@@ -779,6 +785,7 @@ var state = {
   q: '',
   cats: [],
   txType: 'all',
+  sort: 'date',
   username: ''      // current profile display_name, for the settings form
 };
 
@@ -1339,6 +1346,11 @@ function renderTable(){
   });
   var indexed = rows.map(function(t, i){ return { t: t, i: i }; });
   indexed.sort(function(a,b){
+    if (state.sort === 'amount'){
+      var amtA = Math.abs(a.t.a), amtB = Math.abs(b.t.a);
+      if (amtA !== amtB) return amtB - amtA;
+      return b.i - a.i;
+    }
     if (a.t.d !== b.t.d) return a.t.d < b.t.d ? 1 : -1;
     return b.i - a.i;
   });
@@ -2446,6 +2458,10 @@ function wire(){
     state.txType = e.target.value;
     state.cats = [];
     renderCategoryFilters();
+    renderTable();
+  });
+  document.getElementById('sortFilter').addEventListener('change', function(e){
+    state.sort = e.target.value;
     renderTable();
   });
   document.getElementById('categoryFilterButton').addEventListener('click', function(){
