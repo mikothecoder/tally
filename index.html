@@ -1117,8 +1117,22 @@ function renderCharts(){
     data: {
       labels: days.map(dayLabel),
       datasets: [
-        { label: 'Normal', data: days.map(function(d){ return byDay[d].normal; }), backgroundColor: normC, stack: 's' },
-        { label: 'Bad', data: days.map(function(d){ return byDay[d].bad; }), backgroundColor: badC, stack: 's' }
+        {
+          label: 'Normal',
+          data: days.map(function(d){ return byDay[d].normal; }),
+          backgroundColor: normC,
+          borderRadius: 10,
+          borderSkipped: false,
+          stack: 's'
+        },
+        {
+          label: 'Bad',
+          data: days.map(function(d){ return byDay[d].bad; }),
+          backgroundColor: badC,
+          borderRadius: 10,
+          borderSkipped: false,
+          stack: 's'
+        }
       ]
     },
     options: {
@@ -1137,7 +1151,7 @@ function renderCharts(){
         }
       },
       scales: {
-        x: { stacked: true, grid: { display: false } },
+        x: { stacked: true, grid: { display: false }, categoryPercentage: .72, barPercentage: .68 },
         y: { stacked: true, grace: '18%', ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } }
       }
     },
