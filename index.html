@@ -124,12 +124,7 @@
   .field-hint.ok{color:#4ADE80}
   .field-hint.bad{color:var(--bad)}
   .category-picker{position:relative}
-  .category-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:4px;box-shadow:0 12px 28px rgba(0,0,0,.35);max-height:170px;overflow:auto}
-  .category-menu{scrollbar-width:thin;scrollbar-color:#555862 transparent}
-  .category-menu::-webkit-scrollbar{width:6px}
-  .category-menu::-webkit-scrollbar-track{background:transparent}
-  .category-menu::-webkit-scrollbar-thumb{background:#555862;border-radius:999px}
-  .category-menu::-webkit-scrollbar-thumb:hover{background:var(--ink)}
+  .category-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px rgba(0,0,0,.35);max-height:170px;overflow:auto}
   .category-menu[hidden]{display:none}
   .category-option{display:flex;width:100%;align-items:center;background:transparent;border:0;border-radius:6px;color:var(--ink);font:inherit;font-size:12.5px;padding:8px 9px;text-align:left;cursor:pointer}
   .category-option:hover,.category-option:focus-visible{background:rgba(37,211,102,.12);color:var(--accent)}
@@ -144,6 +139,10 @@
   .filter-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;font-size:12.5px}
   .filter-row:hover{background:rgba(37,211,102,.1)}
   .filter-row input{accent-color:var(--accent)}
+  .filter-row.type-in{color:var(--accent)}
+  .filter-row.type-in input{accent-color:var(--accent)}
+  .filter-row.type-out{color:var(--bad)}
+  .filter-row.type-out input{accent-color:var(--bad)}
   .filter-row .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
   .filter-row .delete-category{margin-left:4px;border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 5px;border-radius:5px}
   .filter-row .delete-category:hover{color:var(--bad);background:rgba(239,68,68,.1)}
@@ -1278,11 +1277,13 @@ function renderCharts(){
 /* ---------- rendering: table ---------- */
 function renderCategoryFilters(){
   var counts = {};
+  var types = {};
   periodTx().forEach(function(t){
     if (state.txType === 'in' && t.a < 0) return;
     if (state.txType === 'out' && t.a >= 0) return;
     var category = transactionCategory(t) || 'Uncategorised';
     counts[category] = (counts[category] || 0) + 1;
+    types[category] = t.a >= 0 ? 'in' : 'out';
   });
   var menu = document.getElementById('categoryFilterMenu');
   menu.innerHTML = '';
@@ -1292,7 +1293,7 @@ function renderCategoryFilters(){
   } else {
     categories.forEach(function(category){
       var row = document.createElement('label');
-      row.className = 'filter-row';
+      row.className = 'filter-row' + (types[category] === 'in' ? ' type-in' : ' type-out');
       var checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
       checkbox.checked = state.cats.indexOf(category) !== -1;
