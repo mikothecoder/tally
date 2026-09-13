@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tally</title>
+<link rel="icon" type="image/png" href="tally.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -42,14 +43,6 @@
     border-right:1px solid var(--line);padding:22px 14px;
     display:flex;flex-direction:column;gap:26px;
   }
-  .logo{display:flex;align-items:center;gap:10px;padding:0 6px}
-  .logo-mark{
-    width:32px;height:32px;border-radius:10px;flex:0 0 32px;
-    background:linear-gradient(135deg,var(--accent-2),var(--accent));
-    display:flex;align-items:center;justify-content:center;
-    color:#1B0F02;font-weight:900;font-size:15px;
-  }
-  .logo-text{font-weight:800;font-size:15px;letter-spacing:-.01em}
   .sidenav{display:flex;flex-direction:column;gap:2px}
   .sidenav button{
     display:flex;align-items:center;gap:10px;background:none;border:none;
@@ -286,10 +279,6 @@
 
 <div id="app" hidden class="appshell">
   <aside class="sidebar">
-    <div class="logo">
-      <div class="logo-mark">T</div>
-      <div class="logo-text">Tally</div>
-    </div>
     <nav class="sidenav" id="sideNav">
       <button data-target="dashSection" class="active" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
