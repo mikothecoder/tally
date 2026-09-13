@@ -242,6 +242,16 @@
   .auth-tabs button{flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;padding:10px 0;cursor:pointer}
   .auth-tabs button.on{background:rgba(249,115,22,.16);color:var(--accent)}
   .link-btn{background:none;border:none;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;padding:0;text-decoration:underline;align-self:center}
+  .link-btn[disabled]{color:var(--muted);cursor:default;text-decoration:none;pointer-events:none}
+  .pw-field{position:relative}
+  .pw-field input{padding-right:38px}
+  .pw-toggle{
+    position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    background:none;border:none;color:var(--muted);cursor:pointer;
+    padding:5px;display:flex;align-items:center;justify-content:center;
+  }
+  .pw-toggle:hover{color:var(--ink)}
+  .pw-toggle svg{width:16px;height:16px}
 
   .toast{
     position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
@@ -455,11 +465,21 @@
   <form id="recoveryForm" hidden>
     <div class="field">
       <label for="recoveryPassword">New password</label>
-      <input type="password" id="recoveryPassword" minlength="6" required>
+      <div class="pw-field">
+        <input type="password" id="recoveryPassword" minlength="6" required>
+        <button type="button" class="pw-toggle" id="recoveryPasswordToggle" aria-label="Show password">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        </button>
+      </div>
     </div>
     <div class="field">
       <label for="recoveryPasswordConfirm">Confirm new password</label>
-      <input type="password" id="recoveryPasswordConfirm" minlength="6" required>
+      <div class="pw-field">
+        <input type="password" id="recoveryPasswordConfirm" minlength="6" required>
+        <button type="button" class="pw-toggle" id="recoveryPasswordConfirmToggle" aria-label="Show password">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        </button>
+      </div>
     </div>
     <button type="submit" class="btn primary" id="recoverySubmitBtn">Set password</button>
   </form>
@@ -1392,7 +1412,7 @@ function detectRecoveryLink(){
   return { code: queryParams.get('code') };
 }
 
-function fetchData(isRefresh){
+function fetchData(isRefresh, isRetry){
   Promise.all([
     supabase.from(TABLE_NAME).select('*').order('date', { ascending: true }),
     supabase.from('monthly_totals').select('*').order('month', { ascending: true }),
@@ -1440,7 +1460,19 @@ function fetchData(isRefresh){
       if (isRefresh) toast('Refreshed, ' + state.data.length + ' transactions');
     })
     .catch(function(err){
-      showError((err && err.message) ? err.message : 'Something went wrong reading Tally.');
+      var msg = (err && err.message) ? err.message : 'Something went wrong reading Tally.';
+      // A freshly-minted token (right after login/password update) can
+      // momentarily look "issued in the future" to whichever server
+      // validates it, if its clock is a hair behind. It's a real error
+      // but purely transient - by the time a retry lands, the clocks
+      // have caught up, which is why manually clicking "Try again"
+      // always fixed it. Retry once automatically instead of making
+      // that a manual step.
+      if (!isRetry && /issued at future/i.test(msg)){
+        setTimeout(function(){ fetchData(isRefresh, true); }, 1500);
+        return;
+      }
+      showError(msg);
     });
 }
 
@@ -1535,7 +1567,20 @@ function renderAll(){
   renderTable();
 }
 
+function wirePasswordToggle(toggleId, inputId){
+  var toggle = document.getElementById(toggleId);
+  var input = document.getElementById(inputId);
+  toggle.addEventListener('click', function(){
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+}
+
 function wire(){
+  wirePasswordToggle('recoveryPasswordToggle', 'recoveryPassword');
+  wirePasswordToggle('recoveryPasswordConfirmToggle', 'recoveryPasswordConfirm');
+
   document.getElementById('searchBox').addEventListener('input', function(e){
     state.q = e.target.value;
     renderTable();
