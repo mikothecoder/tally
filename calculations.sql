@@ -17,6 +17,7 @@ drop view if exists monthly_totals;
 drop view if exists daily_spending;
 drop view if exists daily_totals;
 drop view if exists category_spending;
+drop view if exists income_category_spending;
 drop view if exists bad_spending_reasons;
 drop view if exists running_balance;
 drop view if exists overall_totals;
@@ -47,7 +48,7 @@ select
 from transactions
 group by user_id, date;
 
--- ---------- 3. Category breakdown per month, split Normal vs Bad ----------
+-- ---------- 3. Expense category breakdown per month ----------
 -- (matches the "where it went" chart; grouped by month so the client
 -- can filter it to whatever period is selected, same as monthly_totals)
 create view category_spending
@@ -55,14 +56,28 @@ with (security_invoker = on) as
 select
   user_id,
   date_trunc('month', date)::date as month,
-  coalesce(nullif(category, ''), 'Uncategorised') as category,
+  coalesce(nullif(expense_category, ''), 'Uncategorised') as category,
   coalesce(-sum(amount) filter (where lower(coalesce(spending_type, '')) = 'bad'), 0) as bad,
   coalesce(-sum(amount) filter (where lower(coalesce(spending_type, '')) <> 'bad'), 0) as normal
 from transactions
 where amount < 0
-group by user_id, date_trunc('month', date), coalesce(nullif(category, ''), 'Uncategorised');
+group by user_id, date_trunc('month', date), coalesce(nullif(expense_category, ''), 'Uncategorised');
 
--- ---------- 4. Bad-spending reasons per month (grouped by remarks) ----------
+-- ---------- 4. Income category breakdown per month ----------
+-- Income categories are kept separate from expense categories. The
+-- frontend can filter this view by month in the same way as category_spending.
+create view income_category_spending
+with (security_invoker = on) as
+select
+  user_id,
+  date_trunc('month', date)::date as month,
+  coalesce(nullif(income_category, ''), 'Uncategorised') as category,
+  sum(amount) as total
+from transactions
+where amount > 0
+group by user_id, date_trunc('month', date), coalesce(nullif(income_category, ''), 'Uncategorised');
+
+-- ---------- 5. Bad-spending reasons per month (grouped by remarks) ----------
 -- (matches the "bad spending" reckoning list; grouped by month for the
 -- same period-filtering reason as category_spending above)
 create view bad_spending_reasons
@@ -77,7 +92,7 @@ from transactions
 where amount < 0 and lower(coalesce(spending_type, '')) = 'bad'
 group by user_id, date_trunc('month', date), coalesce(nullif(remarks, ''), 'No excuse given');
 
--- ---------- 5. Running balance (cumulative, one row per transaction date) ----------
+-- ---------- 6. Running balance (cumulative, one row per transaction date) ----------
 create view running_balance
 with (security_invoker = on) as
 select
@@ -87,7 +102,7 @@ select
   sum(amount) over (partition by user_id order by date, id) as balance
 from transactions;
 
--- ---------- 6. Overall totals (all-time, one row per user) ----------
+-- ---------- 7. Overall totals (all-time, one row per user) ----------
 -- This is the one deliberately NOT period-filtered — it backs the
 -- "true current balance" used for the runway/burn-rate estimate, which
 -- always needs to reflect real life regardless of which period you're
