@@ -328,43 +328,39 @@
         <h2 class="section-heading">Overview</h2>
         <div class="stat-cards">
           <div class="card stat-card">
-            <div class="stat-head"><span>Total In</span><i class="dots">⋯</i></div>
-            <div class="stat-body">
-              <div>
-                <div class="stat-value num" id="inflowNum">Rp0</div>
-                <div class="stat-trend" id="inflowTrend"></div>
-              </div>
-              <div class="spark" id="inflowSpark"></div>
-            </div>
-          </div>
-          <div class="card stat-card">
-            <div class="stat-head"><span>Total Out</span><i class="dots">⋯</i></div>
-            <div class="stat-body">
-              <div>
-                <div class="stat-value num" id="outflowNum">Rp0</div>
-                <div class="stat-trend" id="outflowTrend"></div>
-              </div>
-              <div class="spark" id="outflowSpark"></div>
-            </div>
-          </div>
-          <div class="card stat-card">
-            <div class="stat-head"><span>Net Flow</span><i class="dots">⋯</i></div>
-            <div class="stat-body">
-              <div>
-                <div class="stat-value num" id="netNum">Rp0</div>
-                <div class="stat-trend" id="netTrend"></div>
-              </div>
-              <div class="spark" id="netSpark"></div>
-            </div>
-          </div>
-          <div class="card stat-card">
             <div class="stat-head"><span>Balance</span><i class="dots">⋯</i></div>
             <div class="stat-body">
               <div>
                 <div class="stat-value num" id="balanceNum">Rp0</div>
                 <div class="stat-trend" id="balanceTrend">as of end of period</div>
               </div>
-              <div class="spark" id="balanceSpark"></div>
+            </div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-head"><span>Total in</span><i class="dots">⋯</i></div>
+            <div class="stat-body">
+              <div>
+                <div class="stat-value num" id="inflowNum">Rp0</div>
+                <div class="stat-trend" id="inflowTrend"></div>
+              </div>
+            </div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-head"><span>Total out</span><i class="dots">⋯</i></div>
+            <div class="stat-body">
+              <div>
+                <div class="stat-value num" id="outflowNum">Rp0</div>
+                <div class="stat-trend" id="outflowTrend"></div>
+              </div>
+            </div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-head"><span>Net flow</span><i class="dots">⋯</i></div>
+            <div class="stat-body">
+              <div>
+                <div class="stat-value num" id="netNum">Rp0</div>
+                <div class="stat-trend" id="netTrend"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -853,18 +849,6 @@ function setTrend(elId, cur, prev, goodDirectionUp){
   el.textContent = (isUp ? '↑ ' : '↓ ') + Math.abs(pct) + '% vs last period';
 }
 
-function buildSpark(elId, values){
-  var el = document.getElementById(elId);
-  el.innerHTML = '';
-  if (!values.length) return;
-  var max = Math.max.apply(null, values.map(Math.abs)) || 1;
-  values.slice(-10).forEach(function(v){
-    var i = document.createElement('i');
-    i.style.height = Math.max(8, Math.round((Math.abs(v) / max) * 100)) + '%';
-    el.appendChild(i);
-  });
-}
-
 function renderHero(){
   var t = periodMonthlyTotals(state.period);
   var prevKey = prevPeriodKey();
@@ -883,10 +867,6 @@ function renderHero(){
   setTrend('netTrend', t.net, prevT.net, true);
 
   var daysInPeriod = state.daily.filter(function(row){ return periodMatch(row.date); });
-  buildSpark('inflowSpark', daysInPeriod.map(function(row){ return row.inflow; }).filter(Boolean));
-  buildSpark('outflowSpark', daysInPeriod.map(function(row){ return row.normal + row.bad; }).filter(Boolean));
-  buildSpark('netSpark', daysInPeriod.map(function(row){ return row.inflow - row.normal - row.bad; }).filter(Boolean));
-  buildSpark('balanceSpark', state.balanceSeries.filter(function(p){ return periodMatch(p.date); }).map(function(p){ return p.balance; }));
 
   var burnEl = document.getElementById('burnLine');
   var outDays = daysInPeriod.filter(function(row){ return (row.normal + row.bad) > 0; }).map(function(row){ return row.date; }).sort();
