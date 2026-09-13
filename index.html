@@ -38,24 +38,14 @@
   .appshell{display:flex;min-height:100vh}
   .appshell[hidden]{display:none}
   .sidebar{
-    width:0;flex:0 0 0;background:var(--surface);
-    padding:22px 0;overflow:hidden;
+    width:216px;flex:0 0 216px;background:var(--surface);
+    padding:22px 14px;overflow:hidden;
     display:flex;flex-direction:column;gap:22px;white-space:nowrap;
-    transition:width .4s ease-in-out, padding .4s ease-in-out;
-    will-change:width, padding;
+    margin-left:-216px;
+    transition:margin-left .35s linear;
+    will-change:margin-left;
   }
-  .sidebar.open{width:216px;flex:0 0 216px;padding:22px 14px}
-  .side-user, .sidenav{
-    opacity:0;
-    transform:translateX(-8px);
-    transition:opacity .35s ease-in-out, transform .4s ease-in-out;
-    pointer-events:none;
-  }
-  .sidebar.open .side-user, .sidebar.open .sidenav{
-    opacity:1;
-    transform:translateX(0);
-    pointer-events:auto;
-  }
+  .sidebar.open{margin-left:0}
   .side-user{padding:0 12px}
   .side-user .name{font-weight:800;font-size:14.5px}
   .side-user .email{color:var(--muted);font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
@@ -317,7 +307,7 @@
       padding:22px 14px;
       z-index:60;
       transform:translateX(-100%);
-      transition:transform .4s ease-in-out, box-shadow .4s ease-in-out;
+      transition:transform .35s linear, box-shadow .35s linear;
       box-shadow:none;
       will-change:transform;
     }
