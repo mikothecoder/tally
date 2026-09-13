@@ -429,7 +429,7 @@
       <input type="password" id="loginPassword" required>
     </div>
     <button type="submit" class="btn primary" id="loginSubmitBtn">Log in</button>
-    <button type="button" class="link-btn" id="forgotPasswordBtn">Forgot password, or never set one? Send a reset link</button>
+    <button type="button" class="link-btn" id="forgotPasswordBtn">Forgot password?</button>
   </form>
 
   <form id="signupForm" hidden>
@@ -1198,13 +1198,34 @@ function setAuthMode(mode){
   hideAuthMsg();
 }
 
+var forgotPasswordTimer = null;
+
+function startForgotPasswordCountdown(){
+  var btn = document.getElementById('forgotPasswordBtn');
+  var seconds = 60;
+  btn.disabled = true;
+  btn.textContent = 'Resend in ' + seconds + 's';
+  clearInterval(forgotPasswordTimer);
+  forgotPasswordTimer = setInterval(function(){
+    seconds -= 1;
+    if (seconds <= 0){
+      clearInterval(forgotPasswordTimer);
+      btn.disabled = false;
+      btn.textContent = 'Forgot password?';
+    } else {
+      btn.textContent = 'Resend in ' + seconds + 's';
+    }
+  }, 1000);
+}
+
 function handleForgotPassword(){
   var email = document.getElementById('loginEmail').value.trim();
   if (!email){ showAuthMsg('Enter your email above first, then click this.', true); return; }
   supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.href })
     .then(function(res){
       if (res.error) throw res.error;
-      showAuthMsg('Check ' + email + ' for a link to set your password.', false);
+      showAuthMsg('A link has been sent to your email to change your password.', false);
+      startForgotPasswordCountdown();
     })
     .catch(function(err){
       showAuthMsg((err && err.message) || 'Could not send the reset link.', true);
