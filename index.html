@@ -236,8 +236,9 @@
   .auth-panel form{display:flex;flex-direction:column;gap:12px}
   .auth-msg{margin-top:14px;font-size:13px;color:var(--muted)}
   .auth-msg.err{color:var(--bad)}
-  .auth-switch{margin-top:16px;font-size:12.5px;color:var(--muted);text-align:center}
-  .link-btn{background:none;border:none;color:var(--accent);font:inherit;font-size:inherit;cursor:pointer;padding:0;text-decoration:underline}
+  .auth-tabs{display:flex;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden;margin-bottom:20px}
+  .auth-tabs button{flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;padding:10px 0;cursor:pointer}
+  .auth-tabs button.on{background:rgba(249,115,22,.16);color:var(--accent)}
 
   .toast{
     position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
@@ -408,6 +409,10 @@
 </div>
 
 <div class="auth-panel" id="authPanel" hidden>
+  <div class="auth-tabs" id="authTabs">
+    <button type="button" class="on" id="tabLogin" data-mode="login">Log in</button>
+    <button type="button" id="tabSignup" data-mode="signup">Sign up</button>
+  </div>
   <h2 id="authTitle">Log in to Tally</h2>
   <p id="authSubtitle">Enter your email and password.</p>
 
@@ -444,11 +449,6 @@
   </form>
 
   <div class="auth-msg" id="authMsg" hidden></div>
-
-  <p class="auth-switch">
-    <span id="switchToSignup">Don't have an account? <button type="button" class="link-btn" id="toSignupBtn">Sign up</button></span>
-    <span id="switchToLogin" hidden>Already have an account? <button type="button" class="link-btn" id="toLoginBtn">Log in</button></span>
-  </p>
 </div>
 
 <div class="error-panel" id="errorPanel" hidden>
@@ -1171,8 +1171,8 @@ function setAuthMode(mode){
   document.getElementById('authSubtitle').textContent = mode === 'login'
     ? 'Enter your email and password.'
     : 'Pick a username, then set your email and password.';
-  document.getElementById('switchToSignup').hidden = mode !== 'login';
-  document.getElementById('switchToLogin').hidden = mode !== 'signup';
+  document.getElementById('tabLogin').className = mode === 'login' ? 'on' : '';
+  document.getElementById('tabSignup').className = mode === 'signup' ? 'on' : '';
   hideAuthMsg();
 }
 
@@ -1474,8 +1474,8 @@ function wire(){
 
   document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
   document.getElementById('signupForm').addEventListener('submit', handleSignupSubmit);
-  document.getElementById('toSignupBtn').addEventListener('click', function(){ setAuthMode('signup'); });
-  document.getElementById('toLoginBtn').addEventListener('click', function(){ setAuthMode('login'); });
+  document.getElementById('tabLogin').addEventListener('click', function(){ setAuthMode('login'); });
+  document.getElementById('tabSignup').addEventListener('click', function(){ setAuthMode('signup'); });
   document.getElementById('signOutBtn').addEventListener('click', function(){
     supabase.auth.signOut();
   });
