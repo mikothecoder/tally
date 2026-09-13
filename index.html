@@ -565,13 +565,13 @@
         <label for="fName">Name</label>
         <input type="text" id="fName" placeholder="e.g. Coffee, Salary" required>
       </div>
-      <div class="row-2" id="txCategoryStatusRow">
+      <div class="row-2">
         <div class="field">
           <label for="fCategory">Category</label>
-          <input type="text" id="fCategory" list="fCategoryList" placeholder="e.g. Food">
+          <input type="text" id="fCategory" list="fCategoryList" placeholder="e.g. Salary or Food">
           <datalist id="fCategoryList"></datalist>
         </div>
-        <div class="field">
+        <div class="field" id="txStatusField">
           <label for="fStatus">Status</label>
           <select id="fStatus">
             <option value="normal">Normal</option>
@@ -1302,9 +1302,9 @@ function renderTable(){
 
     var tdC = document.createElement('td');
     tdC.className = 'cat';
-    if (t.a < 0){
+    if (t.c){
       var chip = document.createElement('span');
-      chip.textContent = t.c || 'Uncategorised';
+      chip.textContent = t.c;
       tdC.appendChild(chip);
     }
 
@@ -1923,9 +1923,8 @@ function setAddTxType(type){
   var outBtn = inBtn.nextElementSibling;
   inBtn.className = type === 'in' ? 'on in-on' : '';
   outBtn.className = type === 'out' ? 'on out-on' : '';
-  document.getElementById('txCategoryStatusRow').hidden = type === 'in';
+  document.getElementById('txStatusField').hidden = type === 'in';
   if (type === 'in'){
-    document.getElementById('fCategory').value = '';
     document.getElementById('fStatus').value = 'normal';
   }
 }
@@ -2023,7 +2022,7 @@ function handleAddSubmit(e){
     d: document.getElementById('fDate').value,
     n: document.getElementById('fName').value.trim(),
     a: addTxType === 'in' ? amount : -amount,
-    c: addTxType === 'in' ? '' : document.getElementById('fCategory').value.trim(),
+    c: document.getElementById('fCategory').value.trim(),
     st: addTxType === 'in' ? '' : document.getElementById('fStatus').value,
     acc: document.getElementById('fAccount').value.trim(),
     p: document.getElementById('fPerson').value.trim(),
