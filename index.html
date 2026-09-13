@@ -1103,11 +1103,11 @@ function renderCharts(){
           borderRadius: function(context){
             var row = byDay[days[context.dataIndex]];
             return row.bad > 0
-              ? { topLeft: 0, topRight: 0, bottomLeft: 10, bottomRight: 10 }
+              ? { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 }
               : 0;
           },
           borderSkipped: false,
-          stack: 's'
+          barThickness: 30
         },
         {
           label: 'Normal',
@@ -1115,7 +1115,7 @@ function renderCharts(){
           backgroundColor: normC,
           borderRadius: { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
-          stack: 's'
+          barThickness: 24
         }
       ]
     },
@@ -1140,8 +1140,8 @@ function renderCharts(){
         }
       },
       scales: {
-        x: { stacked: true, grid: { display: false } },
-        y: { stacked: true, grace: '18%', ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } }
+        x: { grid: { display: false } },
+        y: { grace: '18%', ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } }
       }
     },
     plugins: [stackLabels]
