@@ -1224,6 +1224,8 @@ function handleRecoverySubmit(e){
   supabase.auth.updateUser({ password: password })
     .then(function(res){
       if (res.error) throw res.error;
+      currentUser = res.data && res.data.user;
+      recoveryLink = null; // resume normal sign-in/out event handling
       hideAuthPanel();
       initApp();
     })
@@ -1352,6 +1354,21 @@ function parseAuthErrorFromUrl(){
   var desc = params.get('error_description') || params.get('error') || 'Confirmation link is invalid or expired.';
   history.replaceState(null, '', window.location.pathname + window.location.search);
   return desc.replace(/\+/g, ' ');
+}
+
+// Reads a recovery link directly out of the URL instead of relying on
+// catching the transient PASSWORD_RECOVERY auth event, which can lose
+// a race against session restoration depending on flow type (implicit
+// vs PKCE) and whether the browser already had a session. Handles
+// both: implicit flow puts type=recovery in the URL hash alongside an
+// access_token the client auto-applies; PKCE flow puts type=recovery
+// and a `code` in the query string that has to be exchanged manually.
+function detectRecoveryLink(){
+  var hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+  var queryParams = new URLSearchParams(window.location.search || '');
+  var type = hashParams.get('type') || queryParams.get('type');
+  if (type !== 'recovery') return null;
+  return { code: queryParams.get('code') };
 }
 
 function fetchData(isRefresh){
@@ -1547,18 +1564,41 @@ chartDefaults();
 wire();
 
 var linkError = parseAuthErrorFromUrl();
+var recoveryLink = linkError ? null : detectRecoveryLink();
 
-// Registered before any other Supabase call so we never miss a
-// one-time auth event (like PASSWORD_RECOVERY) that the client fires
-// as soon as it parses a token out of the URL on page load. This
-// also fires once immediately on subscribe with the current session
-// state (INITIAL_SESSION), which replaces a separate getSession()
-// call for initial routing - doing both created a race where the
-// recovery event could fire and be missed before getSession()
-// resolved and logged the user straight into the dashboard instead
-// of showing the set-password form.
+// authMode is forced to 'recovery' synchronously, before subscribing
+// to onAuthStateChange, so the guard below is already active no
+// matter what order events fire in - this is what actually fixes the
+// "recovery link jumps straight to the dashboard" bug: that happened
+// because an existing/auto-restored session could win the race
+// against the transient PASSWORD_RECOVERY event.
+if (recoveryLink){
+  showAuthPanel('recovery');
+  if (recoveryLink.code){
+    // PKCE flow: the URL only has a `code`, no session exists yet
+    // until it's exchanged for one.
+    supabase.auth.exchangeCodeForSession(window.location.href)
+      .then(function(res){
+        if (res.error) throw res.error;
+        currentUser = res.data.user;
+        history.replaceState(null, '', window.location.pathname);
+      })
+      .catch(function(err){
+        showAuthMsg((err && err.message) || 'Recovery link is invalid or expired.', true);
+      });
+  } else {
+    // Implicit flow: supabase-js already parsed the access_token out
+    // of the hash and established the session by the time this runs.
+    supabase.auth.getSession().then(function(res){
+      var session = res.data && res.data.session;
+      if (session) currentUser = session.user;
+      history.replaceState(null, '', window.location.pathname);
+    });
+  }
+}
+
 supabase.auth.onAuthStateChange(function(event, session){
-  if (linkError) return;
+  if (linkError || recoveryLink) return;
 
   if (event === 'PASSWORD_RECOVERY'){
     if (session) currentUser = session.user;
