@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Miko's Ledger</title>
+<title>Tally</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -89,6 +89,7 @@
   .search input{background:none;border:none;color:var(--ink);font:inherit;font-size:13px;width:100%}
   .search input::placeholder{color:var(--muted)}
   .search input:focus{outline:none}
+  .user-tag{color:var(--muted);font-size:12.5px}
 
   .btn{
     background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
@@ -225,6 +226,16 @@
   .error-panel h2{font-size:16px;font-weight:700;color:var(--bad);margin-bottom:8px}
   .error-panel p{color:var(--muted);font-size:13.5px;margin-bottom:16px;white-space:pre-wrap}
 
+  .auth-panel{
+    max-width:420px;margin:80px auto;padding:24px;
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  }
+  .auth-panel h2{font-size:16px;font-weight:700;margin-bottom:8px}
+  .auth-panel p{color:var(--muted);font-size:13.5px;margin-bottom:16px}
+  .auth-panel form{display:flex;flex-direction:column;gap:12px}
+  .auth-msg{margin-top:14px;font-size:13px;color:var(--muted)}
+  .auth-msg.err{color:var(--bad)}
+
   .toast{
     position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
     background:var(--surface-2);border:1px solid var(--line);border-radius:999px;
@@ -250,13 +261,13 @@
 </head>
 <body>
 
-<div class="splash" id="splash">Reading your sheet…</div>
+<div class="splash" id="splash">Checking your session…</div>
 
 <div id="app" hidden class="appshell">
   <aside class="sidebar">
     <div class="logo">
-      <div class="logo-mark">M</div>
-      <div class="logo-text">Miko&#39;s Ledger</div>
+      <div class="logo-mark">T</div>
+      <div class="logo-text">Tally</div>
     </div>
     <nav class="sidenav" id="sideNav">
       <button data-target="dashSection" class="active" type="button">
@@ -277,8 +288,8 @@
   <div class="main">
     <div class="topbar">
       <div>
-        <div class="crumbs">Miko&#39;s Ledger&nbsp;›&nbsp;<b id="periodTag">All time</b></div>
-        <h1>Welcome back, Miko</h1>
+        <div class="crumbs">Tally&nbsp;›&nbsp;<b id="periodTag">All time</b></div>
+        <h1 id="welcomeHeading">Welcome back</h1>
       </div>
       <div class="topbar-actions">
         <select class="period" id="periodSelect" aria-label="Period filter"></select>
@@ -286,7 +297,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
           <input type="search" id="searchBox" placeholder="Search name, category, remarks…" aria-label="Search transactions">
         </div>
+        <span class="user-tag" id="userTag"></span>
         <button class="btn primary" id="addTxBtn" type="button">+ Add</button>
+        <button class="btn" id="signOutBtn" type="button">Sign out</button>
       </div>
     </div>
 
@@ -391,8 +404,21 @@
   </div>
 </div>
 
+<div class="auth-panel" id="authPanel" hidden>
+  <h2>Sign in to Tally</h2>
+  <p>Enter your email and we'll send you a magic sign-in link. No password needed.</p>
+  <form id="authForm">
+    <div class="field">
+      <label for="authEmail">Email</label>
+      <input type="email" id="authEmail" placeholder="you@example.com" required>
+    </div>
+    <button type="submit" class="btn primary" id="authSubmitBtn">Send magic link</button>
+  </form>
+  <div class="auth-msg" id="authMsg" hidden></div>
+</div>
+
 <div class="error-panel" id="errorPanel" hidden>
-  <h2>Couldn't read the sheet</h2>
+  <h2>Couldn't read the ledger</h2>
   <p id="errorMsg"></p>
   <button class="btn primary" id="retryBtn">Try again</button>
 </div>
@@ -458,22 +484,57 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* =========================================================
-   Miko's Ledger - live ledger dashboard (client)
-   Data arrives from Code.gs getLedger():
-   { tx:[{d:'YYYY-MM-DD', n, a, c, acc, st, p, r}], sheetName, updatedAt }
-   Type is derived from the sign of a.
+   Tally - shared ledger dashboard (client)
+   Raw transactions live in a Supabase table (TABLE_NAME below), one
+   row per transaction, scoped per-user by row-level security. All
+   aggregation (totals, trends, category/day breakdowns, running
+   balance) is computed in Postgres via the views in calculations.sql
+   and just filtered/combined client-side per selected period.
    ========================================================= */
 
-/* Paste your Apps Script web app URL here (ends in /exec) after deploying Code.gs. */
-var API_URL = 'https://script.google.com/macros/s/AKfycbzAGSu9uz6o6fVV758usTQMiOXPKN2cTpcBEh3XDjisvvvqH02FZmDX4aMSjhaKahZBgQ/exec';
+var SUPABASE_URL = 'https://gjkolelzrcgfvvkmodkm.supabase.co';
+var SUPABASE_ANON_KEY = 'sb_publishable_VHCmcyzV4M9Jk_UwXt_MKg_kyE_bmYE';
+var TABLE_NAME = 'transactions';
+var supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+function rowToTx(row){
+  return {
+    d: row.date,
+    n: row.name,
+    a: Number(row.amount),
+    c: row.category,
+    acc: row.account,
+    st: row.spending_type,
+    p: row.people,
+    r: row.remarks
+  };
+}
+function txToRow(t){
+  return {
+    date: t.d,
+    name: t.n,
+    amount: t.a,
+    category: t.c,
+    account: t.acc,
+    spending_type: t.st,
+    people: t.p,
+    remarks: t.r
+  };
+}
 
 var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 var state = {
-  data: [],
-  sheetName: '',
+  data: [],           // raw transactions (for the table/search/chips only)
+  monthly: [],        // monthly_totals rows: {month, inflow, outflow, net, bad}
+  daily: [],          // daily_totals rows: {date, inflow, normal, bad}
+  categoryMonthly: [],// category_spending rows: {month, category, normal, bad}
+  badReasonsMonthly: [], // bad_spending_reasons rows: {month, reason, times, total}
+  balanceSeries: [],  // running_balance, deduped to one row per date: {date, balance}
+  overall: { inflow: 0, outflow: 0, balance: 0, bad: 0 }, // overall_totals, all-time
   loadedAt: null,
   period: 'all',   // 'all' | 'y-YYYY' | 'YYYY-MM'
   q: '',
@@ -538,51 +599,46 @@ function prevPeriodKey(){
   return y + '-' + ('0'+m).slice(-2);
 }
 
-function totals(txs){
-  var inflow = 0, outflow = 0, bad = 0;
-  for (var i = 0; i < txs.length; i++){
-    var t = txs[i];
-    if (t.a >= 0) inflow += t.a;
-    else {
-      outflow += -t.a;
-      if ((t.st||'').toLowerCase() === 'bad') bad += -t.a;
-    }
-  }
-  return { inflow: inflow, outflow: outflow, net: inflow - outflow, bad: bad };
+// Sums pre-aggregated monthly_totals rows that fall inside a period key
+// ('all' | 'y-YYYY' | 'YYYY-MM'). This is the one place period filtering
+// meets the numbers - everything else is already computed in Postgres.
+function periodMonthlyTotals(key){
+  var sums = { inflow: 0, outflow: 0, net: 0, bad: 0 };
+  state.monthly.forEach(function(m){
+    if (!periodKeyMatch(m.month, key)) return;
+    sums.inflow += m.inflow;
+    sums.outflow += m.outflow;
+    sums.net += m.net;
+    sums.bad += m.bad;
+  });
+  return sums;
 }
 
-function fullBalanceSeries(){
-  var sorted = state.data.slice().sort(function(a,b){ return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
-  var bal = 0, byDay = {}, order = [];
-  for (var i = 0; i < sorted.length; i++){
-    bal += sorted[i].a;
-    if (!(sorted[i].d in byDay)) order.push(sorted[i].d);
-    byDay[sorted[i].d] = bal;
-  }
-  return order.map(function(d){ return { d: d, bal: byDay[d] }; });
+// running_balance has one row per transaction; collapse to the last
+// balance per date so charts/lookups work the same way the old
+// client-computed series did.
+function buildBalanceSeries(rows){
+  var byDay = {}, order = [];
+  rows.forEach(function(row){
+    if (!(row.date in byDay)) order.push(row.date);
+    byDay[row.date] = Number(row.balance) || 0;
+  });
+  return order.map(function(d){ return { date: d, balance: byDay[d] }; });
 }
 
 function periodEndDate(){
-  var txs = periodTx();
-  if (txs.length) return txs.map(function(x){ return x.d; }).sort().pop();
-  var all = state.data.map(function(x){ return x.d; }).sort();
-  return all.length ? all.pop() : null;
+  var inPeriod = state.balanceSeries.filter(function(p){ return periodMatch(p.date); });
+  if (inPeriod.length) return inPeriod[inPeriod.length - 1].date;
+  return state.balanceSeries.length ? state.balanceSeries[state.balanceSeries.length - 1].date : null;
 }
 function balanceThrough(dateStr){
   if (!dateStr) return 0;
-  var sum = 0;
-  state.data.forEach(function(x){ if (x.d <= dateStr) sum += x.a; });
-  return sum;
-}
-
-function dailySeries(txs, pick){
-  var byDay = {};
-  txs.forEach(function(x){
-    var v = pick(x);
-    if (!v) return;
-    byDay[x.d] = (byDay[x.d] || 0) + v;
-  });
-  return Object.keys(byDay).sort().map(function(d){ return byDay[d]; });
+  var val = 0;
+  for (var i = 0; i < state.balanceSeries.length; i++){
+    if (state.balanceSeries[i].date > dateStr) break;
+    val = state.balanceSeries[i].balance;
+  }
+  return val;
 }
 
 /* ---------- rendering: header / periods ---------- */
@@ -672,13 +728,9 @@ function buildSpark(elId, values){
 }
 
 function renderHero(){
-  var txs = periodTx();
-  var t = totals(txs);
-  var all = totals(state.data);
-
+  var t = periodMonthlyTotals(state.period);
   var prevKey = prevPeriodKey();
-  var prevTxs = prevKey ? state.data.filter(function(x){ return periodKeyMatch(x.d, prevKey); }) : [];
-  var prevT = totals(prevTxs);
+  var prevT = prevKey ? periodMonthlyTotals(prevKey) : { inflow: 0, outflow: 0, net: 0, bad: 0 };
 
   document.getElementById('periodTag').textContent =
     state.period === 'all' ? 'All time' :
@@ -697,30 +749,30 @@ function renderHero(){
   setTrend('outflowTrend', t.outflow, prevT.outflow, false);
   setTrend('netTrend', t.net, prevT.net, true);
 
-  buildSpark('inflowSpark', dailySeries(txs, function(x){ return x.a >= 0 ? x.a : 0; }));
-  buildSpark('outflowSpark', dailySeries(txs, function(x){ return x.a < 0 ? -x.a : 0; }));
-  buildSpark('netSpark', dailySeries(txs, function(x){ return x.a; }));
-  buildSpark('balanceSpark', fullBalanceSeries().filter(function(p){ return periodMatch(p.d); }).map(function(p){ return p.bal; }));
+  var daysInPeriod = state.daily.filter(function(row){ return periodMatch(row.date); });
+  buildSpark('inflowSpark', daysInPeriod.map(function(row){ return row.inflow; }).filter(Boolean));
+  buildSpark('outflowSpark', daysInPeriod.map(function(row){ return row.normal + row.bad; }).filter(Boolean));
+  buildSpark('netSpark', daysInPeriod.map(function(row){ return row.inflow - row.normal - row.bad; }).filter(Boolean));
+  buildSpark('balanceSpark', state.balanceSeries.filter(function(p){ return periodMatch(p.date); }).map(function(p){ return p.balance; }));
 
   var burnEl = document.getElementById('burnLine');
-  var outTx = txs.filter(function(x){ return x.a < 0; });
+  var outDays = daysInPeriod.filter(function(row){ return (row.normal + row.bad) > 0; }).map(function(row){ return row.date; }).sort();
   var showBalance = periodIsCurrent();
-  if (!outTx.length){
+  if (!outDays.length){
     burnEl.textContent = 'No spending in this period.';
   } else {
-    var days = outTx.map(function(x){ return x.d; }).sort();
-    var first = days[0], last = days[days.length - 1];
+    var first = outDays[0], last = outDays[outDays.length - 1];
     var span = Math.round((new Date(last) - new Date(first)) / 86400000) + 1;
     var perDay = t.outflow / span;
     var isMonthly = state.period !== 'all' && state.period.indexOf('y-') !== 0;
     var html = 'Spending <b>' + rp(Math.round(perDay)) + '</b>/day over ' + span + ' day' + (span === 1 ? '' : 's') + '.';
-    if (isMonthly && showBalance && all.net > 0 && perDay > 0){
-      var runway = all.net / perDay;
-      var lastDate = state.data.map(function(x){ return x.d; }).sort().pop();
+    if (isMonthly && showBalance && state.overall.balance > 0 && perDay > 0){
+      var runway = state.overall.balance / perDay;
+      var lastDate = state.balanceSeries.length ? state.balanceSeries[state.balanceSeries.length - 1].date : last;
       var empty = new Date(lastDate);
       empty.setDate(empty.getDate() + Math.ceil(runway));
       html += ' At this pace the balance runs out in <b>~' + Math.max(1, Math.round(runway)) + ' day' + (Math.round(runway) === 1 ? '' : 's') + '</b> (around ' + empty.toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + ').';
-    } else if (isMonthly && showBalance && all.net <= 0){
+    } else if (isMonthly && showBalance && state.overall.balance <= 0){
       html += ' Balance is already at or below zero.';
     }
     burnEl.innerHTML = html;
@@ -729,8 +781,7 @@ function renderHero(){
 
 /* ---------- rendering: reckoning ---------- */
 function renderReckoning(){
-  var txs = periodTx();
-  var t = totals(txs);
+  var t = periodMonthlyTotals(state.period);
   document.getElementById('badTotal').textContent = rp(t.bad);
   var pct = t.outflow > 0 ? Math.round((t.bad / t.outflow) * 100) : 0;
   document.getElementById('badShare').textContent =
@@ -738,13 +789,12 @@ function renderReckoning(){
   document.getElementById('qbarBad').style.width = pct + '%';
   document.getElementById('qbarPct').textContent = pct + '%';
 
-  var badTx = txs.filter(function(x){ return x.a < 0 && (x.st||'').toLowerCase() === 'bad'; });
   var groups = {};
-  badTx.forEach(function(x){
-    var key = (x.r || '').trim() || 'No excuse given';
-    if (!groups[key]) groups[key] = { total: 0, count: 0 };
-    groups[key].total += -x.a;
-    groups[key].count += 1;
+  state.badReasonsMonthly.forEach(function(row){
+    if (!periodKeyMatch(row.month, state.period)) return;
+    if (!groups[row.reason]) groups[row.reason] = { total: 0, count: 0 };
+    groups[row.reason].total += row.total;
+    groups[row.reason].count += row.times;
   });
   var list = document.getElementById('reasonsList');
   var empty = document.getElementById('reasonsEmpty');
@@ -844,16 +894,12 @@ function renderCharts(){
   destroyCharts();
 
   var accent = '#F97316', badC = '#EF4444', normC = '#64748B';
-  var txs = periodTx().filter(function(x){ return x.a < 0; });
 
   // ----- hero: daily spending with amount labels -----
+  var dailyInPeriod = state.daily.filter(function(row){ return periodMatch(row.date) && (row.normal + row.bad) > 0; });
+  var days = dailyInPeriod.map(function(row){ return row.date; }).sort();
   var byDay = {};
-  txs.forEach(function(x){
-    if (!byDay[x.d]) byDay[x.d] = { normal: 0, bad: 0 };
-    if ((x.st||'').toLowerCase() === 'bad') byDay[x.d].bad += -x.a;
-    else byDay[x.d].normal += -x.a;
-  });
-  var days = Object.keys(byDay).sort();
+  dailyInPeriod.forEach(function(row){ byDay[row.date] = row; });
   charts.hero = new Chart(document.getElementById('heroDailyChart'), {
     type: 'bar',
     data: {
@@ -888,11 +934,11 @@ function renderCharts(){
 
   // ----- category stacked bars -----
   var byCat = {};
-  txs.forEach(function(x){
-    var c = x.c || 'Uncategorised';
-    if (!byCat[c]) byCat[c] = { normal: 0, bad: 0 };
-    if ((x.st||'').toLowerCase() === 'bad') byCat[c].bad += -x.a;
-    else byCat[c].normal += -x.a;
+  state.categoryMonthly.forEach(function(row){
+    if (!periodKeyMatch(row.month, state.period)) return;
+    if (!byCat[row.category]) byCat[row.category] = { normal: 0, bad: 0 };
+    byCat[row.category].normal += row.normal;
+    byCat[row.category].bad += row.bad;
   });
   var cats = Object.keys(byCat).sort(function(a,b){
     return (byCat[b].normal + byCat[b].bad) - (byCat[a].normal + byCat[a].bad);
@@ -920,7 +966,7 @@ function renderCharts(){
   });
 
   // ----- balance over time -----
-  var series = fullBalanceSeries().filter(function(pt){ return periodMatch(pt.d); });
+  var series = state.balanceSeries.filter(function(pt){ return periodMatch(pt.date); });
   var bctx = document.getElementById('balanceChart').getContext('2d');
   var grad = bctx.createLinearGradient(0, 0, 0, 230);
   grad.addColorStop(0, 'rgba(249,115,22,.28)');
@@ -928,9 +974,9 @@ function renderCharts(){
   charts.balance = new Chart(bctx, {
     type: 'line',
     data: {
-      labels: series.map(function(p){ return dayLabel(p.d); }),
+      labels: series.map(function(p){ return dayLabel(p.date); }),
       datasets: [{
-        data: series.map(function(p){ return p.bal; }),
+        data: series.map(function(p){ return p.balance; }),
         borderColor: accent, backgroundColor: grad,
         borderWidth: 2, pointRadius: 2.5, pointBackgroundColor: accent,
         fill: true, tension: .3
@@ -1032,7 +1078,7 @@ function renderTable(){
     ? state.loadedAt.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' })
     : '';
   document.getElementById('countNote').textContent =
-    indexed.length + ' of ' + state.data.length + ' transactions, live from your sheet' +
+    indexed.length + ' of ' + state.data.length + ' transactions' +
     (when ? ', refreshed ' + when : '');
 }
 
@@ -1047,8 +1093,7 @@ function toast(msg){
 }
 
 /* ---------- data loading ---------- */
-function applyLedger(result){
-  var tx = (result && result.tx) ? result.tx : [];
+function applyLedger(tx){
   var clean = [];
   for (var i = 0; i < tx.length; i++){
     var t = tx[i];
@@ -1057,32 +1102,126 @@ function applyLedger(result){
     clean.push({ d: d, n: t.n || '(no name)', a: t.a, c: t.c || '', acc: t.acc || '', st: t.st || '', p: t.p || '', r: t.r || '' });
   }
   state.data = clean;
-  state.sheetName = (result && result.sheetName) || '';
   state.loadedAt = new Date();
 }
 
 function showError(msg){
   document.getElementById('splash').classList.add('hide');
   document.getElementById('app').hidden = true;
+  document.getElementById('authPanel').hidden = true;
   var panel = document.getElementById('errorPanel');
   panel.hidden = false;
   document.getElementById('errorMsg').textContent = msg;
 }
 
-function fetchData(isRefresh){
-  if (!API_URL || API_URL.indexOf('PASTE_YOUR') === 0){
-    showError('Set API_URL at the top of the script to your Apps Script web app URL (the one ending in /exec).');
-    return;
-  }
+/* ---------- auth ---------- */
+var currentUser = null;
 
-  fetch(API_URL)
+function showAuthPanel(){
+  document.getElementById('splash').classList.add('hide');
+  document.getElementById('app').hidden = true;
+  document.getElementById('errorPanel').hidden = true;
+  document.getElementById('authPanel').hidden = false;
+}
+function hideAuthPanel(){
+  document.getElementById('authPanel').hidden = true;
+}
+
+function handleAuthSubmit(e){
+  e.preventDefault();
+  var email = document.getElementById('authEmail').value.trim();
+  var msg = document.getElementById('authMsg');
+  var btn = document.getElementById('authSubmitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  supabase.auth.signInWithOtp({ email: email, options: { emailRedirectTo: window.location.href } })
     .then(function(res){
-      if (!res.ok) throw new Error('Request failed with status ' + res.status);
-      return res.json();
+      if (res.error) throw new Error(res.error.message);
+      msg.className = 'auth-msg';
+      msg.textContent = 'Check ' + email + ' for a sign-in link.';
+      msg.hidden = false;
     })
-    .then(function(result){
-      if (result && result.error) throw new Error(result.error);
-      applyLedger(result);
+    .catch(function(err){
+      msg.className = 'auth-msg err';
+      msg.textContent = (err && err.message) ? err.message : 'Could not send the link.';
+      msg.hidden = false;
+    })
+    .finally(function(){
+      btn.disabled = false;
+      btn.textContent = 'Send magic link';
+    });
+}
+
+function loadProfile(){
+  if (!currentUser) return;
+  supabase
+    .from('profiles')
+    .select('display_name,email')
+    .eq('id', currentUser.id)
+    .single()
+    .then(function(res){
+      var profile = res.data || {};
+      var name = profile.display_name || (profile.email || currentUser.email || '').split('@')[0];
+      document.getElementById('welcomeHeading').textContent = name ? ('Welcome back, ' + name) : 'Welcome back';
+      document.getElementById('userTag').textContent = currentUser.email || '';
+    });
+}
+
+function initApp(){
+  loadProfile();
+  fetchData(false);
+}
+
+function parseAuthErrorFromUrl(){
+  var hash = window.location.hash || '';
+  if (hash.indexOf('error=') === -1) return null;
+  var params = new URLSearchParams(hash.replace(/^#/, ''));
+  var desc = params.get('error_description') || params.get('error') || 'Sign-in link is invalid or expired.';
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+  return desc.replace(/\+/g, ' ');
+}
+
+function fetchData(isRefresh){
+  Promise.all([
+    supabase.from(TABLE_NAME).select('*').order('date', { ascending: true }),
+    supabase.from('monthly_totals').select('*').order('month', { ascending: true }),
+    supabase.from('daily_totals').select('*').order('date', { ascending: true }),
+    supabase.from('category_spending').select('*'),
+    supabase.from('bad_spending_reasons').select('*'),
+    supabase.from('running_balance').select('*').order('date', { ascending: true }),
+    supabase.from('overall_totals').select('*')
+  ])
+    .then(function(results){
+      results.forEach(function(res){ if (res.error) throw new Error(res.error.message); });
+      var tx = results[0].data || [];
+      var monthly = results[1].data || [];
+      var daily = results[2].data || [];
+      var cats = results[3].data || [];
+      var reasons = results[4].data || [];
+      var balances = results[5].data || [];
+      var overall = (results[6].data || [])[0] || {};
+
+      applyLedger(tx.map(rowToTx));
+      state.monthly = monthly.map(function(r){
+        return { month: r.month, inflow: Number(r.inflow) || 0, outflow: Number(r.outflow) || 0, net: Number(r.net) || 0, bad: Number(r.bad) || 0 };
+      });
+      state.daily = daily.map(function(r){
+        return { date: r.date, inflow: Number(r.inflow) || 0, normal: Number(r.normal) || 0, bad: Number(r.bad) || 0 };
+      });
+      state.categoryMonthly = cats.map(function(r){
+        return { month: r.month, category: r.category, normal: Number(r.normal) || 0, bad: Number(r.bad) || 0 };
+      });
+      state.badReasonsMonthly = reasons.map(function(r){
+        return { month: r.month, reason: r.reason, times: Number(r.times) || 0, total: Number(r.total) || 0 };
+      });
+      state.balanceSeries = buildBalanceSeries(balances);
+      state.overall = {
+        inflow: Number(overall.inflow) || 0,
+        outflow: Number(overall.outflow) || 0,
+        balance: Number(overall.balance) || 0,
+        bad: Number(overall.bad) || 0
+      };
+
       document.getElementById('errorPanel').hidden = true;
       document.getElementById('app').hidden = false;
       renderAll();
@@ -1090,7 +1229,7 @@ function fetchData(isRefresh){
       if (isRefresh) toast('Refreshed, ' + state.data.length + ' transactions');
     })
     .catch(function(err){
-      showError((err && err.message) ? err.message : 'Something went wrong reading the sheet.');
+      showError((err && err.message) ? err.message : 'Something went wrong reading Tally.');
     });
 }
 
@@ -1129,17 +1268,13 @@ function setAddTxType(type){
 }
 
 function postTransaction(payload){
-  return fetch(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  }).then(function(res){
-    if (!res.ok) throw new Error('Request failed with status ' + res.status);
-    return res.json();
-  }).then(function(result){
-    if (result && result.error) throw new Error(result.error);
-    return result;
-  });
+  return supabase
+    .from(TABLE_NAME)
+    .insert([txToRow(payload)])
+    .then(function(res){
+      if (res.error) throw new Error(res.error.message);
+      return res;
+    });
 }
 
 function handleAddSubmit(e){
@@ -1223,11 +1358,50 @@ function wire(){
   document.addEventListener('keydown', function(e){
     if (e.key === 'Escape' && !document.getElementById('addModal').hidden) closeAddModal();
   });
+
+  document.getElementById('authForm').addEventListener('submit', handleAuthSubmit);
+  document.getElementById('signOutBtn').addEventListener('click', function(){
+    supabase.auth.signOut();
+  });
 }
 
 chartDefaults();
 wire();
-fetchData(false);
+
+var linkError = parseAuthErrorFromUrl();
+if (linkError){
+  showAuthPanel();
+  var authMsg = document.getElementById('authMsg');
+  authMsg.className = 'auth-msg err';
+  authMsg.textContent = linkError;
+  authMsg.hidden = false;
+} else {
+  supabase.auth.getSession().then(function(res){
+    var session = res.data && res.data.session;
+    if (session){
+      currentUser = session.user;
+      hideAuthPanel();
+      initApp();
+    } else {
+      showAuthPanel();
+    }
+  });
+}
+
+supabase.auth.onAuthStateChange(function(event, session){
+  if (event === 'SIGNED_IN' && session){
+    currentUser = session.user;
+    hideAuthPanel();
+    initApp();
+  } else if (event === 'SIGNED_OUT'){
+    currentUser = null;
+    state.data = [];
+    document.getElementById('welcomeHeading').textContent = 'Welcome back';
+    document.getElementById('userTag').textContent = '';
+    document.getElementById('app').hidden = true;
+    showAuthPanel();
+  }
+});
 </script>
 </body>
 </html>
