@@ -1105,7 +1105,7 @@ function renderCharts(){
           borderRadius: function(context){
             var row = byDay[days[context.dataIndex]];
             return row.bad > 0
-              ? { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 }
+              ? { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 }
               : 0;
           },
           borderSkipped: false,
@@ -1117,7 +1117,7 @@ function renderCharts(){
           label: 'Normal',
           data: days.map(function(d){ return byDay[d].normal; }),
           backgroundColor: normC,
-          borderRadius: { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 },
+          borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
           barThickness: 30,
           grouped: false,
