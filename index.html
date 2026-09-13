@@ -135,6 +135,19 @@
   .category-option:hover,.category-option:focus-visible{background:rgba(37,211,102,.12);color:var(--accent)}
   .category-option.add-new{color:var(--accent);border-top:1px solid var(--line);margin-top:4px;border-radius:0 0 6px 6px}
   .category-empty{color:var(--muted);font-size:12px;padding:8px 9px}
+  .txn-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .txn-filter{position:relative}
+  .txn-filter select,.filter-trigger{height:36px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--ink);font:inherit;font-size:12.5px;padding:0 11px;cursor:pointer}
+  .filter-trigger{min-width:190px;text-align:left}
+  .filter-menu{position:absolute;left:0;top:calc(100% + 5px);z-index:10;width:290px;max-height:280px;overflow:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+  .filter-menu[hidden]{display:none}
+  .filter-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;font-size:12.5px}
+  .filter-row:hover{background:rgba(37,211,102,.1)}
+  .filter-row input{accent-color:var(--accent)}
+  .filter-row .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+  .filter-row .delete-category{margin-left:4px;border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 5px;border-radius:5px}
+  .filter-row .delete-category:hover{color:var(--bad);background:rgba(239,68,68,.1)}
+  .filter-empty{color:var(--muted);font-size:12px;padding:9px}
   .field input,.field select{
     background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);
     color:var(--ink);font:inherit;font-size:13.5px;padding:9px 11px;width:100%;
@@ -416,7 +429,19 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             <input type="search" id="searchBox" placeholder="Search name, category, remarks…" aria-label="Search transactions">
           </div>
-          <div class="cats" id="catChips"></div>
+          <div class="txn-filters">
+            <div class="txn-filter">
+              <select id="txnTypeFilter" aria-label="Filter transaction type">
+                <option value="all">All transactions</option>
+                <option value="in">Income</option>
+                <option value="out">Expense</option>
+              </select>
+            </div>
+            <div class="txn-filter">
+              <button type="button" class="filter-trigger" id="categoryFilterButton">Categories: All</button>
+              <div class="filter-menu" id="categoryFilterMenu" hidden></div>
+            </div>
+          </div>
           <table>
             <thead>
               <tr><th class="actions"></th><th>Date</th><th>Name</th><th>Category</th><th>Account</th><th>Spending type</th><th>People</th><th class="r">Amount</th><th class="actions"></th></tr>
@@ -629,6 +654,18 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="deleteCategoryModal" hidden>
+  <div class="modal-card">
+    <h2>Delete category?</h2>
+    <p class="sub" id="deleteCategorySummary"></p>
+    <div class="form-error" id="deleteCategoryError" hidden></div>
+    <div class="modal-actions">
+      <button class="btn" id="cancelDeleteCategoryBtn" type="button">Cancel</button>
+      <button class="btn danger" id="confirmDeleteCategoryBtn" type="button">Delete</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="dateRangeModal" hidden>
   <div class="modal-card">
     <h2>Select date range</h2>
@@ -741,7 +778,8 @@ var state = {
   loadedAt: null,
   period: currentYM(),// defaults to current month: YYYY-MM
   q: '',
-  cat: 'all',
+  cats: [],
+  txType: 'all',
   username: ''      // current profile display_name, for the settings form
 };
 
@@ -1238,31 +1276,63 @@ function renderCharts(){
 }
 
 /* ---------- rendering: table ---------- */
-function renderChips(){
-  var cats = {};
-  periodTx().forEach(function(t){ if (t.a < 0) cats[t.ec || 'Uncategorised'] = true; });
-  var keys = Object.keys(cats).sort();
-  if (state.cat !== 'all' && !cats[state.cat]) state.cat = 'all';
-  var box = document.getElementById('catChips');
-  box.innerHTML = '';
-  var mk = function(val, label){
-    var b = document.createElement('button');
-    b.textContent = label;
-    b.className = (state.cat === val) ? 'on' : '';
-    b.addEventListener('click', function(){
-      state.cat = (state.cat === val) ? 'all' : val;
-      renderTable(); renderChips();
+function renderCategoryFilters(){
+  var counts = {};
+  periodTx().forEach(function(t){
+    if (state.txType === 'in' && t.a < 0) return;
+    if (state.txType === 'out' && t.a >= 0) return;
+    var category = transactionCategory(t) || 'Uncategorised';
+    counts[category] = (counts[category] || 0) + 1;
+  });
+  var menu = document.getElementById('categoryFilterMenu');
+  menu.innerHTML = '';
+  var categories = Object.keys(counts).sort();
+  if (!categories.length){
+    menu.innerHTML = '<div class="filter-empty">No categories in this filter</div>';
+  } else {
+    categories.forEach(function(category){
+      var row = document.createElement('label');
+      row.className = 'filter-row';
+      var checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = state.cats.indexOf(category) !== -1;
+      checkbox.addEventListener('change', function(){
+        if (checkbox.checked) state.cats.push(category);
+        else state.cats = state.cats.filter(function(value){ return value !== category; });
+        renderCategoryFilters(); renderTable();
+      });
+      var label = document.createElement('span');
+      label.textContent = category;
+      var count = document.createElement('span');
+      count.className = 'count';
+      count.textContent = counts[category];
+      row.appendChild(checkbox); row.appendChild(label); row.appendChild(count);
+      if (category !== 'Uncategorised'){
+        var deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'delete-category';
+        deleteButton.title = 'Delete category';
+        deleteButton.setAttribute('aria-label', 'Delete category ' + category);
+        deleteButton.textContent = '×';
+        deleteButton.addEventListener('click', function(e){
+          e.preventDefault(); e.stopPropagation();
+          openDeleteCategoryModal(category, state.txType);
+        });
+        row.appendChild(deleteButton);
+      }
+      menu.appendChild(row);
     });
-    box.appendChild(b);
-  };
-  mk('all', 'All categories');
-  keys.forEach(function(k){ mk(k, k); });
+  }
+  var button = document.getElementById('categoryFilterButton');
+  button.textContent = state.cats.length ? 'Categories: ' + state.cats.length + ' selected' : 'Categories: All';
 }
 
 function renderTable(){
   var q = state.q.trim().toLowerCase();
   var rows = periodTx().filter(function(t){
-    if (state.cat !== 'all' && (t.ec || 'Uncategorised') !== state.cat) return false;
+    if (state.txType === 'in' && t.a < 0) return false;
+    if (state.txType === 'out' && t.a >= 0) return false;
+    if (state.cats.length && state.cats.indexOf(transactionCategory(t) || 'Uncategorised') === -1) return false;
     if (!q) return true;
     return (t.n + ' ' + (transactionCategory(t)||'') + ' ' + (t.acc||'') + ' ' + (t.st||'') + ' ' + (t.r||'') + ' ' + (t.p||'')).toLowerCase().indexOf(q) !== -1;
   });
@@ -1792,8 +1862,10 @@ function openSettings(){
 function openDashboard(){
   state.period = currentYM();
   state.q = '';
-  state.cat = 'all';
+  state.cats = [];
+  state.txType = 'all';
   document.getElementById('searchBox').value = '';
+  document.getElementById('txnTypeFilter').value = 'all';
   document.getElementById('settingsPage').hidden = true;
   document.getElementById('dashboardPage').hidden = false;
   renderAll();
@@ -1915,6 +1987,7 @@ function fetchData(isRefresh, isRetry){
 var addTxType = 'in';
 var editingTransactionId = null;
 var deletingTransaction = null;
+var deletingCategory = null;
 
 function fillCategoryList(showMenu){
   var cats = {};
@@ -2091,6 +2164,54 @@ function handleDeleteTransaction(){
     });
 }
 
+function openDeleteCategoryModal(category, type){
+  var matches = state.data.filter(function(t){
+    if (type === 'in') return t.a >= 0 && (t.ic || 'Uncategorised') === category;
+    if (type === 'out') return t.a < 0 && (t.ec || 'Uncategorised') === category;
+    return (t.ic || '') === category || (t.ec || '') === category;
+  });
+  deletingCategory = { category: category, type: type };
+  document.getElementById('deleteCategoryError').hidden = true;
+  document.getElementById('deleteCategorySummary').textContent = category + ' is used by ' + matches.length + ' transaction' + (matches.length === 1 ? '' : 's') + '. They will become uncategorized.';
+  document.getElementById('deleteCategoryModal').hidden = false;
+}
+
+function closeDeleteCategoryModal(){
+  deletingCategory = null;
+  document.getElementById('deleteCategoryModal').hidden = true;
+}
+
+function handleDeleteCategory(){
+  if (!deletingCategory) return;
+  var btn = document.getElementById('confirmDeleteCategoryBtn');
+  btn.disabled = true;
+  btn.textContent = 'Deleting…';
+  var updates = [];
+  if (deletingCategory.type === 'in' || deletingCategory.type === 'all'){
+    updates.push(supabase.from(TABLE_NAME).update({ income_category: '' }).eq('income_category', deletingCategory.category));
+  }
+  if (deletingCategory.type === 'out' || deletingCategory.type === 'all'){
+    updates.push(supabase.from(TABLE_NAME).update({ expense_category: '' }).eq('expense_category', deletingCategory.category));
+  }
+  Promise.all(updates)
+    .then(function(res){
+      res.forEach(function(result){ if (result.error) throw new Error(result.error.message); });
+      state.cats = state.cats.filter(function(category){ return category !== deletingCategory.category; });
+      closeDeleteCategoryModal();
+      toast('Category deleted');
+      fetchData(true);
+    })
+    .catch(function(err){
+      var errorEl = document.getElementById('deleteCategoryError');
+      errorEl.textContent = (err && err.message) || 'Could not delete this category.';
+      errorEl.hidden = false;
+    })
+    .finally(function(){
+      btn.disabled = false;
+      btn.textContent = 'Delete';
+    });
+}
+
 function handleAddSubmit(e){
   e.preventDefault();
   var amount = Number(document.getElementById('fAmount').value);
@@ -2255,7 +2376,7 @@ function renderAll(){
   renderHero();
   renderReckoning();
   renderCharts();
-  renderChips();
+  renderCategoryFilters();
   renderTable();
 }
 
@@ -2320,6 +2441,21 @@ function wire(){
     state.q = e.target.value;
     renderTable();
   });
+  document.getElementById('txnTypeFilter').addEventListener('change', function(e){
+    state.txType = e.target.value;
+    state.cats = [];
+    renderCategoryFilters();
+    renderTable();
+  });
+  document.getElementById('categoryFilterButton').addEventListener('click', function(){
+    var menu = document.getElementById('categoryFilterMenu');
+    menu.hidden = !menu.hidden;
+  });
+  document.addEventListener('click', function(e){
+    if (!e.target.closest('#categoryFilterMenu') && !e.target.closest('#categoryFilterButton')){
+      document.getElementById('categoryFilterMenu').hidden = true;
+    }
+  });
   document.getElementById('fCategory').addEventListener('input', function(){ fillCategoryList(true); });
   document.getElementById('fCategory').addEventListener('focus', function(){ fillCategoryList(true); });
   document.addEventListener('click', function(e){
@@ -2364,12 +2500,18 @@ function wire(){
   document.getElementById('deleteTxModal').addEventListener('click', function(e){
     if (e.target === e.currentTarget) closeDeleteTransactionModal();
   });
+  document.getElementById('cancelDeleteCategoryBtn').addEventListener('click', closeDeleteCategoryModal);
+  document.getElementById('confirmDeleteCategoryBtn').addEventListener('click', handleDeleteCategory);
+  document.getElementById('deleteCategoryModal').addEventListener('click', function(e){
+    if (e.target === e.currentTarget) closeDeleteCategoryModal();
+  });
   document.getElementById('typeIn').addEventListener('click', function(){ setAddTxType('in'); });
   document.getElementById('typeIn').nextElementSibling.addEventListener('click', function(){ setAddTxType('out'); });
   document.addEventListener('keydown', function(e){
     if (e.key !== 'Escape') return;
     if (!document.getElementById('addModal').hidden) closeAddModal();
     if (!document.getElementById('deleteTxModal').hidden) closeDeleteTransactionModal();
+    if (!document.getElementById('deleteCategoryModal').hidden) closeDeleteCategoryModal();
     if (!document.getElementById('dateRangeModal').hidden) closeDateRangeModal();
     if (!document.getElementById('deleteConfirmModal').hidden) closeDeleteConfirmModal();
   });
