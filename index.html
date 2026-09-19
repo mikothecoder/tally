@@ -259,7 +259,7 @@
   .seg button.on.out-on{color:var(--bad)}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
   #addForm{display:flex;flex-direction:column}
-  #addModal .modal-actions{display:flex;justify-content:space-between;gap:10px;margin:0 0 18px}
+  #addModal .modal-actions{order:10;display:flex;justify-content:space-between;gap:10px;margin:6px 0 0}
   #addModal .modal-actions .btn{width:40px;min-height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--surface);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.06)}
   #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
   #addModal .modal-actions .btn > svg{display:block;width:18px;height:18px}
@@ -488,7 +488,7 @@
     #addModal .field input[type="date"]{height:44px;min-height:0;-webkit-appearance:none;appearance:none}
     #addModal .seg button{padding:12px 0;font-size:14px}
     #addModal .category-menu{max-height:150px}
-    #addModal .modal-actions{position:sticky;top:-20px;z-index:6;isolation:isolate;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:transparent;border-bottom:0}
+    #addModal .modal-actions{order:-1;position:sticky;top:-20px;z-index:6;isolation:isolate;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:transparent;border-bottom:0}
     #addModal .modal-actions::before{content:'';position:absolute;inset:0;z-index:-1;opacity:0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);mask-image:linear-gradient(to top,transparent,black);-webkit-mask-image:linear-gradient(to top,transparent,black);transition:opacity .35s ease}
     #addModal .modal-card.scrolled .modal-actions::before{opacity:1}
     body:not(.light) #addModal .modal-actions::before{background:rgba(0,0,0,.45)}
