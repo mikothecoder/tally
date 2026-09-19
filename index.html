@@ -2602,8 +2602,8 @@ function setAddTxType(type){
   }
   inBtn.className = type === 'in' ? 'on in-on' : '';
   outBtn.className = type === 'out' ? 'on out-on' : '';
-  document.getElementById('statusField').hidden = false;
-  document.getElementById('categoryField').style.gridColumn = '';
+  document.getElementById('statusField').hidden = type === 'in';
+  document.getElementById('categoryField').style.gridColumn = type === 'in' ? '1 / -1' : '';
   document.getElementById('fCategoryLabel').innerHTML = (type === 'in' ? 'Income category' : 'Expense category') + ' <span class="required-marker">*</span>';
   document.getElementById('fCategory').placeholder = 'Select or add new';
   fillCategoryList();
