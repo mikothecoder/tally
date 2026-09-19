@@ -210,11 +210,16 @@
   .category-option .option-check{width:15px;height:15px;margin-left:auto;flex:0 0 15px}
   .category-option.add-new{gap:8px;color:var(--accent);margin-top:3px;padding:9px 18px;background:transparent;border-radius:0}
   .category-option.add-new:hover,.category-option.add-new:focus-visible{background:transparent;text-decoration:underline}
-  .txn-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .txn-filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px;padding:7px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px}
   .txn-filter{position:relative}
   .mobile-filter-bar{display:none}
-  .txn-filter select,.filter-trigger{height:36px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--ink);font:inherit;font-size:12.5px;padding:0 11px;cursor:pointer}
-  .filter-trigger{position:relative;min-width:190px;padding-right:34px;text-align:left}
+  .txn-filter select,.filter-trigger{height:36px;background:transparent;border:1px solid transparent;border-radius:var(--radius-pill);color:var(--ink);font:inherit;font-size:12.5px;padding:0 11px;cursor:pointer}
+  .filter-trigger{position:relative;display:inline-flex;align-items:center;gap:7px;min-width:164px;padding:0 34px 0 8px;text-align:left}
+  .filter-trigger:hover{background:var(--control-hover)}
+  .filter-trigger.has-filter{background:var(--accent-soft-selected);border-color:var(--accent-fill);color:var(--accent);font-weight:600}
+  .filter-icon{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 22px;border-radius:50%;background:var(--surface);color:var(--muted)}
+  .filter-icon svg{width:13px;height:13px}
+  .filter-trigger.has-filter .filter-icon{background:var(--accent-soft);color:var(--accent)}
   .filter-trigger::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:translateY(-70%) rotate(45deg);pointer-events:none}
   .filter-trigger[aria-expanded="true"]::after{transform:translateY(-30%) rotate(225deg)}
   .filter-menu{position:absolute;left:0;top:calc(100% + 5px);z-index:10;width:290px;max-height:280px;overflow:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px var(--menu-shadow);scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
@@ -677,7 +682,7 @@
           </div>
           <div class="txn-filters">
             <div class="txn-filter">
-              <button type="button" class="filter-trigger" id="txnTypeFilter" aria-haspopup="listbox" aria-expanded="false">Transactions: All</button>
+              <button type="button" class="filter-trigger" id="txnTypeFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="receipt-text" aria-hidden="true"></i></span><span>Transactions: All</span></button>
               <div class="filter-menu" id="txnTypeFilterMenu" role="listbox" hidden>
                 <button type="button" class="category-option" data-txn-type="all">All transactions</button>
                 <button type="button" class="category-option" data-txn-type="in">Income</button>
@@ -685,19 +690,19 @@
               </div>
             </div>
             <div class="txn-filter">
-              <button type="button" class="filter-trigger" id="categoryFilterButton" aria-expanded="false">Categories: All</button>
+              <button type="button" class="filter-trigger" id="categoryFilterButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="tag" aria-hidden="true"></i></span><span>Categories: All</span></button>
               <div class="filter-menu" id="categoryFilterMenu" hidden></div>
             </div>
             <div class="txn-filter">
-              <button type="button" class="filter-trigger" id="accountFilterButton" aria-expanded="false">Accounts: All</button>
+              <button type="button" class="filter-trigger" id="accountFilterButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="wallet-cards" aria-hidden="true"></i></span><span>Accounts: All</span></button>
               <div class="filter-menu" id="accountFilterMenu" hidden></div>
             </div>
             <div class="txn-filter">
-              <button type="button" class="filter-trigger" id="peopleFilterButton" aria-expanded="false">People: All</button>
+              <button type="button" class="filter-trigger" id="peopleFilterButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="users-round" aria-hidden="true"></i></span><span>People: All</span></button>
               <div class="filter-menu" id="peopleFilterMenu" hidden></div>
             </div>
             <div class="txn-filter">
-              <button type="button" class="filter-trigger" id="sortFilter" aria-haspopup="listbox" aria-expanded="false">Sort: Date (newest)</button>
+              <button type="button" class="filter-trigger" id="sortFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="arrow-down-up" aria-hidden="true"></i></span><span>Sort: Date (newest)</span></button>
               <div class="filter-menu" id="sortFilterMenu" role="listbox" hidden>
                 <button type="button" class="category-option" data-sort="date">Date (newest)</button>
                 <button type="button" class="category-option" data-sort="amount">Amount (highest)</button>
@@ -927,7 +932,7 @@
         <div class="field">
           <label for="fAccount">Account <span class="required-marker">*</span></label>
           <div class="category-picker" data-picker="account">
-            <span class="picker-field-icon" aria-hidden="true"><i data-lucide="landmark"></i></span>
+            <span class="picker-field-icon" aria-hidden="true"><i data-lucide="wallet-cards"></i></span>
             <input type="text" id="fAccount" placeholder="Select or add new" autocomplete="off" required>
             <div class="category-menu" id="accountMenu" hidden></div>
           </div>
@@ -1622,6 +1627,18 @@ function renderCharts(){
 }
 
 /* ---------- rendering: table ---------- */
+function setFilterTrigger(id, icon, label, active){
+  var button = document.getElementById(id);
+  button.classList.toggle('has-filter', active);
+  button.innerHTML = '<span class="filter-icon">' + lucideIcon(icon) + '</span><span>' + label + '</span>';
+  refreshIcons();
+}
+
+function renderFilterTriggers(){
+  setFilterTrigger('txnTypeFilter', 'receipt-text', state.txType === 'all' ? 'Transactions: All' : (state.txType === 'in' ? 'Income' : 'Expense'), state.txType !== 'all');
+  setFilterTrigger('sortFilter', 'arrow-down-up', state.sort === 'amount' ? 'Sort: Amount (highest)' : 'Sort: Date (newest)', state.sort !== 'date');
+}
+
 function renderCategoryFilters(){
   var counts = {};
   var types = {};
@@ -1671,8 +1688,7 @@ function renderCategoryFilters(){
       menu.appendChild(row);
     });
   }
-  var button = document.getElementById('categoryFilterButton');
-  button.textContent = state.cats.length ? 'Categories: ' + state.cats.length + ' selected' : 'Categories: All';
+  setFilterTrigger('categoryFilterButton', 'tag', state.cats.length ? 'Categories: ' + state.cats.length + ' selected' : 'Categories: All', state.cats.length > 0);
 }
 
 
@@ -1707,8 +1723,7 @@ function renderAccountFilters(){
       menu.appendChild(row);
     });
   }
-  var button = document.getElementById('accountFilterButton');
-  button.textContent = state.accounts.length ? 'Accounts: ' + state.accounts.length + ' selected' : 'Accounts: All';
+  setFilterTrigger('accountFilterButton', 'wallet-cards', state.accounts.length ? 'Accounts: ' + state.accounts.length + ' selected' : 'Accounts: All', state.accounts.length > 0);
 }
 
 
@@ -1743,8 +1758,7 @@ function renderPeopleFilters(){
       menu.appendChild(row);
     });
   }
-  var button = document.getElementById('peopleFilterButton');
-  button.textContent = state.people.length ? 'People: ' + state.people.length + ' selected' : 'People: All';
+  setFilterTrigger('peopleFilterButton', 'users-round', state.people.length ? 'People: ' + state.people.length + ' selected' : 'People: All', state.people.length > 0);
 }
 
 function mobileFilterRows(){
@@ -2312,7 +2326,7 @@ function openDashboard(){
   state.people = [];
   state.txType = 'all';
   document.getElementById('searchBox').value = '';
-  document.getElementById('txnTypeFilter').textContent = 'Transactions: All';
+  setFilterTrigger('txnTypeFilter', 'receipt-text', 'Transactions: All', false);
   document.getElementById('mobileTxnTypeFilter').textContent = 'Type: All';
   document.getElementById('settingsPage').hidden = true;
   document.getElementById('dashboardPage').hidden = false;
@@ -2438,7 +2452,7 @@ var deletingCategory = null;
 
 var pickerConfigs = {
   category: { inputId: 'fCategory', menuId: 'categoryMenu', icon: 'tag' },
-  account: { inputId: 'fAccount', menuId: 'accountMenu', icon: 'landmark' },
+  account: { inputId: 'fAccount', menuId: 'accountMenu', icon: 'wallet-cards' },
   people: { inputId: 'fPerson', menuId: 'peopleMenu', icon: 'user-round' }
 };
 
@@ -2999,6 +3013,7 @@ function renderAll(){
   renderHero();
   renderReckoning();
   renderCharts();
+  renderFilterTriggers();
   renderCategoryFilters();
   renderAccountFilters();
   renderPeopleFilters();
@@ -3080,11 +3095,11 @@ function wire(){
   }
   function applyTransactionType(type){
     state.txType = type; state.cats = []; state.accounts = []; state.people = [];
-    document.getElementById('txnTypeFilter').textContent = type === 'all' ? 'Transactions: All' : (type === 'in' ? 'Income' : 'Expense');
+    setFilterTrigger('txnTypeFilter', 'receipt-text', type === 'all' ? 'Transactions: All' : (type === 'in' ? 'Income' : 'Expense'), type !== 'all');
     renderAll();
   }
   function applySort(sort){
-    state.sort = sort; document.getElementById('sortFilter').textContent = sort === 'amount' ? 'Sort: Amount (highest)' : 'Sort: Date (newest)';
+    state.sort = sort; setFilterTrigger('sortFilter', 'arrow-down-up', sort === 'amount' ? 'Sort: Amount (highest)' : 'Sort: Date (newest)', sort !== 'date');
     renderAll();
   }
   document.getElementById('txnTypeFilter').addEventListener('click', function(){ toggleFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); });
