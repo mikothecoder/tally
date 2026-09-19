@@ -406,10 +406,11 @@
   .txn-details{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:3px;color:var(--muted);font-size:11.5px}
   .txn-detail{display:inline-flex;align-items:center;gap:4px;min-width:0}
   .txn-detail svg{width:12px;height:12px;flex:0 0 12px;opacity:.85}
-  .txn-category{display:inline-flex;align-items:center;border:1px solid transparent;border-radius:var(--radius-pill);font-size:11px;font-weight:400;padding:2px 8px;white-space:nowrap}
-  .txn-category.income{background:var(--accent-soft);border-color:var(--accent-fill);color:var(--accent)}
-  .txn-category.bad{background:var(--bad-soft);border-color:var(--bad-soft-selected);color:var(--bad)}
-  .txn-category.normal{background:rgba(128,128,128,.1);border-color:rgba(128,128,128,.22);color:var(--muted)}
+  .txn-category{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:400;white-space:nowrap}
+  .txn-category svg{width:12px;height:12px;flex:0 0 12px}
+  .txn-category.income{color:var(--accent)}
+  .txn-category.bad{color:var(--bad)}
+  .txn-category.normal{color:var(--muted)}
   td.cat span{
     border:1px solid var(--line);border-radius:999px;padding:2px 9px;
     font-size:11px;color:var(--muted);white-space:nowrap;
@@ -1834,6 +1835,7 @@ function renderTable(){
     details.push({
       value: transactionCategory(t) || 'Uncategorised',
       category: true,
+      icon: lucideIcon('tag'),
       tone: t.a >= 0 ? 'income' : (isBad ? 'bad' : 'normal')
     });
     if (t.p) details.push({ value: t.p, icon: lucideIcon('user-round') });
