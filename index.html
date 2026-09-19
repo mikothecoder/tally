@@ -141,6 +141,7 @@
   .category-empty{color:var(--muted);font-size:12px;padding:8px 9px}
   .txn-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
   .txn-filter{position:relative}
+  .mobile-filter-bar{display:none}
   .txn-filter select,.filter-trigger{height:36px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--ink);font:inherit;font-size:12.5px;padding:0 11px;cursor:pointer}
   .filter-trigger{position:relative;min-width:190px;padding-right:34px;text-align:left}
   .filter-trigger::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none}
@@ -328,6 +329,30 @@
   }
   @media (max-width:720px){
     .stat-cards{grid-template-columns:1fr}
+    .content{padding:20px 16px 48px}
+    .txns-card{padding:14px}
+    .txn-filters{display:none}
+    .mobile-filter-bar{display:flex;gap:8px;margin-bottom:16px}
+    .mobile-filter-control{position:relative;flex:1;min-width:0}
+    .mobile-filter-trigger{width:100%;height:38px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--ink);font:inherit;font-size:12px;padding:0 28px 0 10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;cursor:pointer}
+    .mobile-filter-trigger::after{content:'';position:absolute;right:11px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
+    .mobile-filter-trigger[aria-expanded="true"]::after{transform:translateY(-30%) rotate(225deg)}
+    .mobile-filter-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:25;min-width:150px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+    .mobile-filter-menu[hidden]{display:none}
+    .mobile-filter-menu.right{left:auto;right:0}
+    .mobile-filter-menu button{display:block;width:100%;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:12.5px;padding:9px;text-align:left;cursor:pointer}
+    .mobile-filter-menu button:hover{background:rgba(37,211,102,.12);color:var(--accent)}
+    .mobile-filter-sheet{width:100%;max-width:none;max-height:78vh;border-radius:20px 20px 0 0;padding:20px 16px;align-self:flex-end}
+    .mobile-filter-overlay{align-items:flex-end;padding:0}
+    .mobile-filter-sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .mobile-filter-sheet-head h2{margin:0;font-size:17px}
+    .mobile-filter-groups{display:flex;flex-direction:column;gap:18px;overflow:auto;max-height:52vh;padding-right:2px}
+    .mobile-filter-group h3{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:7px}
+    .mobile-filter-choice{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line);font-size:13px}
+    .mobile-filter-choice input{accent-color:var(--accent)}
+    .mobile-filter-choice .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+    .mobile-filter-empty{font-size:12.5px;color:var(--muted);padding:8px 4px}
+    .mobile-filter-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
     thead th:nth-child(4),tbody td.cat,
     thead th:nth-child(7),tbody td.people{display:none}
   }
@@ -473,6 +498,26 @@
               </div>
             </div>
           </div>
+          <div class="mobile-filter-bar" aria-label="Transaction filters">
+            <div class="mobile-filter-control">
+              <button type="button" class="mobile-filter-trigger" id="mobileTxnTypeFilter" aria-expanded="false">Type: All</button>
+              <div class="mobile-filter-menu" id="mobileTxnTypeMenu" hidden>
+                <button type="button" data-mobile-txn-type="all">All transactions</button>
+                <button type="button" data-mobile-txn-type="in">Income</button>
+                <button type="button" data-mobile-txn-type="out">Expense</button>
+              </div>
+            </div>
+            <div class="mobile-filter-control">
+              <button type="button" class="mobile-filter-trigger" id="mobileFiltersButton">Filters</button>
+            </div>
+            <div class="mobile-filter-control">
+              <button type="button" class="mobile-filter-trigger" id="mobileSortFilter" aria-expanded="false">Sort: Date</button>
+              <div class="mobile-filter-menu right" id="mobileSortMenu" hidden>
+                <button type="button" data-mobile-sort="date">Date (newest)</button>
+                <button type="button" data-mobile-sort="amount">Amount (highest)</button>
+              </div>
+            </div>
+          </div>
           <table>
             <thead>
               <tr><th class="actions"></th><th>Date</th><th>Name</th><th>Category</th><th class="r">Amount</th><th class="actions"></th></tr>
@@ -606,6 +651,19 @@
   <h2>Couldn't read the ledger</h2>
   <p id="errorMsg"></p>
   <button class="btn primary" id="retryBtn">Try again</button>
+</div>
+
+<div class="modal-overlay mobile-filter-overlay" id="mobileFilterOverlay" hidden>
+  <div class="modal-card mobile-filter-sheet" role="dialog" aria-modal="true" aria-labelledby="mobileFilterTitle">
+    <div class="mobile-filter-sheet-head">
+      <h2 id="mobileFilterTitle">Filters</h2>
+      <button type="button" class="btn" id="closeMobileFiltersBtn">Done</button>
+    </div>
+    <div class="mobile-filter-groups" id="mobileFilterGroups"></div>
+    <div class="mobile-filter-actions">
+      <button type="button" class="btn danger" id="clearMobileFiltersBtn">Clear filters</button>
+    </div>
+  </div>
 </div>
 
 <div class="modal-overlay" id="addModal" hidden>
@@ -1445,6 +1503,53 @@ function renderPeopleFilters(){
   button.textContent = state.people.length ? 'People: ' + state.people.length + ' selected' : 'People: All';
 }
 
+function mobileFilterRows(){
+  return [
+    { key: 'cats', title: 'Categories', empty: 'No categories in this view', getValue: function(t){ return transactionCategory(t) || 'Uncategorised'; } },
+    { key: 'accounts', title: 'Accounts', empty: 'No accounts in this view', getValue: function(t){ return t.acc || 'Unspecified'; } },
+    { key: 'people', title: 'People', empty: 'No people in this view', getValue: function(t){ return t.p || 'Unspecified'; } }
+  ];
+}
+
+function renderMobileFilters(){
+  var activeCount = state.cats.length + state.accounts.length + state.people.length;
+  document.getElementById('mobileFiltersButton').textContent = activeCount ? 'Filters (' + activeCount + ')' : 'Filters';
+  document.getElementById('mobileTxnTypeFilter').textContent = state.txType === 'all' ? 'Type: All' : (state.txType === 'in' ? 'Type: Income' : 'Type: Expense');
+  document.getElementById('mobileSortFilter').textContent = state.sort === 'amount' ? 'Sort: Amount' : 'Sort: Date';
+  var groups = document.getElementById('mobileFilterGroups');
+  groups.innerHTML = '';
+  mobileFilterRows().forEach(function(config){
+    var counts = {};
+    periodTx().forEach(function(t){
+      if (state.txType === 'in' && t.a < 0) return;
+      if (state.txType === 'out' && t.a >= 0) return;
+      var value = config.getValue(t);
+      counts[value] = (counts[value] || 0) + 1;
+    });
+    var group = document.createElement('section');
+    group.className = 'mobile-filter-group';
+    var title = document.createElement('h3'); title.textContent = config.title; group.appendChild(title);
+    var values = Object.keys(counts).sort(function(a,b){ return a.localeCompare(b); });
+    if (!values.length){
+      var empty = document.createElement('div'); empty.className = 'mobile-filter-empty'; empty.textContent = config.empty; group.appendChild(empty);
+    } else {
+      values.forEach(function(value){
+        var row = document.createElement('label'); row.className = 'mobile-filter-choice';
+        var checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = state[config.key].indexOf(value) !== -1;
+        checkbox.addEventListener('change', function(){
+          if (checkbox.checked) state[config.key].push(value);
+          else state[config.key] = state[config.key].filter(function(item){ return item !== value; });
+          renderAll();
+        });
+        var label = document.createElement('span'); label.textContent = value;
+        var count = document.createElement('span'); count.className = 'count'; count.textContent = counts[value];
+        row.appendChild(checkbox); row.appendChild(label); row.appendChild(count); group.appendChild(row);
+      });
+    }
+    groups.appendChild(group);
+  });
+}
+
 function renderTable(){
   var q = state.q.trim().toLowerCase();
   var rows = periodTx().filter(function(t){
@@ -1984,6 +2089,7 @@ function openDashboard(){
   state.txType = 'all';
   document.getElementById('searchBox').value = '';
   document.getElementById('txnTypeFilter').textContent = 'Transactions: All';
+  document.getElementById('mobileTxnTypeFilter').textContent = 'Type: All';
   document.getElementById('settingsPage').hidden = true;
   document.getElementById('dashboardPage').hidden = false;
   renderAll();
@@ -2519,6 +2625,7 @@ function renderAll(){
   renderCategoryFilters();
   renderAccountFilters();
   renderPeopleFilters();
+  renderMobileFilters();
   renderTable();
 }
 
@@ -2592,27 +2699,49 @@ function wire(){
     document.getElementById(menuId).hidden = true;
     document.getElementById(buttonId).setAttribute('aria-expanded', 'false');
   }
+  function applyTransactionType(type){
+    state.txType = type; state.cats = []; state.accounts = []; state.people = [];
+    document.getElementById('txnTypeFilter').textContent = type === 'all' ? 'Transactions: All' : (type === 'in' ? 'Income' : 'Expense');
+    renderAll();
+  }
+  function applySort(sort){
+    state.sort = sort; document.getElementById('sortFilter').textContent = sort === 'amount' ? 'Sort: Amount (highest)' : 'Sort: Date (newest)';
+    renderAll();
+  }
   document.getElementById('txnTypeFilter').addEventListener('click', function(){ toggleFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); });
   document.querySelectorAll('#txnTypeFilterMenu [data-txn-type]').forEach(function(option){
-    option.addEventListener('click', function(){
-      state.txType = option.dataset.txnType; state.cats = []; state.accounts = []; state.people = [];
-      document.getElementById('txnTypeFilter').textContent = option.dataset.txnType === 'all' ? 'Transactions: All' : option.textContent;
-      closeFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); renderCategoryFilters(); renderAccountFilters(); renderPeopleFilters(); renderTable();
-    });
+    option.addEventListener('click', function(){ applyTransactionType(option.dataset.txnType); closeFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); });
   });
   document.getElementById('sortFilter').addEventListener('click', function(){ toggleFilterMenu('sortFilter', 'sortFilterMenu'); });
   document.querySelectorAll('#sortFilterMenu [data-sort]').forEach(function(option){
-    option.addEventListener('click', function(){
-      state.sort = option.dataset.sort; document.getElementById('sortFilter').textContent = 'Sort: ' + option.textContent;
-      closeFilterMenu('sortFilter', 'sortFilterMenu'); renderTable();
-    });
+    option.addEventListener('click', function(){ applySort(option.dataset.sort); closeFilterMenu('sortFilter', 'sortFilterMenu'); });
   });
   document.getElementById('categoryFilterButton').addEventListener('click', function(){ toggleFilterMenu('categoryFilterButton', 'categoryFilterMenu'); });
   document.getElementById('accountFilterButton').addEventListener('click', function(){ toggleFilterMenu('accountFilterButton', 'accountFilterMenu'); });
   document.getElementById('peopleFilterButton').addEventListener('click', function(){ toggleFilterMenu('peopleFilterButton', 'peopleFilterMenu'); });
+  function toggleMobileMenu(buttonId, menuId){
+    var menu = document.getElementById(menuId); menu.hidden = !menu.hidden;
+    document.getElementById(buttonId).setAttribute('aria-expanded', String(!menu.hidden));
+  }
+  function closeMobileMenu(buttonId, menuId){ document.getElementById(menuId).hidden = true; document.getElementById(buttonId).setAttribute('aria-expanded', 'false'); }
+  document.getElementById('mobileTxnTypeFilter').addEventListener('click', function(){ toggleMobileMenu('mobileTxnTypeFilter', 'mobileTxnTypeMenu'); });
+  document.querySelectorAll('#mobileTxnTypeMenu [data-mobile-txn-type]').forEach(function(option){
+    option.addEventListener('click', function(){ applyTransactionType(option.dataset.mobileTxnType); closeMobileMenu('mobileTxnTypeFilter', 'mobileTxnTypeMenu'); });
+  });
+  document.getElementById('mobileSortFilter').addEventListener('click', function(){ toggleMobileMenu('mobileSortFilter', 'mobileSortMenu'); });
+  document.querySelectorAll('#mobileSortMenu [data-mobile-sort]').forEach(function(option){
+    option.addEventListener('click', function(){ applySort(option.dataset.mobileSort); closeMobileMenu('mobileSortFilter', 'mobileSortMenu'); });
+  });
+  document.getElementById('mobileFiltersButton').addEventListener('click', function(){ document.getElementById('mobileFilterOverlay').hidden = false; renderMobileFilters(); });
+  document.getElementById('closeMobileFiltersBtn').addEventListener('click', function(){ document.getElementById('mobileFilterOverlay').hidden = true; });
+  document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) e.currentTarget.hidden = true; });
+  document.getElementById('clearMobileFiltersBtn').addEventListener('click', function(){ state.cats = []; state.accounts = []; state.people = []; renderAll(); });
   document.addEventListener('click', function(e){
     [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['sortFilter', 'sortFilterMenu']].forEach(function(pair){
       if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeFilterMenu(pair[0], pair[1]);
+    });
+    [['mobileTxnTypeFilter', 'mobileTxnTypeMenu'], ['mobileSortFilter', 'mobileSortMenu']].forEach(function(pair){
+      if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeMobileMenu(pair[0], pair[1]);
     });
   });
   Object.keys(pickerConfigs).forEach(function(kind){
@@ -2688,6 +2817,7 @@ function wire(){
     if (!document.getElementById('deleteCategoryModal').hidden) closeDeleteCategoryModal();
     if (!document.getElementById('dateRangeModal').hidden) closeDateRangeModal();
     if (!document.getElementById('deleteConfirmModal').hidden) closeDeleteConfirmModal();
+    if (!document.getElementById('mobileFilterOverlay').hidden) document.getElementById('mobileFilterOverlay').hidden = true;
   });
 
   document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
