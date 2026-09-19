@@ -277,6 +277,13 @@
   .date-range-card{max-width:440px}
   #dateRangeForm{display:flex;flex-direction:column}
   #dateRangeModal .modal-actions{order:10}
+  @media (min-width:721px){
+    #addModal .modal-actions{justify-content:flex-end;margin-top:20px}
+    #addModal .modal-actions .btn{width:auto;min-height:0;padding:8px 15px;border:1px solid var(--accent);border-radius:var(--radius-pill);background:transparent;color:var(--accent);box-shadow:none}
+    #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent;color:var(--accent-ink)}
+    #addModal .modal-actions .btn > svg{display:none}
+    #addModal .modal-actions .action-label{display:inline}
+  }
   .date-range-presets{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
   .date-range-presets button{background:transparent;border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12px;padding:7px 11px;cursor:pointer}
   .date-range-presets button:hover{background:var(--accent-soft-hover);color:var(--accent);border-color:var(--accent)}
@@ -458,6 +465,7 @@
     thead th:nth-child(5),tbody td.account{display:none}
   }
   @media (max-width:720px){
+    body.date-range-open{overflow:hidden;overscroll-behavior:none}
     .stat-cards{grid-template-columns:1fr}
     .content{padding:20px 16px 48px}
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
@@ -538,6 +546,7 @@
     #addModal .delete-transaction-action .action-label{display:inline}
     .date-range-card{width:100%;max-width:none;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));align-self:flex-end}
     #dateRangeModal{align-items:flex-end;padding:0}
+    #dateRangeModal{overscroll-behavior:contain}
     #dateRangeModal .modal-actions{order:-1;position:sticky;top:-20px;z-index:6;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:var(--surface)}
     #dateRangeModal .modal-actions .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--surface-2);color:var(--ink)}
     #dateRangeModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
@@ -2924,10 +2933,12 @@ function openDateRangeModal(){
   renderDateRangeSelection();
   renderDateRangeCalendar();
   document.getElementById('dateRangeModal').hidden = false;
+  document.body.classList.add('date-range-open');
 }
 
 function closeDateRangeModal(){
   document.getElementById('dateRangeModal').hidden = true;
+  document.body.classList.remove('date-range-open');
 }
 
 function applyPreset(preset){
