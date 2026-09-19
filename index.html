@@ -88,7 +88,15 @@
   .appshell[hidden]{display:none}
   /* ---------- main / page actions ---------- */
   .main{flex:1;min-width:0}
-  .page-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:24px}
+  .page-actions{position:sticky;top:0;z-index:40;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;background:var(--bg);margin-bottom:24px}
+  .page-actions-left,.page-actions-right{display:flex;align-items:center;gap:10px}
+  .brand-trigger,.profile-trigger,.settings-trigger{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:0;color:var(--ink);cursor:pointer}
+  .brand-trigger img{width:28px;height:28px;border-radius:50%;display:block}
+  .profile-avatar{width:36px;height:36px;border-radius:50%;background-color:var(--surface-2);background-position:center;background-size:cover;display:block}
+  .profile-placeholder{display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .profile-placeholder svg{width:21px;height:21px}
+  .settings-trigger svg{width:18px;height:18px}
+  .brand-trigger:hover,.profile-trigger:hover,.settings-trigger:hover{background:var(--surface-2)}
 
 
   .theme-toggle{
@@ -120,7 +128,7 @@
     outline:2px solid var(--accent);
     outline-offset:2px;
   }
-  .add-tx-btn{width:36px;height:36px;padding:0;font-size:22px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+  .add-tx-btn{width:36px;height:36px;padding:0;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
 
   .search{
     display:flex;align-items:center;gap:8px;background:var(--surface-2);
@@ -381,7 +389,10 @@
   @media (max-width:720px){
     .stat-cards{grid-template-columns:1fr}
     .content{padding:20px 16px 48px}
-    .page-actions{margin-bottom:20px}
+    .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
+    .page-actions-left,.page-actions-right{gap:8px}
+    .period-btn{width:36px;height:36px;padding:0;justify-content:center}
+    .period-btn span{display:none}
     .txns-card{padding:14px}
     .txn-filters{display:none}
     .mobile-filter-bar{display:flex;gap:8px;margin-bottom:16px}
@@ -444,14 +455,21 @@
   <div class="main">
     <div class="content">
       <div class="page-actions">
-        <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-          <span id="periodLabel">This month</span>
-        </button>
-        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
-        </button>
-        <button class="btn primary add-tx-btn" id="addTxBtn" type="button" aria-label="Add transaction" title="Add transaction">+</button>
+        <div class="page-actions-left">
+          <button class="brand-trigger" id="brandTrigger" type="button" aria-label="Go to dashboard"><img src="tally.png" alt="Gagtally"></button>
+        </div>
+        <div class="page-actions-right">
+          <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            <span id="periodLabel">This month</span>
+          </button>
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg>
+          </button>
+          <button class="settings-trigger" id="settingsTrigger" type="button" aria-label="Open settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.18 2.18-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56v.1h-3.1v-.1a1.7 1.7 0 0 0-1.03-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-2.18-2.18.06-.06A1.7 1.7 0 0 0 6.8 15a1.7 1.7 0 0 0-1.56-1.03h-.1v-3.1h.1A1.7 1.7 0 0 0 6.8 9.84a1.7 1.7 0 0 0-.34-1.88L6.4 7.9l2.18-2.18.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1.03-1.56v-.1h3.1v.1a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06 2.18 2.18-.06.06a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.03h.1v3.1h-.1A1.7 1.7 0 0 0 19.4 15Z"></path></svg></button>
+          <button class="profile-trigger" id="profileTrigger" type="button" aria-label="Open settings"><span class="profile-avatar profile-placeholder" id="profileAvatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-3.4 3.2-5.2 7.5-5.2s6.7 1.8 7.5 5.2"></path></svg></span></button>
+          <button class="btn primary add-tx-btn" id="addTxBtn" type="button" aria-label="Add transaction" title="Add transaction">+</button>
+        </div>
       </div>
       <section id="dashboardPage">
         <h2 class="section-heading">Overview</h2>
@@ -2149,14 +2167,14 @@ function handleDeleteConfirm(){
 function setProfileIdentity(name, avatarUrl){
   var nameEl = document.getElementById('profileName');
   var avatarEl = document.getElementById('profileAvatar');
-  if (!nameEl || !avatarEl) return;
+  if (!avatarEl) return;
   var showPlaceholder = function(){
     avatarEl.className = 'profile-avatar profile-placeholder';
     avatarEl.style.backgroundImage = '';
     avatarEl.removeAttribute('aria-label');
     avatarEl.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20c.8-3.4 3.2-5.2 7.5-5.2s6.7 1.8 7.5 5.2"></path></svg>';
   };
-  nameEl.textContent = name || 'Account';
+  if (nameEl) nameEl.textContent = name || 'Account';
   avatarEl.innerHTML = '';
   avatarEl.style.backgroundImage = '';
   if (avatarUrl){
@@ -2894,6 +2912,9 @@ function wire(){
   document.getElementById('themeToggle').addEventListener('click', function(){
     applyTheme(document.body.classList.contains('light') ? 'dark' : 'light', true);
   });
+  document.getElementById('brandTrigger').addEventListener('click', openDashboard);
+  document.getElementById('profileTrigger').addEventListener('click', openSettings);
+  document.getElementById('settingsTrigger').addEventListener('click', openSettings);
 
   document.getElementById('addTxBtn').addEventListener('click', openAddModal);
   document.getElementById('cancelTxBtn').addEventListener('click', closeAddModal);
