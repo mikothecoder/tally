@@ -406,7 +406,10 @@
   .txn-details{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:3px;color:var(--muted);font-size:11.5px}
   .txn-detail{display:inline-flex;align-items:center;gap:4px;min-width:0}
   .txn-detail svg{width:12px;height:12px;flex:0 0 12px;opacity:.85}
-  .txn-category{display:inline-flex;align-items:center;border:1px solid var(--accent);border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:600;padding:2px 8px;white-space:nowrap}
+  .txn-category{display:inline-flex;align-items:center;border:1px solid transparent;border-radius:var(--radius-pill);font-size:11px;font-weight:400;padding:2px 8px;white-space:nowrap}
+  .txn-category.income{background:var(--accent-soft);border-color:var(--accent-fill);color:var(--accent)}
+  .txn-category.bad{background:var(--bad-soft);border-color:var(--bad-soft-selected);color:var(--bad)}
+  .txn-category.normal{background:rgba(128,128,128,.1);border-color:rgba(128,128,128,.22);color:var(--muted)}
   td.cat span{
     border:1px solid var(--line);border-radius:999px;padding:2px 9px;
     font-size:11px;color:var(--muted);white-space:nowrap;
@@ -1828,7 +1831,11 @@ function renderTable(){
     tdN.appendChild(b);
     var details = [{ value: transactionDateLabel(t.d), icon: lucideIcon('calendar-days') }];
     if (t.acc) details.push({ value: t.acc, icon: lucideIcon('wallet-cards') });
-    details.push({ value: transactionCategory(t) || 'Uncategorised', category: true });
+    details.push({
+      value: transactionCategory(t) || 'Uncategorised',
+      category: true,
+      tone: t.a >= 0 ? 'income' : (isBad ? 'bad' : 'normal')
+    });
     if (t.p) details.push({ value: t.p, icon: lucideIcon('user-round') });
     if (t.r) details.push({ value: t.r, icon: lucideIcon('message-circle') });
     if (details.length){
@@ -1836,7 +1843,7 @@ function renderTable(){
       detailsEl.className = 'txn-details';
       details.forEach(function(detail){
         var item = document.createElement('span');
-        item.className = detail.category ? 'txn-category' : 'txn-detail';
+        item.className = detail.category ? 'txn-category ' + detail.tone : 'txn-detail';
         if (detail.icon) item.innerHTML = detail.icon;
         item.appendChild(document.createTextNode(detail.value));
         detailsEl.appendChild(item);
