@@ -278,7 +278,7 @@
   .count-note{color:var(--muted);font-size:12px;margin-top:12px}
 
   /* ---------- states ---------- */
-  .splash{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;z-index:100}
+  .splash{display:none}
   .splash.hide{opacity:0;pointer-events:none}
   .error-panel{
     max-width:520px;margin:80px auto;padding:24px;
@@ -387,7 +387,7 @@
 </head>
 <body>
 
-<div class="splash" id="splash">Checking your session…</div>
+<div class="splash" id="splash" aria-hidden="true"></div>
 
 <div id="app" hidden class="appshell">
   <div class="main">
