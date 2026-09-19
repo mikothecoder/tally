@@ -128,6 +128,12 @@
   .category-picker input{padding-right:34px}
   .category-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px rgba(0,0,0,.35);max-height:170px;overflow:auto}
   .category-menu[hidden]{display:none}
+  /* Subtle, consistent scrollbars for the transaction form and its pickers. */
+  .modal-card,.category-menu{scrollbar-width:thin;scrollbar-color:#62626B transparent}
+  .modal-card::-webkit-scrollbar,.category-menu::-webkit-scrollbar{width:7px;height:7px}
+  .modal-card::-webkit-scrollbar-track,.category-menu::-webkit-scrollbar-track{background:transparent}
+  .modal-card::-webkit-scrollbar-thumb,.category-menu::-webkit-scrollbar-thumb{background:#62626B;border:2px solid transparent;background-clip:padding-box;border-radius:999px}
+  .modal-card::-webkit-scrollbar-thumb:hover,.category-menu::-webkit-scrollbar-thumb:hover{background-color:#8B8B95}
   .category-option{display:flex;width:100%;align-items:center;background:transparent;border:0;border-radius:6px;color:var(--ink);font:inherit;font-size:12.5px;padding:8px 9px;text-align:left;cursor:pointer}
   .category-option:hover,.category-option:focus-visible{background:rgba(37,211,102,.12);color:var(--accent)}
   .category-option.add-new{color:var(--accent);border-top:1px solid var(--line);margin-top:4px;border-radius:0 0 6px 6px}
