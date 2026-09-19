@@ -1415,7 +1415,7 @@ function renderPeopleFilters(){
   periodTx().forEach(function(t){
     if (state.txType === 'in' && t.a < 0) return;
     if (state.txType === 'out' && t.a >= 0) return;
-    var person = t.acc || 'Unspecified';
+    var person = t.p || 'Unspecified';
     counts[person] = (counts[person] || 0) + 1;
   });
   var menu = document.getElementById('peopleFilterMenu');
