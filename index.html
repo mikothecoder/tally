@@ -231,11 +231,11 @@
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .seg{position:relative;display:flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden}
-  .seg-indicator{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transition:left .3s cubic-bezier(.2,.75,.25,1),background-color .2s ease}
-  .seg.in .seg-indicator{background:var(--accent-soft-selected);left:calc(50% + 1px)}
+  .seg-indicator{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translate3d(0,0,0);will-change:transform;transition:transform .42s cubic-bezier(.33,1,.68,1),background-color .25s ease}
+  .seg.in .seg-indicator{background:var(--accent-soft-selected);transform:translate3d(calc(100% + 2px),0,0)}
   .seg button{
     position:relative;z-index:1;flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
-    font-weight:600;padding:9px 0;cursor:pointer;transition:color .22s ease;
+    font-weight:600;padding:9px 0;cursor:pointer;transition:color .3s ease;
   }
   .seg button.on.in-on{color:var(--accent)}
   .seg button.on.out-on{color:var(--bad)}
