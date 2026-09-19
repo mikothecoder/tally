@@ -179,7 +179,7 @@
   }
   .modal-card h2{font-size:16px;font-weight:700;margin-bottom:16px}
   .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
-  .field label{font-size:12px;color:var(--muted)}
+  .field label{font-size:12px;font-weight:600;color:var(--muted)}
   .required-marker{color:var(--accent);font-weight:700}
   .field-hint{font-size:11.5px;min-height:14px}
   .field-hint.checking{color:var(--muted)}
@@ -254,7 +254,10 @@
   .seg button.on.in-on{color:var(--accent)}
   .seg button.on.out-on{color:var(--bad)}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
-  .modal-actions .btn > svg{display:none}
+  #addForm{display:flex;flex-direction:column}
+  #addModal .modal-actions{order:10;display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+  #addModal .modal-actions .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  #addModal .modal-actions .btn > svg{display:block;width:16px;height:16px}
   .delete-transaction-action{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
   .delete-transaction-action .btn > svg{display:none}
   #addModal .modal-actions .danger{margin-right:auto}
@@ -478,7 +481,7 @@
     #addModal .field input[type="date"]{height:44px;min-height:0;-webkit-appearance:none;appearance:none}
     #addModal .seg button{padding:12px 0;font-size:14px}
     #addModal .category-menu{max-height:150px}
-    #addModal .modal-actions{position:sticky;top:-20px;z-index:6;isolation:isolate;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:transparent;border-bottom:0}
+    #addModal .modal-actions{order:-1;position:sticky;top:-20px;z-index:6;isolation:isolate;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:transparent;border-bottom:0}
     #addModal .modal-actions::before{content:'';position:absolute;inset:0;z-index:-1;opacity:0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);mask-image:linear-gradient(to top,transparent,black);-webkit-mask-image:linear-gradient(to top,transparent,black);transition:opacity .35s ease}
     #addModal .modal-card.scrolled .modal-actions::before{opacity:1}
     body:not(.light) #addModal .modal-actions::before{background:rgba(0,0,0,.45)}
@@ -816,6 +819,10 @@
           <button type="button" id="typeIn" data-type="in">Money in</button>
         </div>
       </div>
+      <div class="field">
+        <label for="fName">Name <span class="required-marker">*</span></label>
+        <input type="text" id="fName" placeholder="e.g. Coffee, Salary" required>
+      </div>
       <div class="row-2">
         <div class="field">
           <label for="fDate">Date <span class="required-marker">*</span></label>
@@ -825,10 +832,6 @@
           <label for="fAmount">Amount (Rp) <span class="required-marker">*</span></label>
           <input type="text" id="fAmount" inputmode="decimal" autocomplete="off" placeholder="0" required>
         </div>
-      </div>
-      <div class="field">
-        <label for="fName">Name <span class="required-marker">*</span></label>
-        <input type="text" id="fName" placeholder="e.g. Coffee, Salary" required>
       </div>
       <div class="row-2" id="txCategoryStatusRow">
         <div class="field" id="categoryField">
