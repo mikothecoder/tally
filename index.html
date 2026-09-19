@@ -227,6 +227,10 @@
     color:var(--ink);font:inherit;font-size:13.5px;padding:9px 11px;width:100%;
   }
   .status-trigger{padding-right:34px;text-align:left;cursor:pointer}
+  .status-trigger.status-normal{background:var(--surface-2);color:var(--muted)}
+  .status-trigger.status-bad{background:var(--bad-soft-selected);border-color:var(--bad);color:var(--bad)}
+  .category-option[data-status="normal"]{background:var(--surface);color:var(--muted)}
+  .category-option[data-status="bad"]{background:var(--bad-soft-selected);color:var(--bad)}
   .field input:focus,.field select:focus,.status-trigger:focus{outline:none;border-color:var(--accent)}
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -463,7 +467,10 @@
     #addModal .field input[type="date"]{height:44px;min-height:0;-webkit-appearance:none;appearance:none}
     #addModal .seg button{padding:12px 0;font-size:14px}
     #addModal .category-menu{max-height:150px}
-    #addModal .modal-actions{position:sticky;top:-20px;z-index:6;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:transparent;border-bottom:0}
+    #addModal .modal-actions{position:sticky;top:-20px;z-index:6;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:transparent;border-bottom:0;transition:background-color .28s ease,backdrop-filter .28s ease}
+    #addModal .modal-card.scrolled .modal-actions{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    body:not(.light) #addModal .modal-card.scrolled .modal-actions{background:rgba(0,0,0,.38)}
+    body.light #addModal .modal-card.scrolled .modal-actions{background:rgba(255,255,255,.6)}
     #addModal .modal-actions .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center}
     #addModal .modal-actions .btn svg{display:block;width:19px;height:19px}
     #addModal .modal-actions .action-label{display:none}
@@ -791,7 +798,7 @@
       </div>
       <h2 id="txModalTitle">Add transaction</h2>
       <div class="field">
-        <label>Type</label>
+        <label>Type *</label>
         <div class="seg" id="typeSeg"><span class="seg-indicator" aria-hidden="true"></span>
           <button type="button" class="on out-on" id="typeOut" data-type="out">Money out</button>
           <button type="button" id="typeIn" data-type="in">Money in</button>
@@ -799,23 +806,23 @@
       </div>
       <div class="row-2">
         <div class="field">
-          <label for="fDate">Date</label>
+          <label for="fDate">Date *</label>
           <input type="date" id="fDate" required>
         </div>
         <div class="field">
-          <label for="fAmount">Amount (Rp)</label>
+          <label for="fAmount">Amount (Rp) *</label>
           <input type="text" id="fAmount" inputmode="decimal" autocomplete="off" placeholder="0" required>
         </div>
       </div>
       <div class="field">
-        <label for="fName">Name</label>
+        <label for="fName">Name *</label>
         <input type="text" id="fName" placeholder="e.g. Coffee, Salary" required>
       </div>
       <div class="row-2" id="txCategoryStatusRow">
         <div class="field" id="categoryField">
-          <label for="fCategory" id="fCategoryLabel">Expense category</label>
+          <label for="fCategory" id="fCategoryLabel">Expense category *</label>
           <div class="category-picker" data-picker="category">
-            <input type="text" id="fCategory" placeholder="Select or add new" autocomplete="off">
+            <input type="text" id="fCategory" placeholder="Select or add new" autocomplete="off" required>
             <div class="category-menu" id="categoryMenu" hidden></div>
           </div>
         </div>
@@ -833,14 +840,14 @@
       </div>
       <div class="row-2">
         <div class="field">
-          <label for="fAccount">Account</label>
+          <label for="fAccount">Account *</label>
           <div class="category-picker" data-picker="account">
-            <input type="text" id="fAccount" placeholder="Select or add new" autocomplete="off">
+            <input type="text" id="fAccount" placeholder="Select or add new" autocomplete="off" required>
             <div class="category-menu" id="accountMenu" hidden></div>
           </div>
         </div>
         <div class="field">
-          <label for="fPerson">People (optional)</label>
+          <label for="fPerson">People</label>
           <div class="category-picker" data-picker="people">
             <input type="text" id="fPerson" placeholder="Select or add new" autocomplete="off">
             <div class="category-menu" id="peopleMenu" hidden></div>
@@ -848,7 +855,7 @@
         </div>
       </div>
       <div class="field">
-        <label for="fRemarks">Reason / remarks (optional)</label>
+        <label for="fRemarks">Remark</label>
         <input type="text" id="fRemarks" placeholder="e.g. impulse buy">
       </div>
     </form>
@@ -2431,7 +2438,9 @@ function renderPickerMenu(kind, values, showMenu){
 function setStatus(value){
   value = value === 'bad' ? 'bad' : 'normal';
   document.getElementById('fStatus').value = value;
-  document.getElementById('fStatusButton').textContent = value === 'bad' ? 'Bad' : 'Normal';
+  var statusButton = document.getElementById('fStatusButton');
+  statusButton.textContent = value === 'bad' ? 'Bad' : 'Normal';
+  statusButton.className = 'status-trigger status-' + value;
   document.getElementById('statusMenu').hidden = true;
   document.querySelector('.status-picker').dataset.open = 'false';
   document.getElementById('fStatusButton').setAttribute('aria-expanded', 'false');
@@ -2464,6 +2473,9 @@ function openAddModal(){
   setStatus('normal');
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
+  var addCard = document.querySelector('#addModal .modal-card');
+  addCard.scrollTop = 0;
+  addCard.classList.remove('scrolled');
 }
 function closeAddModal(discarded){
   document.getElementById('addModal').hidden = true;
@@ -2505,7 +2517,7 @@ function setAddTxType(type){
   outBtn.className = type === 'out' ? 'on out-on' : '';
   document.getElementById('statusField').hidden = false;
   document.getElementById('categoryField').style.gridColumn = '';
-  document.getElementById('fCategoryLabel').textContent = type === 'in' ? 'Income category' : 'Expense category';
+  document.getElementById('fCategoryLabel').textContent = type === 'in' ? 'Income category *' : 'Expense category *';
   document.getElementById('fCategory').placeholder = 'Select or add new';
   fillCategoryList();
   if (type === 'in') setStatus('normal');
@@ -2529,6 +2541,9 @@ function openTransactionModal(t){
   setStatus(t.st || 'normal');
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
+  var addCard = document.querySelector('#addModal .modal-card');
+  addCard.scrollTop = 0;
+  addCard.classList.remove('scrolled');
 }
 
 function postTransaction(payload){
@@ -2837,6 +2852,10 @@ function clearUsernameHint(hintId){
 }
 
 function wire(){
+  var addModalCard = document.querySelector('#addModal .modal-card');
+  addModalCard.addEventListener('scroll', function(){
+    addModalCard.classList.toggle('scrolled', addModalCard.scrollTop > 8);
+  });
   document.getElementById('signupUsername').addEventListener('input', function(){
     checkUsernameAvailability('signupUsername', 'usernameHint');
   });
