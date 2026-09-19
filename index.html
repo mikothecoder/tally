@@ -858,8 +858,8 @@
             <input type="hidden" id="fStatus" value="normal">
             <button type="button" class="status-trigger" id="fStatusButton" aria-haspopup="listbox" aria-expanded="false"><span class="status-trigger-icon" aria-hidden="true"><i data-lucide="circle-check"></i></span><span>Normal</span></button>
             <div class="category-menu" id="statusMenu" role="listbox" hidden>
-              <button type="button" class="category-option" data-status="normal"><span class="status-option-icon"><i data-lucide="circle-check" aria-hidden="true"></i></span><span>Normal</span><i class="option-check" data-lucide="check" aria-hidden="true"></i></button>
-              <button type="button" class="category-option" data-status="bad"><span class="status-option-icon bad"><i data-lucide="triangle-alert" aria-hidden="true"></i></span><span>Bad</span><i class="option-check" data-lucide="check" aria-hidden="true"></i></button>
+              <button type="button" class="category-option" data-status="normal"><span class="status-option-icon"><i data-lucide="circle-check" aria-hidden="true"></i></span><span>Normal</span></button>
+              <button type="button" class="category-option" data-status="bad"><span class="status-option-icon bad"><i data-lucide="triangle-alert" aria-hidden="true"></i></span><span>Bad</span></button>
             </div>
           </div>
         </div>
@@ -2451,7 +2451,7 @@ function renderPickerMenu(kind, values, showMenu){
     filtered.forEach(function(value){
       var option = document.createElement('button');
       option.type = 'button';
-      option.className = 'category-option' + (value.toLowerCase() === input.value.trim().toLowerCase() ? ' selected' : '');
+      option.className = 'category-option';
       var icon = document.createElement('span');
       icon.className = 'option-icon';
       icon.innerHTML = lucideIcon(config.icon);
@@ -2459,13 +2459,6 @@ function renderPickerMenu(kind, values, showMenu){
       label.textContent = value;
       option.appendChild(icon);
       option.appendChild(label);
-      if (option.classList.contains('selected')){
-        var check = document.createElement('i');
-        check.className = 'option-check';
-        check.setAttribute('data-lucide', 'check');
-        check.setAttribute('aria-hidden', 'true');
-        option.appendChild(check);
-      }
       option.addEventListener('click', function(){ input.value = value; syncPickerFieldIcon(kind); menu.hidden = true; input.closest('.category-picker').dataset.open = 'false'; });
       menu.appendChild(option);
     });
