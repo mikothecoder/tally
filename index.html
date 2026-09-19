@@ -487,7 +487,7 @@
     thead th:nth-child(5),tbody td.account{display:none}
   }
   @media (max-width:720px){
-    body.date-range-open{overflow:hidden;overscroll-behavior:none}
+    body.date-range-open,body.mobile-filters-open{overflow:hidden;overscroll-behavior:none}
     .stat-cards{grid-template-columns:1fr}
     .content{padding:20px 16px 48px}
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
@@ -495,10 +495,10 @@
     .period-btn{width:36px;height:36px;padding:0;justify-content:center}
     .period-btn span{display:none}
     .txns-card{padding:14px}
-    .transaction-tools{display:block;margin-bottom:14px}
-    .transaction-tools .search{width:100%;max-width:none;margin:0 0 10px}
+    .transaction-tools{display:flex;align-items:center;gap:8px;margin-bottom:16px}
+    .transaction-tools .search{flex:1;min-width:0;width:auto;max-width:none;margin:0}
     .txn-filters{display:none}
-    .mobile-filter-bar{display:flex;gap:7px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+    .mobile-filter-bar{display:flex;flex:0 1 auto;gap:7px;margin:0;max-width:58%;overflow-x:auto;scrollbar-width:none}
     .mobile-filter-bar::-webkit-scrollbar{display:none}
     .mobile-filter-control{position:relative;flex:0 0 auto;min-width:0}
     .mobile-filter-trigger{height:36px;display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--ink);font:inherit;font-size:12px;padding:0 28px 0 10px;text-align:left;white-space:nowrap;position:relative;cursor:pointer}
@@ -513,10 +513,10 @@
     .mobile-filter-menu.right{left:auto;right:0}
     .mobile-filter-menu button{display:block;width:100%;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--ink);font:inherit;font-size:12.5px;padding:9px;text-align:left;cursor:pointer}
     .mobile-filter-menu button:hover{background:var(--accent-soft-hover);color:var(--accent)}
-    .mobile-filter-sheet{width:100%;max-width:none;max-height:78vh;border-radius:20px 20px 0 0;padding:20px 16px;align-self:flex-end}
+    .mobile-filter-sheet{width:100%;max-width:none;max-height:78vh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));align-self:flex-end}
     .mobile-filter-overlay{align-items:flex-end;padding:0}
     #mobileFilterOverlay:not([hidden]) .modal-card,#dateRangeModal:not([hidden]) .modal-card{animation:bottom-sheet-in .3s cubic-bezier(.2,.8,.2,1)}
-    .mobile-filter-sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .mobile-filter-sheet-head{position:sticky;top:-20px;z-index:6;display:flex;align-items:center;justify-content:space-between;margin:-20px -16px 16px;padding:14px 16px;background:var(--surface)}
     .mobile-filter-sheet-head h2{margin:0;font-size:17px}
     .mobile-filter-groups{display:flex;flex-direction:column;gap:18px;overflow:auto;max-height:52vh;padding-right:2px}
     .mobile-filter-group h3{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:7px}
@@ -524,7 +524,10 @@
     .mobile-filter-choice input{accent-color:var(--accent)}
     .mobile-filter-choice .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
     .mobile-filter-empty{font-size:12.5px;color:var(--muted);padding:8px 4px}
-    .mobile-filter-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
+    .mobile-filter-actions{display:flex;justify-content:space-between;gap:9px;margin-top:18px}
+    .mobile-filter-sheet-action{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--surface-2);color:var(--ink)}
+    .mobile-filter-sheet-action.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
+    .mobile-filter-sheet-action svg{width:19px;height:19px}
 
     /* The simplified two-column transaction table remains a table on mobile. */
     .txns-card table{display:table;width:100%;table-layout:fixed}
@@ -545,7 +548,7 @@
     #addModal .modal-card{width:100%;max-width:none;max-height:82vh;max-height:82dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));scrollbar-gutter:stable}
     #addModal:not([hidden]) .modal-card{animation:bottom-sheet-in .3s cubic-bezier(.2,.8,.2,1)}
     @keyframes bottom-sheet-in{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
-    .modal-overlay[data-closing] .modal-card,#addModal[data-closing] .modal-card,#dateRangeModal[data-closing] .modal-card{animation:bottom-sheet-out .24s cubic-bezier(.4,0,1,1) forwards}
+    .modal-overlay[data-closing] .modal-card,#addModal[data-closing] .modal-card,#dateRangeModal[data-closing] .modal-card,#mobileFilterOverlay[data-closing] .modal-card{animation:bottom-sheet-out .24s cubic-bezier(.4,0,1,1) forwards}
     @keyframes bottom-sheet-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(100%)}}
     #addModal .row-2{grid-template-columns:1fr;gap:0}
     #addModal .field{margin-bottom:16px}
@@ -720,7 +723,6 @@
               </div>
             </div>
             </div>
-          </div>
           <div class="mobile-filter-bar" aria-label="Transaction filters">
             <div class="mobile-filter-control">
               <button type="button" class="mobile-filter-trigger" id="mobileTxnTypeFilter" aria-expanded="false"><span class="mobile-filter-icon"><i data-lucide="receipt-text" aria-hidden="true"></i></span><span>All</span></button>
@@ -742,6 +744,7 @@
                 <button type="button" data-mobile-sort="amount-lowest">Amount (lowest)</button>
               </div>
             </div>
+          </div>
           </div>
           <table>
             <thead>
@@ -881,12 +884,14 @@
 <div class="modal-overlay mobile-filter-overlay" id="mobileFilterOverlay" hidden>
   <div class="modal-card mobile-filter-sheet" role="dialog" aria-modal="true" aria-labelledby="mobileFilterTitle">
     <div class="mobile-filter-sheet-head">
+      <button type="button" class="btn mobile-filter-sheet-action" id="cancelMobileFiltersBtn" aria-label="Cancel filters" title="Cancel"><i data-lucide="x" aria-hidden="true"></i></button>
       <h2 id="mobileFilterTitle">Filters</h2>
-      <button type="button" class="btn" id="closeMobileFiltersBtn">Done</button>
+      <button type="button" class="btn primary mobile-filter-sheet-action" id="applyMobileFiltersBtn" aria-label="Apply filters" title="Apply"><i data-lucide="check" aria-hidden="true"></i></button>
     </div>
     <div class="mobile-filter-groups" id="mobileFilterGroups"></div>
     <div class="mobile-filter-actions">
       <button type="button" class="btn danger" id="clearMobileFiltersBtn">Clear filters</button>
+      <button type="button" class="btn" id="selectAllMobileFiltersBtn">Select all</button>
     </div>
   </div>
 </div>
@@ -1118,6 +1123,8 @@ var state = {
 };
 
 var charts = { hero: null, cat: null, balance: null };
+var filterSelectionsInitialized = false;
+var mobileFilterDraft = null;
 function lucideIcon(name){ return '<i data-lucide="' + name + '" aria-hidden="true"></i>'; }
 function refreshIcons(){ if (window.lucide) window.lucide.createIcons(); }
 
@@ -1206,6 +1213,31 @@ function periodKeyMatch(d, key){
 function periodMatch(d){ return periodKeyMatch(d, state.period); }
 function inPeriod(tx){ return periodMatch(tx.d); }
 function periodTx(){ return state.data.filter(inPeriod); }
+
+function filterValues(key){
+  var config = mobileFilterRows().filter(function(row){ return row.key === key; })[0];
+  var seen = {};
+  if (!config) return [];
+  periodTx().forEach(function(t){
+    if (state.txType === 'in' && t.a < 0) return;
+    if (state.txType === 'out' && t.a >= 0) return;
+    seen[config.getValue(t)] = true;
+  });
+  return Object.keys(seen).sort(function(a, b){ return a.localeCompare(b); });
+}
+
+function selectAllFilters(target){
+  target = target || state;
+  mobileFilterRows().forEach(function(config){ target[config.key] = filterValues(config.key); });
+}
+
+function selectionIsAll(key, values, selection){
+  return values.length > 0 && values.every(function(value){ return selection.indexOf(value) !== -1; });
+}
+
+function filterSelectionLabel(key, values, selection){
+  return selectionIsAll(key, values, selection) ? 'All' : selection.length + ' selected';
+}
 
 function prevPeriodKey(){
   if (state.period === 'all') return null;
@@ -1716,7 +1748,7 @@ function renderCategoryFilters(){
       menu.appendChild(row);
     });
   }
-  setFilterTrigger('categoryFilterButton', 'tag', state.cats.length ? state.cats.length + ' selected' : 'All', state.cats.length > 0);
+  setFilterTrigger('categoryFilterButton', 'tag', filterSelectionLabel('cats', categories, state.cats), !selectionIsAll('cats', categories, state.cats));
 }
 
 
@@ -1751,7 +1783,7 @@ function renderAccountFilters(){
       menu.appendChild(row);
     });
   }
-  setFilterTrigger('accountFilterButton', 'wallet-cards', state.accounts.length ? state.accounts.length + ' selected' : 'All', state.accounts.length > 0);
+  setFilterTrigger('accountFilterButton', 'wallet-cards', filterSelectionLabel('accounts', accounts, state.accounts), !selectionIsAll('accounts', accounts, state.accounts));
 }
 
 
@@ -1786,7 +1818,7 @@ function renderPeopleFilters(){
       menu.appendChild(row);
     });
   }
-  setFilterTrigger('peopleFilterButton', 'users-round', state.people.length ? state.people.length + ' selected' : 'All', state.people.length > 0);
+  setFilterTrigger('peopleFilterButton', 'users-round', filterSelectionLabel('people', people, state.people), !selectionIsAll('people', people, state.people));
 }
 
 function mobileFilterRows(){
@@ -1798,8 +1830,10 @@ function mobileFilterRows(){
 }
 
 function renderMobileFilters(){
-  var activeCount = state.cats.length + state.accounts.length + state.people.length;
-  setMobileFilterTrigger('mobileFiltersButton', 'list-filter', activeCount ? activeCount + ' selected' : 'Filters', activeCount > 0);
+  var activeCount = mobileFilterRows().reduce(function(total, config){
+    return total + filterValues(config.key).filter(function(value){ return state[config.key].indexOf(value) === -1; }).length;
+  }, 0);
+  setMobileFilterTrigger('mobileFiltersButton', 'list-filter', activeCount ? activeCount + ' filtered' : 'Filters', activeCount > 0);
   setMobileFilterTrigger('mobileTxnTypeFilter', 'receipt-text', state.txType === 'all' ? 'All' : (state.txType === 'in' ? 'Income' : 'Expense'), state.txType !== 'all');
   setMobileFilterTrigger('mobileSortFilter', 'arrow-down-up', sortLabel(state.sort), state.sort !== 'date');
   var groups = document.getElementById('mobileFilterGroups');
@@ -1821,11 +1855,12 @@ function renderMobileFilters(){
     } else {
       values.forEach(function(value){
         var row = document.createElement('label'); row.className = 'mobile-filter-choice';
-        var checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = state[config.key].indexOf(value) !== -1;
+        var checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = (mobileFilterDraft || state)[config.key].indexOf(value) !== -1;
         checkbox.addEventListener('change', function(){
-          if (checkbox.checked) state[config.key].push(value);
-          else state[config.key] = state[config.key].filter(function(item){ return item !== value; });
-          renderAll();
+          var target = mobileFilterDraft || state;
+          if (checkbox.checked) target[config.key].push(value);
+          else target[config.key] = target[config.key].filter(function(item){ return item !== value; });
+          renderMobileFilters();
         });
         var label = document.createElement('span'); label.textContent = value;
         var count = document.createElement('span'); count.className = 'count'; count.textContent = counts[value];
@@ -1841,9 +1876,9 @@ function renderTable(){
   var rows = periodTx().filter(function(t){
     if (state.txType === 'in' && t.a < 0) return false;
     if (state.txType === 'out' && t.a >= 0) return false;
-    if (state.cats.length && state.cats.indexOf(transactionCategory(t) || 'Uncategorised') === -1) return false;
-    if (state.accounts.length && state.accounts.indexOf(t.acc || 'Unspecified') === -1) return false;
-    if (state.people.length && state.people.indexOf(t.p || 'Unspecified') === -1) return false;
+    if (state.cats.indexOf(transactionCategory(t) || 'Uncategorised') === -1) return false;
+    if (state.accounts.indexOf(t.acc || 'Unspecified') === -1) return false;
+    if (state.people.indexOf(t.p || 'Unspecified') === -1) return false;
     if (!q) return true;
     return (t.n + ' ' + (transactionCategory(t)||'') + ' ' + (t.acc||'') + ' ' + (t.st||'') + ' ' + (t.r||'') + ' ' + (t.p||'')).toLowerCase().indexOf(q) !== -1;
   });
@@ -2363,9 +2398,7 @@ function openSettings(){
 function openDashboard(){
   state.period = currentYM();
   state.q = '';
-  state.cats = [];
-  state.accounts = [];
-  state.people = [];
+  selectAllFilters();
   state.txType = 'all';
   document.getElementById('searchBox').value = '';
   setFilterTrigger('txnTypeFilter', 'receipt-text', 'All', false);
@@ -2444,6 +2477,10 @@ function fetchData(isRefresh, isRetry){
       var overall = (results[6].data || [])[0] || {};
 
       applyLedger(tx.map(rowToTx));
+      if (!filterSelectionsInitialized){
+        selectAllFilters();
+        filterSelectionsInitialized = true;
+      }
       state.monthly = monthly.map(function(r){
         return { month: r.month, inflow: Number(r.inflow) || 0, outflow: Number(r.outflow) || 0, net: Number(r.net) || 0, bad: Number(r.bad) || 0 };
       });
@@ -3136,7 +3173,8 @@ function wire(){
     document.getElementById(buttonId).setAttribute('aria-expanded', 'false');
   }
   function applyTransactionType(type){
-    state.txType = type; state.cats = []; state.accounts = []; state.people = [];
+    state.txType = type;
+    selectAllFilters();
     setFilterTrigger('txnTypeFilter', 'receipt-text', type === 'all' ? 'All' : (type === 'in' ? 'Income' : 'Expense'), type !== 'all');
     renderAll();
   }
@@ -3168,10 +3206,32 @@ function wire(){
   document.querySelectorAll('#mobileSortMenu [data-mobile-sort]').forEach(function(option){
     option.addEventListener('click', function(){ applySort(option.dataset.mobileSort); closeMobileMenu('mobileSortFilter', 'mobileSortMenu'); });
   });
-  document.getElementById('mobileFiltersButton').addEventListener('click', function(){ document.getElementById('mobileFilterOverlay').hidden = false; renderMobileFilters(); });
-  document.getElementById('closeMobileFiltersBtn').addEventListener('click', function(){ document.getElementById('mobileFilterOverlay').hidden = true; });
-  document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) e.currentTarget.hidden = true; });
-  document.getElementById('clearMobileFiltersBtn').addEventListener('click', function(){ state.cats = []; state.accounts = []; state.people = []; renderAll(); });
+  function openMobileFilters(){
+    mobileFilterDraft = { cats: state.cats.slice(), accounts: state.accounts.slice(), people: state.people.slice() };
+    document.getElementById('mobileFilterOverlay').hidden = false;
+    document.body.classList.add('mobile-filters-open');
+    renderMobileFilters();
+  }
+  function closeMobileFilters(){
+    mobileFilterDraft = null;
+    closeModalAnimated('mobileFilterOverlay', function(){ document.body.classList.remove('mobile-filters-open'); });
+  }
+  function applyMobileFilters(){
+    state.cats = mobileFilterDraft.cats.slice();
+    state.accounts = mobileFilterDraft.accounts.slice();
+    state.people = mobileFilterDraft.people.slice();
+    renderAll();
+    closeMobileFilters();
+  }
+  document.getElementById('mobileFiltersButton').addEventListener('click', openMobileFilters);
+  document.getElementById('cancelMobileFiltersBtn').addEventListener('click', closeMobileFilters);
+  document.getElementById('applyMobileFiltersBtn').addEventListener('click', applyMobileFilters);
+  document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeMobileFilters(); });
+  document.getElementById('clearMobileFiltersBtn').addEventListener('click', function(){
+    mobileFilterDraft.cats = []; mobileFilterDraft.accounts = []; mobileFilterDraft.people = [];
+    renderMobileFilters();
+  });
+  document.getElementById('selectAllMobileFiltersBtn').addEventListener('click', function(){ selectAllFilters(mobileFilterDraft); renderMobileFilters(); });
   document.addEventListener('click', function(e){
     [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['sortFilter', 'sortFilterMenu']].forEach(function(pair){
       if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeFilterMenu(pair[0], pair[1]);
@@ -3324,7 +3384,7 @@ function wire(){
     if (!document.getElementById('deleteCategoryModal').hidden) closeDeleteCategoryModal();
     if (!document.getElementById('dateRangeModal').hidden) closeDateRangeModal();
     if (!document.getElementById('deleteConfirmModal').hidden) closeDeleteConfirmModal();
-    if (!document.getElementById('mobileFilterOverlay').hidden) document.getElementById('mobileFilterOverlay').hidden = true;
+    if (!document.getElementById('mobileFilterOverlay').hidden) closeMobileFilters();
     Object.keys(pickerConfigs).forEach(function(kind){ var input = document.getElementById(pickerConfigs[kind].inputId); document.getElementById(pickerConfigs[kind].menuId).hidden = true; input.closest('.category-picker').dataset.open = 'false'; });
     document.getElementById('statusMenu').hidden = true;
     document.querySelector('.status-picker').dataset.open = 'false';
