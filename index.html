@@ -231,8 +231,8 @@
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .seg{position:relative;display:flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden}
-  .seg::before{content:'';position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);will-change:left;transition:left .3s cubic-bezier(.2,.75,.25,1),background-color .2s ease}
-  .seg.in::before{background:var(--accent-soft-selected);left:calc(50% + 1px)}
+  .seg-indicator{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transition:left .3s cubic-bezier(.2,.75,.25,1),background-color .2s ease}
+  .seg.in .seg-indicator{background:var(--accent-soft-selected);left:calc(50% + 1px)}
   .seg button{
     position:relative;z-index:1;flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
     font-weight:600;padding:9px 0;cursor:pointer;transition:color .22s ease;
@@ -770,7 +770,7 @@
       <div class="form-error" id="addFormError" hidden></div>
       <div class="field">
         <label>Type</label>
-        <div class="seg" id="typeSeg">
+        <div class="seg" id="typeSeg"><span class="seg-indicator" aria-hidden="true"></span>
           <button type="button" class="on out-on" id="typeOut" data-type="out">Money out</button>
           <button type="button" id="typeIn" data-type="in">Money in</button>
         </div>
