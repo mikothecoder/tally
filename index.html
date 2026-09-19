@@ -123,7 +123,9 @@
   .field-hint.checking{color:var(--muted)}
   .field-hint.ok{color:#4ADE80}
   .field-hint.bad{color:var(--bad)}
-  .category-picker{position:relative}
+  .category-picker,.status-picker{position:relative}
+  .category-picker::after,.status-picker::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+  .category-picker input{padding-right:34px}
   .category-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px rgba(0,0,0,.35);max-height:170px;overflow:auto}
   .category-menu[hidden]{display:none}
   .category-option{display:flex;width:100%;align-items:center;background:transparent;border:0;border-radius:6px;color:var(--ink);font:inherit;font-size:12.5px;padding:8px 9px;text-align:left;cursor:pointer}
@@ -147,11 +149,12 @@
   .filter-row .delete-category{margin-left:4px;border:0;background:none;color:var(--muted);cursor:pointer;padding:2px 5px;border-radius:5px}
   .filter-row .delete-category:hover{color:var(--bad);background:rgba(239,68,68,.1)}
   .filter-empty{color:var(--muted);font-size:12px;padding:9px}
-  .field input,.field select{
+  .field input,.field select,.status-trigger{
     background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);
     color:var(--ink);font:inherit;font-size:13.5px;padding:9px 11px;width:100%;
   }
-  .field input:focus,.field select:focus{outline:none;border-color:var(--accent)}
+  .status-trigger{padding-right:34px;text-align:left;cursor:pointer}
+  .field input:focus,.field select:focus,.status-trigger:focus{outline:none;border-color:var(--accent)}
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .seg{display:flex;border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
@@ -590,8 +593,8 @@
       <div class="field">
         <label>Type</label>
         <div class="seg">
-          <button type="button" class="on in-on" id="typeIn" data-type="in">Money in</button>
-          <button type="button" data-type="out">Money out</button>
+          <button type="button" class="on out-on" id="typeOut" data-type="out">Money out</button>
+          <button type="button" id="typeIn" data-type="in">Money in</button>
         </div>
       </div>
       <div class="row-2">
@@ -601,7 +604,7 @@
         </div>
         <div class="field">
           <label for="fAmount">Amount (Rp)</label>
-          <input type="number" id="fAmount" min="0" step="1" placeholder="0" required>
+          <input type="text" id="fAmount" inputmode="decimal" autocomplete="off" placeholder="0" required>
         </div>
       </div>
       <div class="field">
@@ -609,29 +612,39 @@
         <input type="text" id="fName" placeholder="e.g. Coffee, Salary" required>
       </div>
       <div class="row-2" id="txCategoryStatusRow">
-        <div class="field">
+        <div class="field" id="categoryField">
           <label for="fCategory" id="fCategoryLabel">Expense category</label>
-          <div class="category-picker">
+          <div class="category-picker" data-picker="category">
             <input type="text" id="fCategory" placeholder="Select or add new" autocomplete="off">
             <div class="category-menu" id="categoryMenu" hidden></div>
           </div>
         </div>
-        <div class="field">
+        <div class="field" id="statusField">
           <label for="fStatus">Status</label>
-          <select id="fStatus">
-            <option value="normal">Normal</option>
-            <option value="bad">Bad</option>
-          </select>
+          <div class="status-picker">
+            <input type="hidden" id="fStatus" value="normal">
+            <button type="button" class="status-trigger" id="fStatusButton" aria-haspopup="listbox" aria-expanded="false">Normal</button>
+            <div class="category-menu" id="statusMenu" role="listbox" hidden>
+              <button type="button" class="category-option" data-status="normal">Normal</button>
+              <button type="button" class="category-option" data-status="bad">Bad</button>
+            </div>
+          </div>
         </div>
       </div>
       <div class="row-2">
         <div class="field">
           <label for="fAccount">Account</label>
-          <input type="text" id="fAccount" placeholder="e.g. Cash, Bank">
+          <div class="category-picker" data-picker="account">
+            <input type="text" id="fAccount" placeholder="Select or add new" autocomplete="off">
+            <div class="category-menu" id="accountMenu" hidden></div>
+          </div>
         </div>
         <div class="field">
           <label for="fPerson">People (optional)</label>
-          <input type="text" id="fPerson" placeholder="e.g. a friend">
+          <div class="category-picker" data-picker="people">
+            <input type="text" id="fPerson" placeholder="Select or add new" autocomplete="off">
+            <div class="category-menu" id="peopleMenu" hidden></div>
+          </div>
         </div>
       </div>
       <div class="field">
@@ -1997,71 +2010,94 @@ function fetchData(isRefresh, isRetry){
 }
 
 /* ---------- add transaction ---------- */
-var addTxType = 'in';
+var addTxType = 'out';
 var editingTransactionId = null;
 var deletingTransaction = null;
 var deletingCategory = null;
 
-function fillCategoryList(showMenu){
-  var cats = {};
+var pickerConfigs = {
+  category: { inputId: 'fCategory', menuId: 'categoryMenu' },
+  account: { inputId: 'fAccount', menuId: 'accountMenu' },
+  people: { inputId: 'fPerson', menuId: 'peopleMenu' }
+};
+
+function pickerValues(kind){
+  var seen = {};
   state.data.forEach(function(t){
-    var category = addTxType === 'in' ? t.ic : t.ec;
-    if (category) cats[category] = true;
+    var value = kind === 'category' ? (addTxType === 'in' ? t.ic : t.ec) : (kind === 'account' ? t.acc : t.p);
+    if (value) seen[value] = true;
   });
-  renderCategoryMenu(Object.keys(cats).sort(), showMenu === true);
+  return Object.keys(seen).sort(function(a, b){ return a.localeCompare(b); });
 }
+
+function fillPickerList(kind, showMenu){
+  renderPickerMenu(kind, pickerValues(kind), showMenu === true);
+}
+
+function fillCategoryList(showMenu){ fillPickerList('category', showMenu); }
 
 function categoryDistance(a, b){
   var row = Array.from({ length: b.length + 1 }, function(_, i){ return i; });
   for (var i = 1; i <= a.length; i++){
     var next = [i];
     for (var j = 1; j <= b.length; j++){
-      next[j] = Math.min(
-        next[j - 1] + 1,
-        row[j] + 1,
-        row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
-      );
+      next[j] = Math.min(next[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
     }
     row = next;
   }
   return row[b.length];
 }
 
-function renderCategoryMenu(categories, showMenu){
-  var input = document.getElementById('fCategory');
-  var menu = document.getElementById('categoryMenu');
+function renderPickerMenu(kind, values, showMenu){
+  var config = pickerConfigs[kind];
+  var input = document.getElementById(config.inputId);
+  var menu = document.getElementById(config.menuId);
   var query = input.value.trim().toLowerCase();
-  var filtered = categories.filter(function(category){
-    return !query || category.toLowerCase().indexOf(query) !== -1 || categoryDistance(query, category.toLowerCase()) <= 2;
+  var filtered = values.filter(function(value){
+    return !query || value.toLowerCase().indexOf(query) !== -1 || categoryDistance(query, value.toLowerCase()) <= 2;
   });
   menu.innerHTML = '';
   if (filtered.length){
-    filtered.forEach(function(category){
+    filtered.forEach(function(value){
       var option = document.createElement('button');
-      option.type = 'button';
-      option.className = 'category-option';
-      option.textContent = category;
-      option.addEventListener('click', function(){
-        input.value = category;
-        menu.hidden = true;
-      });
+      option.type = 'button'; option.className = 'category-option'; option.textContent = value;
+      option.addEventListener('click', function(){ input.value = value; menu.hidden = true; });
       menu.appendChild(option);
     });
   } else {
     var empty = document.createElement('div');
-    empty.className = 'category-empty';
-    empty.textContent = 'No matching category';
-    menu.appendChild(empty);
+    empty.className = 'category-empty'; empty.textContent = 'No matching option'; menu.appendChild(empty);
   }
-  if (query && !categories.some(function(category){ return category.toLowerCase() === query; })){
+  if (query && !values.some(function(value){ return value.toLowerCase() === query; })){
     var add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'category-option add-new';
-    add.textContent = 'Add new: ' + input.value.trim();
+    add.type = 'button'; add.className = 'category-option add-new'; add.textContent = 'Add new: ' + input.value.trim();
     add.addEventListener('click', function(){ menu.hidden = true; input.focus(); });
     menu.appendChild(add);
   }
   menu.hidden = !showMenu;
+}
+
+function setStatus(value){
+  value = value === 'bad' ? 'bad' : 'normal';
+  document.getElementById('fStatus').value = value;
+  document.getElementById('fStatusButton').textContent = value === 'bad' ? 'Bad' : 'Normal';
+  document.getElementById('statusMenu').hidden = true;
+  document.getElementById('fStatusButton').setAttribute('aria-expanded', 'false');
+}
+
+function formatAmountInput(value){
+  var raw = String(value == null ? '' : value).replace(/[^0-9.,]/g, '');
+  if (!raw) return '';
+  var parts = raw.split(',');
+  var integer = (parts.shift() || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '') || '0';
+  var decimal = parts.join('').replace(/\D/g, '');
+  var grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return raw.indexOf(',') !== -1 ? grouped + ',' + decimal : grouped;
+}
+
+function amountFromInput(){
+  var normalized = document.getElementById('fAmount').value.replace(/\./g, '').replace(',', '.');
+  return Number(normalized);
 }
 
 function openAddModal(){
@@ -2072,7 +2108,8 @@ function openAddModal(){
   document.getElementById('saveTxBtn').textContent = 'Save';
   document.getElementById('deleteTxFromModalBtn').hidden = true;
   document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
-  setAddTxType('in');
+  setAddTxType('out');
+  setStatus('normal');
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
   document.getElementById('fName').focus();
@@ -2082,17 +2119,15 @@ function closeAddModal(){ document.getElementById('addModal').hidden = true; }
 function setAddTxType(type){
   addTxType = type;
   var inBtn = document.getElementById('typeIn');
-  var outBtn = inBtn.nextElementSibling;
+  var outBtn = document.getElementById('typeOut');
   inBtn.className = type === 'in' ? 'on in-on' : '';
   outBtn.className = type === 'out' ? 'on out-on' : '';
-  document.getElementById('txCategoryStatusRow').hidden = type === 'in';
+  document.getElementById('statusField').hidden = type === 'in';
+  document.getElementById('categoryField').style.gridColumn = type === 'in' ? '1 / -1' : '';
   document.getElementById('fCategoryLabel').textContent = type === 'in' ? 'Income category' : 'Expense category';
   document.getElementById('fCategory').placeholder = 'Select or add new';
   fillCategoryList();
-  if (type === 'in'){
-    document.getElementById('fCategory').value = '';
-    document.getElementById('fStatus').value = 'normal';
-  }
+  if (type === 'in') setStatus('normal');
 }
 
 function openTransactionModal(t){
@@ -2103,14 +2138,14 @@ function openTransactionModal(t){
   document.getElementById('saveTxBtn').textContent = 'Save changes';
   document.getElementById('deleteTxFromModalBtn').hidden = false;
   document.getElementById('fDate').value = t.d;
-  document.getElementById('fAmount').value = Math.abs(t.a);
+  document.getElementById('fAmount').value = formatAmountInput(Math.abs(t.a));
   document.getElementById('fName').value = t.n;
   document.getElementById('fAccount').value = t.acc || '';
   document.getElementById('fPerson').value = t.p || '';
   document.getElementById('fRemarks').value = t.r || '';
   setAddTxType(t.a >= 0 ? 'in' : 'out');
   document.getElementById('fCategory').value = transactionCategory(t) || '';
-  document.getElementById('fStatus').value = t.st || 'normal';
+  setStatus(t.st || 'normal');
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
   document.getElementById('fName').focus();
@@ -2227,7 +2262,7 @@ function handleDeleteCategory(){
 
 function handleAddSubmit(e){
   e.preventDefault();
-  var amount = Number(document.getElementById('fAmount').value);
+  var amount = amountFromInput();
   var errEl = document.getElementById('addFormError');
   if (!amount || amount <= 0){
     errEl.textContent = 'Enter an amount greater than zero.';
@@ -2473,10 +2508,25 @@ function wire(){
       document.getElementById('categoryFilterMenu').hidden = true;
     }
   });
-  document.getElementById('fCategory').addEventListener('input', function(){ fillCategoryList(true); });
-  document.getElementById('fCategory').addEventListener('focus', function(){ fillCategoryList(true); });
+  Object.keys(pickerConfigs).forEach(function(kind){
+    var input = document.getElementById(pickerConfigs[kind].inputId);
+    input.addEventListener('input', function(){ fillPickerList(kind, true); });
+    input.addEventListener('focus', function(){ fillPickerList(kind, true); });
+  });
+  document.getElementById('fAmount').addEventListener('input', function(e){
+    e.target.value = formatAmountInput(e.target.value);
+  });
+  document.getElementById('fStatusButton').addEventListener('click', function(){
+    var menu = document.getElementById('statusMenu');
+    menu.hidden = !menu.hidden;
+    document.getElementById('fStatusButton').setAttribute('aria-expanded', String(!menu.hidden));
+  });
+  document.querySelectorAll('#statusMenu [data-status]').forEach(function(option){
+    option.addEventListener('click', function(){ setStatus(option.dataset.status); });
+  });
   document.addEventListener('click', function(e){
-    if (!e.target.closest('.category-picker')) document.getElementById('categoryMenu').hidden = true;
+    if (!e.target.closest('.category-picker')) Object.keys(pickerConfigs).forEach(function(kind){ document.getElementById(pickerConfigs[kind].menuId).hidden = true; });
+    if (!e.target.closest('.status-picker')){ document.getElementById('statusMenu').hidden = true; document.getElementById('fStatusButton').setAttribute('aria-expanded', 'false'); }
   });
   document.getElementById('periodBtn').addEventListener('click', openDateRangeModal);
   document.getElementById('dateRangeForm').addEventListener('submit', handleDateRangeSubmit);
@@ -2522,8 +2572,8 @@ function wire(){
   document.getElementById('deleteCategoryModal').addEventListener('click', function(e){
     if (e.target === e.currentTarget) closeDeleteCategoryModal();
   });
+  document.getElementById('typeOut').addEventListener('click', function(){ setAddTxType('out'); });
   document.getElementById('typeIn').addEventListener('click', function(){ setAddTxType('in'); });
-  document.getElementById('typeIn').nextElementSibling.addEventListener('click', function(){ setAddTxType('out'); });
   document.addEventListener('keydown', function(e){
     if (e.key !== 'Escape') return;
     if (!document.getElementById('addModal').hidden) closeAddModal();
