@@ -495,12 +495,17 @@
     .period-btn{width:36px;height:36px;padding:0;justify-content:center}
     .period-btn span{display:none}
     .txns-card{padding:14px}
-    .transaction-tools{display:block;margin-bottom:16px}
-    .transaction-tools .search{width:100%;max-width:none;margin:0 0 16px}
+    .transaction-tools{display:block;margin-bottom:14px}
+    .transaction-tools .search{width:100%;max-width:none;margin:0 0 10px}
     .txn-filters{display:none}
-    .mobile-filter-bar{display:flex;gap:8px;margin-bottom:16px}
-    .mobile-filter-control{position:relative;flex:1;min-width:0}
-    .mobile-filter-trigger{width:100%;height:38px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--ink);font:inherit;font-size:12px;padding:0 28px 0 10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;cursor:pointer}
+    .mobile-filter-bar{display:flex;gap:7px;margin-bottom:16px;overflow-x:auto;scrollbar-width:none}
+    .mobile-filter-bar::-webkit-scrollbar{display:none}
+    .mobile-filter-control{position:relative;flex:0 0 auto;min-width:0}
+    .mobile-filter-trigger{height:36px;display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--ink);font:inherit;font-size:12px;padding:0 28px 0 10px;text-align:left;white-space:nowrap;position:relative;cursor:pointer}
+    .mobile-filter-icon{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+    .mobile-filter-icon svg{width:14px;height:14px}
+    .mobile-filter-trigger.has-filter{background:var(--accent-soft-selected);border-color:var(--accent-fill);color:var(--accent);font-weight:600}
+    .mobile-filter-trigger.has-filter .mobile-filter-icon{color:var(--accent)}
     .mobile-filter-trigger::after{content:'';position:absolute;right:11px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:translateY(-70%) rotate(45deg)}
     .mobile-filter-trigger[aria-expanded="true"]::after{transform:translateY(-30%) rotate(225deg)}
     .mobile-filter-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:25;min-width:150px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px var(--menu-shadow)}
@@ -510,6 +515,7 @@
     .mobile-filter-menu button:hover{background:var(--accent-soft-hover);color:var(--accent)}
     .mobile-filter-sheet{width:100%;max-width:none;max-height:78vh;border-radius:20px 20px 0 0;padding:20px 16px;align-self:flex-end}
     .mobile-filter-overlay{align-items:flex-end;padding:0}
+    #mobileFilterOverlay:not([hidden]) .modal-card,#dateRangeModal:not([hidden]) .modal-card{animation:bottom-sheet-in .3s cubic-bezier(.2,.8,.2,1)}
     .mobile-filter-sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
     .mobile-filter-sheet-head h2{margin:0;font-size:17px}
     .mobile-filter-groups{display:flex;flex-direction:column;gap:18px;overflow:auto;max-height:52vh;padding-right:2px}
@@ -717,7 +723,7 @@
           </div>
           <div class="mobile-filter-bar" aria-label="Transaction filters">
             <div class="mobile-filter-control">
-              <button type="button" class="mobile-filter-trigger" id="mobileTxnTypeFilter" aria-expanded="false">Type: All</button>
+              <button type="button" class="mobile-filter-trigger" id="mobileTxnTypeFilter" aria-expanded="false"><span class="mobile-filter-icon"><i data-lucide="receipt-text" aria-hidden="true"></i></span><span>All</span></button>
               <div class="mobile-filter-menu" id="mobileTxnTypeMenu" hidden>
                 <button type="button" data-mobile-txn-type="all">All transactions</button>
                 <button type="button" data-mobile-txn-type="in">Income</button>
@@ -725,10 +731,10 @@
               </div>
             </div>
             <div class="mobile-filter-control">
-              <button type="button" class="mobile-filter-trigger" id="mobileFiltersButton">Filters</button>
+              <button type="button" class="mobile-filter-trigger" id="mobileFiltersButton"><span class="mobile-filter-icon"><i data-lucide="list-filter" aria-hidden="true"></i></span><span>Filters</span></button>
             </div>
             <div class="mobile-filter-control">
-              <button type="button" class="mobile-filter-trigger" id="mobileSortFilter" aria-expanded="false">Sort: Date</button>
+              <button type="button" class="mobile-filter-trigger" id="mobileSortFilter" aria-expanded="false"><span class="mobile-filter-icon"><i data-lucide="arrow-down-up" aria-hidden="true"></i></span><span>Newest</span></button>
               <div class="mobile-filter-menu right" id="mobileSortMenu" hidden>
                 <button type="button" data-mobile-sort="date">Date (newest)</button>
                 <button type="button" data-mobile-sort="date-oldest">Date (oldest)</button>
@@ -1642,6 +1648,13 @@ function setFilterTrigger(id, icon, label, active){
   refreshIcons();
 }
 
+function setMobileFilterTrigger(id, icon, label, active){
+  var button = document.getElementById(id);
+  button.classList.toggle('has-filter', active);
+  button.innerHTML = '<span class="mobile-filter-icon">' + lucideIcon(icon) + '</span><span>' + label + '</span>';
+  refreshIcons();
+}
+
 function renderFilterTriggers(){
   setFilterTrigger('txnTypeFilter', 'receipt-text', state.txType === 'all' ? 'All' : (state.txType === 'in' ? 'Income' : 'Expense'), state.txType !== 'all');
   setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(state.sort), state.sort !== 'date');
@@ -1786,9 +1799,9 @@ function mobileFilterRows(){
 
 function renderMobileFilters(){
   var activeCount = state.cats.length + state.accounts.length + state.people.length;
-  document.getElementById('mobileFiltersButton').textContent = activeCount ? 'Filters (' + activeCount + ')' : 'Filters';
-  document.getElementById('mobileTxnTypeFilter').textContent = state.txType === 'all' ? 'Type: All' : (state.txType === 'in' ? 'Type: Income' : 'Type: Expense');
-  document.getElementById('mobileSortFilter').textContent = 'Sort: ' + sortLabel(state.sort);
+  setMobileFilterTrigger('mobileFiltersButton', 'list-filter', activeCount ? activeCount + ' selected' : 'Filters', activeCount > 0);
+  setMobileFilterTrigger('mobileTxnTypeFilter', 'receipt-text', state.txType === 'all' ? 'All' : (state.txType === 'in' ? 'Income' : 'Expense'), state.txType !== 'all');
+  setMobileFilterTrigger('mobileSortFilter', 'arrow-down-up', sortLabel(state.sort), state.sort !== 'date');
   var groups = document.getElementById('mobileFilterGroups');
   groups.innerHTML = '';
   mobileFilterRows().forEach(function(config){
@@ -2356,7 +2369,7 @@ function openDashboard(){
   state.txType = 'all';
   document.getElementById('searchBox').value = '';
   setFilterTrigger('txnTypeFilter', 'receipt-text', 'All', false);
-  document.getElementById('mobileTxnTypeFilter').textContent = 'Type: All';
+  setMobileFilterTrigger('mobileTxnTypeFilter', 'receipt-text', 'All', false);
   document.getElementById('settingsPage').hidden = true;
   document.getElementById('dashboardPage').hidden = false;
   renderAll();
