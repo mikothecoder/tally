@@ -238,14 +238,17 @@
   .status-trigger{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding-right:34px;text-align:left;cursor:pointer}
   .status-trigger-icon{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:0 0 24px;background:rgba(128,128,128,.22)}
   .status-trigger-icon svg{width:13px;height:13px}
-  .status-trigger.status-normal{background:rgba(128,128,128,.18);border-color:rgba(128,128,128,.3);color:#A1A1AA}
+  .status-trigger.status-normal{background:var(--accent-soft-selected);border-color:var(--accent);color:var(--accent)}
   .status-trigger.status-bad{background:var(--bad-soft-selected);border-color:var(--bad);color:var(--bad)}
-  .status-trigger.status-normal .status-trigger-icon{color:#A1A1AA}
+  .status-trigger.status-normal .status-trigger-icon{background:var(--accent-soft-selected);color:var(--accent)}
   .status-trigger.status-bad .status-trigger-icon{background:var(--bad-soft-selected);color:var(--bad)}
   .status-option-icon{width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:0 0 25px;background:var(--accent-soft-selected)}
   .status-option-icon svg{width:14px;height:14px}
-  #statusMenu .category-option[data-status="normal"] .status-option-icon{color:#A1A1AA}
-  #statusMenu .category-option[data-status="bad"] .status-option-icon{color:var(--bad)}
+  #statusMenu .category-option.selected{width:100%;margin:0;border-radius:0;background:transparent;font-weight:inherit}
+  #statusMenu .category-option[data-status="normal"]{color:var(--accent)}
+  #statusMenu .category-option[data-status="bad"]{color:var(--bad)}
+  #statusMenu .category-option[data-status="normal"] .status-option-icon{background:var(--accent-soft-selected);color:var(--accent)}
+  #statusMenu .category-option[data-status="bad"] .status-option-icon{background:var(--bad-soft-selected);color:var(--bad)}
   .field input:focus,.field select:focus,.status-trigger:focus{outline:none;border-color:var(--accent)}
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -259,7 +262,7 @@
   .seg button.on.out-on{color:var(--bad)}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
   #addForm{display:flex;flex-direction:column}
-  #addModal .modal-actions{order:10;display:flex;justify-content:space-between;gap:10px;margin:6px 0 0}
+  #addModal .modal-actions{order:10;display:flex;justify-content:space-between;gap:10px;margin:20px 0 0}
   #addModal .modal-actions .btn{width:40px;min-height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--surface);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.06)}
   #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
   #addModal .modal-actions .btn > svg{display:block;width:18px;height:18px}
