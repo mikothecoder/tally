@@ -385,9 +385,9 @@
   .pw-toggle svg{width:16px;height:16px}
 
   .toast{
-    position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
+    position:fixed;left:50%;bottom:44px;transform:translateX(-50%) translateY(28px);
     background:var(--surface-2);border:1px solid var(--line);border-radius:999px;
-    padding:9px 18px;font-size:13.5px;opacity:0;pointer-events:none;z-index:50;
+    padding:9px 18px;font-size:13.5px;opacity:0;pointer-events:none;z-index:50;transition:opacity .28s ease,transform .34s cubic-bezier(.2,.8,.2,1);
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
@@ -466,7 +466,8 @@
     #addModal .modal-actions .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center}
     #addModal .modal-actions .btn svg{display:block;width:19px;height:19px}
     #addModal .modal-actions .action-label{display:none}
-    #addModal .modal-actions .btn,#addModal .modal-actions .btn.primary{background:transparent;border:0;color:var(--ink)}
+    #addModal .modal-actions .btn{border:0;border-radius:50%;background:var(--surface);color:var(--ink)}
+    #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     #addModal .delete-transaction-action{margin:20px -16px 0;padding:16px;border-top:0}
     #addModal .delete-transaction-action .btn{width:auto;min-height:42px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
     #addModal .delete-transaction-action .btn svg{display:block;width:19px;height:19px}
@@ -780,13 +781,13 @@
 
 <div class="modal-overlay" id="addModal" hidden>
   <div class="modal-card">
-    <h2 id="txModalTitle">Add transaction</h2>
     <form id="addForm">
       <div class="form-error" id="addFormError" hidden></div>
       <div class="modal-actions">
         <button type="button" class="btn" id="cancelTxBtn" aria-label="Cancel" title="Cancel"><i data-lucide="x" aria-hidden="true"></i><span class="action-label">Cancel</span></button>
         <button type="submit" class="btn primary" id="saveTxBtn" aria-label="Save transaction" title="Save transaction"><i data-lucide="check" aria-hidden="true"></i><span class="action-label">Save</span></button>
       </div>
+      <h2 id="txModalTitle">Add transaction</h2>
       <div class="field">
         <label>Type</label>
         <div class="seg" id="typeSeg"><span class="seg-indicator" aria-hidden="true"></span>
@@ -849,7 +850,7 @@
         <input type="text" id="fRemarks" placeholder="e.g. impulse buy">
       </div>
     </form>
-    <div class="delete-transaction-action" id="deleteTransactionAction" hidden><button type="button" class="btn danger" id="deleteTxFromModalBtn" aria-label="Delete transaction" title="Delete transaction"><i data-lucide="trash-2" aria-hidden="true"></i><span class="action-label">Delete transaction</span></button></div>
+    <div class="delete-transaction-action" id="deleteTransactionAction" hidden><button type="button" class="btn danger" id="deleteTxFromModalBtn" aria-label="Delete transaction" title="Delete transaction"><i data-lucide="trash-2" aria-hidden="true"></i><span class="action-label">Delete</span></button></div>
   </div>
 </div>
 
@@ -2463,7 +2464,7 @@ function openAddModal(){
 }
 function closeAddModal(discarded){
   document.getElementById('addModal').hidden = true;
-  if (discarded) toast('No changes were made');
+  if (discarded) setTimeout(function(){ toast('No changes were made'); }, 220);
 }
 
 function setAddTxType(type){
