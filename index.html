@@ -251,14 +251,20 @@
   /* ---------- stat cards ---------- */
   .stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
   .stat-card .stat-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
-  .stat-head span{color:var(--muted);font-size:12.5px;font-weight:500}
+  .stat-heading{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-size:12.5px;font-weight:800}
+  .stat-heading svg{width:16px;height:16px;color:var(--accent);stroke-width:1.9}
+  .stat-card.out-card .stat-heading svg{color:var(--bad)}
   .stat-body{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
   .stat-value{font-size:21px;font-weight:800;letter-spacing:-.01em}
   .stat-value.net-pos{color:var(--accent)}
   .stat-value.net-neg{color:var(--bad)}
-  .stat-trend{font-size:11px;margin-top:7px;color:var(--muted)}
-  .stat-trend.up{color:var(--accent-2)}
-  .stat-trend.down{color:var(--bad-strong)}
+  .stat-trend{display:flex;align-items:center;gap:5px;min-height:20px;margin-top:7px;font-size:11px;color:var(--muted)}
+  .trend-change{display:inline-flex;align-items:center;gap:4px;font-weight:700}
+  .trend-icon{width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;border:1px solid currentColor;border-radius:50%}
+  .trend-icon svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .stat-trend.up .trend-change{color:var(--accent-2)}
+  .stat-trend.down .trend-change{color:var(--bad-strong)}
+  .trend-context{color:var(--muted);font-weight:400}
   .spark{display:flex;align-items:flex-end;gap:3px;height:38px;flex:0 0 auto}
   .spark i{display:block;width:5px;min-height:4px;border-radius:2px;
     background:linear-gradient(180deg,var(--accent-2),var(--accent));opacity:.9}
@@ -476,17 +482,17 @@
       <section id="dashboardPage">
         <h2 class="section-heading">Overview</h2>
         <div class="stat-cards">
-          <div class="card stat-card">
-            <div class="stat-head"><span>Balance</span></div>
+          <div class="card stat-card balance-card">
+            <div class="stat-head"><div class="stat-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19a1 1 0 0 1 1 1v2.5"></path><path d="M4 7.5h14.5A1.5 1.5 0 0 1 20 9v9.5A1.5 1.5 0 0 1 18.5 20h-12A2.5 2.5 0 0 1 4 17.5Z"></path><path d="M16 14h.01"></path></svg><span>Balance</span></div></div>
             <div class="stat-body">
               <div>
                 <div class="stat-value num" id="balanceNum">Rp0</div>
-                <div class="stat-trend" id="balanceTrend">as of end of period</div>
+                <div class="stat-trend" id="balanceTrend"></div>
               </div>
             </div>
           </div>
-          <div class="card stat-card">
-            <div class="stat-head"><span>Total in</span></div>
+          <div class="card stat-card in-card">
+            <div class="stat-head"><div class="stat-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M12 15V9M9 12l3-3 3 3"></path></svg><span>Total in</span></div></div>
             <div class="stat-body">
               <div>
                 <div class="stat-value num" id="inflowNum">Rp0</div>
@@ -494,8 +500,8 @@
               </div>
             </div>
           </div>
-          <div class="card stat-card">
-            <div class="stat-head"><span>Total out</span></div>
+          <div class="card stat-card out-card">
+            <div class="stat-head"><div class="stat-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M12 9v6M15 12l-3 3-3-3"></path></svg><span>Total out</span></div></div>
             <div class="stat-body">
               <div>
                 <div class="stat-value num" id="outflowNum">Rp0</div>
@@ -503,8 +509,8 @@
               </div>
             </div>
           </div>
-          <div class="card stat-card">
-            <div class="stat-head"><span>Net flow</span></div>
+          <div class="card stat-card net-card">
+            <div class="stat-head"><div class="stat-heading"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17 10 11l4 4 6-7"></path><path d="M16 8h4v4"></path></svg><span>Net flow</span></div></div>
             <div class="stat-body">
               <div>
                 <div class="stat-value num" id="netNum">Rp0</div>
@@ -1121,8 +1127,9 @@ function buildBalanceSeries(rows){
   return order.map(function(d){ return { date: d, balance: byDay[d] }; });
 }
 
-function periodEndDate(){
-  var inPeriod = state.balanceSeries.filter(function(p){ return periodMatch(p.date); });
+function periodEndDate(periodKey){
+  var key = periodKey || state.period;
+  var inPeriod = state.balanceSeries.filter(function(p){ return periodKeyMatch(p.date, key); });
   if (inPeriod.length) return inPeriod[inPeriod.length - 1].date;
   return state.balanceSeries.length ? state.balanceSeries[state.balanceSeries.length - 1].date : null;
 }
@@ -1187,8 +1194,11 @@ function setTrend(elId, cur, prev, goodDirectionUp){
   var pct = Math.round(((cur - prev) / prev) * 100);
   var isUp = pct >= 0;
   var positive = goodDirectionUp !== false ? isUp : !isUp;
+  var graph = isUp
+    ? '<path d="M3 8.5 6.5 5l2.5 2.5L13.5 3"></path><path d="M10.5 3h3v3"></path>'
+    : '<path d="m3 3 3.5 3.5L9 4l4.5 4.5"></path><path d="M10.5 8.5h3v-3"></path>';
   el.className = 'stat-trend ' + (positive ? 'up' : 'down');
-  el.textContent = (isUp ? '↑ ' : '↓ ') + Math.abs(pct) + '% vs last period';
+  el.innerHTML = '<span class="trend-change"><span class="trend-icon"><svg viewBox="0 0 16 16" aria-hidden="true">' + graph + '</svg></span>' + Math.abs(pct) + '%</span><span class="trend-context">vs last period</span>';
 }
 
 function renderHero(){
@@ -1202,8 +1212,10 @@ function renderHero(){
   netEl.className = 'stat-value num ' + (t.net >= 0 ? 'net-pos' : 'net-neg');
   netEl.textContent = (t.net >= 0 ? '+' : '−') + rp(Math.abs(t.net));
 
-  animateNumber(document.getElementById('balanceNum'), balanceThrough(periodEndDate()));
+  var balance = balanceThrough(periodEndDate());
+  animateNumber(document.getElementById('balanceNum'), balance);
 
+  setTrend('balanceTrend', balance, prevKey ? balanceThrough(periodEndDate(prevKey)) : null, true);
   setTrend('inflowTrend', t.inflow, prevT.inflow, true);
   setTrend('outflowTrend', t.outflow, prevT.outflow, false);
   setTrend('netTrend', t.net, prevT.net, true);
