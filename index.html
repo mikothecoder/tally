@@ -170,8 +170,12 @@
   .modal-overlay[hidden]{display:none}
   .modal-overlay:not([hidden]){animation:overlay-in .18s ease-out}
   .modal-overlay:not([hidden]) .modal-card{animation:modal-in .24s cubic-bezier(.2,.8,.2,1)}
+  .modal-overlay[data-closing]{animation:overlay-out .2s ease-in forwards}
+  .modal-overlay[data-closing] .modal-card{animation:modal-out .2s ease-in forwards}
   @keyframes overlay-in{from{opacity:0}to{opacity:1}}
   @keyframes modal-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes overlay-out{from{opacity:1}to{opacity:0}}
+  @keyframes modal-out{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(8px) scale(.98)}}
   .modal-card{
     width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);
     border-radius:var(--radius);padding:22px;max-height:90vh;overflow-y:auto;overflow-x:hidden;
@@ -297,7 +301,7 @@
   .date-range-presets{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
   .date-range-presets button{background:transparent;border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12px;padding:7px 11px;cursor:pointer}
   .date-range-presets button:hover{background:var(--accent-soft-hover);color:var(--accent);border-color:var(--accent)}
-  .date-range-presets button.on{background:var(--accent-soft-selected);border-color:var(--accent);color:var(--accent);font-weight:600}
+  .date-range-presets button.on{background:var(--accent-soft-selected);border-color:var(--accent);color:var(--accent);font-weight:400}
   .range-selected-dates{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px}
   .range-selected-date{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;padding:10px 12px;text-align:left;cursor:pointer}
   .range-selected-date.active{border-color:var(--accent);background:var(--accent-soft)}
@@ -521,6 +525,8 @@
     .txns-card tbody td{display:table-cell;padding:10px 8px;border-bottom:1px solid var(--line);min-width:0}
     .txns-card tbody td.name{width:auto}
     .txns-card tbody td.amt{width:96px;font-size:13px;vertical-align:middle}
+    .txns-card tbody tr.inrow td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+    .txns-card tbody tr.badrow td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
     .txns-card .txn-details{gap:3px 7px;margin-top:4px}
     .txns-card .txn-detail,.txns-card .txn-category{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -529,6 +535,8 @@
     #addModal .modal-card{width:100%;max-width:none;max-height:82vh;max-height:82dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));scrollbar-gutter:stable}
     #addModal:not([hidden]) .modal-card{animation:bottom-sheet-in .3s cubic-bezier(.2,.8,.2,1)}
     @keyframes bottom-sheet-in{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
+    .modal-overlay[data-closing] .modal-card,#addModal[data-closing] .modal-card,#dateRangeModal[data-closing] .modal-card{animation:bottom-sheet-out .24s cubic-bezier(.4,0,1,1) forwards}
+    @keyframes bottom-sheet-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(100%)}}
     #addModal .row-2{grid-template-columns:1fr;gap:0}
     #addModal .field{margin-bottom:16px}
     #addModal .field input,#addModal .status-trigger{min-height:44px;font-size:16px}
@@ -1909,6 +1917,17 @@ function showError(msg){
   document.getElementById('errorMsg').textContent = msg;
 }
 
+function closeModalAnimated(id, afterClose){
+  var modal = document.getElementById(id);
+  if (modal.hidden || modal.dataset.closing) return;
+  modal.dataset.closing = 'true';
+  setTimeout(function(){
+    modal.hidden = true;
+    delete modal.dataset.closing;
+    if (afterClose) afterClose();
+  }, 250);
+}
+
 /* ---------- auth ---------- */
 var currentUser = null;
 var authMode = 'login';
@@ -2235,7 +2254,7 @@ function openDeleteConfirmModal(){
 
 function closeDeleteConfirmModal(){
   clearInterval(deleteCountdownTimer);
-  document.getElementById('deleteConfirmModal').hidden = true;
+  closeModalAnimated('deleteConfirmModal');
 }
 
 function startDeleteCountdown(){
@@ -2569,8 +2588,9 @@ function openAddModal(){
   addCard.classList.remove('scrolled');
 }
 function closeAddModal(discarded){
-  document.getElementById('addModal').hidden = true;
-  if (discarded) setTimeout(function(){ toast('No changes were made', true); }, 220);
+  closeModalAnimated('addModal', function(){
+    if (discarded) setTimeout(function(){ toast('No changes were made', true); }, 120);
+  });
 }
 
 function setAddTxType(type){
@@ -2668,7 +2688,7 @@ function openDeleteTransactionModal(t){
 
 function closeDeleteTransactionModal(){
   deletingTransaction = null;
-  document.getElementById('deleteTxModal').hidden = true;
+  closeModalAnimated('deleteTxModal');
 }
 
 function handleDeleteTransaction(){
@@ -2713,7 +2733,7 @@ function openDeleteCategoryModal(category, type){
 
 function closeDeleteCategoryModal(){
   deletingCategory = null;
-  document.getElementById('deleteCategoryModal').hidden = true;
+  closeModalAnimated('deleteCategoryModal');
 }
 
 function handleDeleteCategory(){
@@ -2927,8 +2947,7 @@ function openDateRangeModal(){
 }
 
 function closeDateRangeModal(){
-  document.getElementById('dateRangeModal').hidden = true;
-  document.body.classList.remove('date-range-open');
+  closeModalAnimated('dateRangeModal', function(){ document.body.classList.remove('date-range-open'); });
 }
 
 function applyPreset(preset){
