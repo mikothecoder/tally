@@ -240,7 +240,7 @@
   .seg-indicator{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translate3d(0,0,0);will-change:transform,background-color}
   .seg button{
     position:relative;z-index:1;flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
-    font-weight:600;padding:9px 0;cursor:pointer;transition:color .3s ease;
+    font-weight:600;padding:9px 0;cursor:pointer;transition:color .3s ease;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
   }
   .seg button.on.in-on{color:var(--accent)}
   .seg button.on.out-on{color:var(--bad)}
