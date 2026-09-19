@@ -114,7 +114,8 @@
   .modal-overlay[hidden]{display:none}
   .modal-card{
     width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);
-    border-radius:var(--radius);padding:22px;max-height:90vh;overflow:auto;
+    border-radius:var(--radius);padding:22px;max-height:90vh;overflow-y:auto;overflow-x:hidden;
+    scrollbar-gutter:stable;
   }
   .modal-card h2{font-size:16px;font-weight:700;margin-bottom:16px}
   .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
