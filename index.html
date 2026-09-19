@@ -127,6 +127,7 @@
   .category-picker,.status-picker{position:relative}
   .category-picker::after,.status-picker::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:translateY(-70%) rotate(45deg);pointer-events:none}
   .category-picker input{padding-right:34px}
+  .category-picker[data-open="true"]::after,.status-picker[data-open="true"]::after{transform:translateY(-30%) rotate(225deg)}
   .category-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px rgba(0,0,0,.35);max-height:170px;overflow:auto}
   .category-menu[hidden]{display:none}
   /* Subtle, consistent scrollbars for the transaction form and its pickers. */
@@ -2285,7 +2286,7 @@ function renderPickerMenu(kind, values, showMenu){
     filtered.forEach(function(value){
       var option = document.createElement('button');
       option.type = 'button'; option.className = 'category-option'; option.textContent = value;
-      option.addEventListener('click', function(){ input.value = value; menu.hidden = true; });
+      option.addEventListener('click', function(){ input.value = value; menu.hidden = true; input.closest('.category-picker').dataset.open = 'false'; });
       menu.appendChild(option);
     });
   } else {
@@ -2295,10 +2296,11 @@ function renderPickerMenu(kind, values, showMenu){
   if (query && !values.some(function(value){ return value.toLowerCase() === query; })){
     var add = document.createElement('button');
     add.type = 'button'; add.className = 'category-option add-new'; add.textContent = 'Add new: ' + input.value.trim();
-    add.addEventListener('click', function(){ menu.hidden = true; input.focus(); });
+    add.addEventListener('click', function(){ menu.hidden = true; input.closest('.category-picker').dataset.open = 'false'; input.focus(); });
     menu.appendChild(add);
   }
   menu.hidden = !showMenu;
+  input.closest('.category-picker').dataset.open = String(showMenu);
 }
 
 function setStatus(value){
@@ -2306,6 +2308,7 @@ function setStatus(value){
   document.getElementById('fStatus').value = value;
   document.getElementById('fStatusButton').textContent = value === 'bad' ? 'Bad' : 'Normal';
   document.getElementById('statusMenu').hidden = true;
+  document.querySelector('.status-picker').dataset.open = 'false';
   document.getElementById('fStatusButton').setAttribute('aria-expanded', 'false');
 }
 
@@ -2778,7 +2781,7 @@ function wire(){
     input.addEventListener('input', function(){ fillPickerList(kind, true); });
     input.addEventListener('focus', function(){ if (!wasOpenOnPointerDown) fillPickerList(kind, true); });
     input.addEventListener('click', function(){
-      if (wasOpenOnPointerDown){ menu.hidden = true; input.blur(); }
+      if (wasOpenOnPointerDown){ menu.hidden = true; input.closest('.category-picker').dataset.open = 'false'; input.blur(); }
       else fillPickerList(kind, true);
       wasOpenOnPointerDown = false;
     });
@@ -2789,14 +2792,15 @@ function wire(){
   document.getElementById('fStatusButton').addEventListener('click', function(){
     var menu = document.getElementById('statusMenu');
     menu.hidden = !menu.hidden;
+    document.querySelector('.status-picker').dataset.open = String(!menu.hidden);
     document.getElementById('fStatusButton').setAttribute('aria-expanded', String(!menu.hidden));
   });
   document.querySelectorAll('#statusMenu [data-status]').forEach(function(option){
     option.addEventListener('click', function(){ setStatus(option.dataset.status); });
   });
   document.addEventListener('click', function(e){
-    if (!e.target.closest('.category-picker')) Object.keys(pickerConfigs).forEach(function(kind){ document.getElementById(pickerConfigs[kind].menuId).hidden = true; });
-    if (!e.target.closest('.status-picker')){ document.getElementById('statusMenu').hidden = true; document.getElementById('fStatusButton').setAttribute('aria-expanded', 'false'); }
+    if (!e.target.closest('.category-picker')) Object.keys(pickerConfigs).forEach(function(kind){ var input = document.getElementById(pickerConfigs[kind].inputId); document.getElementById(pickerConfigs[kind].menuId).hidden = true; input.closest('.category-picker').dataset.open = 'false'; });
+    if (!e.target.closest('.status-picker')){ document.getElementById('statusMenu').hidden = true; document.querySelector('.status-picker').dataset.open = 'false'; document.getElementById('fStatusButton').setAttribute('aria-expanded', 'false'); }
   });
   document.getElementById('periodBtn').addEventListener('click', openDateRangeModal);
   document.getElementById('dateRangeForm').addEventListener('submit', handleDateRangeSubmit);
@@ -2852,8 +2856,9 @@ function wire(){
     if (!document.getElementById('dateRangeModal').hidden) closeDateRangeModal();
     if (!document.getElementById('deleteConfirmModal').hidden) closeDeleteConfirmModal();
     if (!document.getElementById('mobileFilterOverlay').hidden) document.getElementById('mobileFilterOverlay').hidden = true;
-    Object.keys(pickerConfigs).forEach(function(kind){ document.getElementById(pickerConfigs[kind].menuId).hidden = true; });
+    Object.keys(pickerConfigs).forEach(function(kind){ var input = document.getElementById(pickerConfigs[kind].inputId); document.getElementById(pickerConfigs[kind].menuId).hidden = true; input.closest('.category-picker').dataset.open = 'false'; });
     document.getElementById('statusMenu').hidden = true;
+    document.querySelector('.status-picker').dataset.open = 'false';
     document.getElementById('fStatusButton').setAttribute('aria-expanded', 'false');
     [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['sortFilter', 'sortFilterMenu']].forEach(function(pair){ closeFilterMenu(pair[0], pair[1]); });
     [['mobileTxnTypeFilter', 'mobileTxnTypeMenu'], ['mobileSortFilter', 'mobileSortMenu']].forEach(function(pair){ closeMobileMenu(pair[0], pair[1]); });
