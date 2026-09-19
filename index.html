@@ -142,8 +142,12 @@
   .txn-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
   .txn-filter{position:relative}
   .txn-filter select,.filter-trigger{height:36px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);color:var(--ink);font:inherit;font-size:12.5px;padding:0 11px;cursor:pointer}
-  .filter-trigger{min-width:190px;text-align:left}
-  .filter-menu{position:absolute;left:0;top:calc(100% + 5px);z-index:10;width:290px;max-height:280px;overflow:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px rgba(0,0,0,.35)}
+  .filter-trigger{position:relative;min-width:190px;padding-right:34px;text-align:left}
+  .filter-trigger::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+  .filter-trigger[aria-expanded="true"]::after{transform:translateY(-30%) rotate(225deg)}
+  .filter-menu{position:absolute;left:0;top:calc(100% + 5px);z-index:10;width:290px;max-height:280px;overflow:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px rgba(0,0,0,.35);scrollbar-width:thin;scrollbar-color:#62626B transparent}
+  .filter-menu::-webkit-scrollbar{width:7px}
+  .filter-menu::-webkit-scrollbar-thumb{background:#62626B;border:2px solid transparent;background-clip:padding-box;border-radius:999px}
   .filter-menu[hidden]{display:none}
   .filter-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;font-size:12.5px}
   .filter-row:hover{background:rgba(37,211,102,.1)}
@@ -440,26 +444,32 @@
           </div>
           <div class="txn-filters">
             <div class="txn-filter">
-              <select id="txnTypeFilter" aria-label="Filter transaction type">
-                <option value="all">All transactions</option>
-                <option value="in">Income</option>
-                <option value="out">Expense</option>
-              </select>
+              <button type="button" class="filter-trigger" id="txnTypeFilter" aria-haspopup="listbox" aria-expanded="false">Transactions: All</button>
+              <div class="filter-menu" id="txnTypeFilterMenu" role="listbox" hidden>
+                <button type="button" class="category-option" data-txn-type="all">All transactions</button>
+                <button type="button" class="category-option" data-txn-type="in">Income</button>
+                <button type="button" class="category-option" data-txn-type="out">Expense</button>
+              </div>
             </div>
             <div class="txn-filter">
-              <button type="button" class="filter-trigger" id="categoryFilterButton">Categories: All</button>
+              <button type="button" class="filter-trigger" id="categoryFilterButton" aria-expanded="false">Categories: All</button>
               <div class="filter-menu" id="categoryFilterMenu" hidden></div>
             </div>
             <div class="txn-filter">
-              <select id="sortFilter" aria-label="Sort transactions">
-                <option value="date">Sort: Date (newest)</option>
-                <option value="amount">Sort: Amount (highest)</option>
-              </select>
+              <button type="button" class="filter-trigger" id="accountFilterButton" aria-expanded="false">Accounts: All</button>
+              <div class="filter-menu" id="accountFilterMenu" hidden></div>
+            </div>
+            <div class="txn-filter">
+              <button type="button" class="filter-trigger" id="sortFilter" aria-haspopup="listbox" aria-expanded="false">Sort: Date (newest)</button>
+              <div class="filter-menu" id="sortFilterMenu" role="listbox" hidden>
+                <button type="button" class="category-option" data-sort="date">Date (newest)</button>
+                <button type="button" class="category-option" data-sort="amount">Amount (highest)</button>
+              </div>
             </div>
           </div>
           <table>
             <thead>
-              <tr><th class="actions"></th><th>Date</th><th>Name</th><th>Category</th><th>Account</th><th>Spending type</th><th>People</th><th class="r">Amount</th><th class="actions"></th></tr>
+              <tr><th class="actions"></th><th>Date</th><th>Name</th><th>Category</th><th class="r">Amount</th><th class="actions"></th></tr>
             </thead>
             <tbody id="txBody"></tbody>
           </table>
@@ -804,6 +814,7 @@ var state = {
   period: currentYM(),// defaults to current month: YYYY-MM
   q: '',
   cats: [],
+  accounts: [],
   txType: 'all',
   sort: 'date',
   username: ''      // current profile display_name, for the settings form
@@ -1355,12 +1366,49 @@ function renderCategoryFilters(){
   button.textContent = state.cats.length ? 'Categories: ' + state.cats.length + ' selected' : 'Categories: All';
 }
 
+
+function renderAccountFilters(){
+  var counts = {};
+  periodTx().forEach(function(t){
+    if (state.txType === 'in' && t.a < 0) return;
+    if (state.txType === 'out' && t.a >= 0) return;
+    var account = t.acc || 'Unspecified';
+    counts[account] = (counts[account] || 0) + 1;
+  });
+  var menu = document.getElementById('accountFilterMenu');
+  menu.innerHTML = '';
+  var accounts = Object.keys(counts).sort(function(a, b){ return a.localeCompare(b); });
+  if (!accounts.length){
+    menu.innerHTML = '<div class="filter-empty">No accounts in this filter</div>';
+  } else {
+    accounts.forEach(function(account){
+      var row = document.createElement('label');
+      row.className = 'filter-row';
+      var checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = state.accounts.indexOf(account) !== -1;
+      checkbox.addEventListener('change', function(){
+        if (checkbox.checked) state.accounts.push(account);
+        else state.accounts = state.accounts.filter(function(value){ return value !== account; });
+        renderAccountFilters(); renderTable();
+      });
+      var label = document.createElement('span'); label.textContent = account;
+      var count = document.createElement('span'); count.className = 'count'; count.textContent = counts[account];
+      row.appendChild(checkbox); row.appendChild(label); row.appendChild(count);
+      menu.appendChild(row);
+    });
+  }
+  var button = document.getElementById('accountFilterButton');
+  button.textContent = state.accounts.length ? 'Accounts: ' + state.accounts.length + ' selected' : 'Accounts: All';
+}
+
 function renderTable(){
   var q = state.q.trim().toLowerCase();
   var rows = periodTx().filter(function(t){
     if (state.txType === 'in' && t.a < 0) return false;
     if (state.txType === 'out' && t.a >= 0) return false;
     if (state.cats.length && state.cats.indexOf(transactionCategory(t) || 'Uncategorised') === -1) return false;
+    if (state.accounts.length && state.accounts.indexOf(t.acc || 'Unspecified') === -1) return false;
     if (!q) return true;
     return (t.n + ' ' + (transactionCategory(t)||'') + ' ' + (t.acc||'') + ' ' + (t.st||'') + ' ' + (t.r||'') + ' ' + (t.p||'')).toLowerCase().indexOf(q) !== -1;
   });
@@ -1405,36 +1453,20 @@ function renderTable(){
     b.textContent = t.n;
     tdN.appendChild(b);
     var subBits = [];
-    if (transactionCategory(t)) subBits.push(transactionCategory(t));
-    if (t.r) subBits.push(t.r);
+    if (t.acc) subBits.push('Account: ' + t.acc);
+    if (t.p) subBits.push('People: ' + t.p);
+    if (t.r) subBits.push('Remarks: ' + t.r);
     if (subBits.length){
       var sm = document.createElement('small');
       sm.textContent = subBits.join(', ');
       tdN.appendChild(sm);
     }
 
-    var tdAccount = document.createElement('td');
-    tdAccount.className = 'account';
-    tdAccount.textContent = t.acc || '—';
-
-    var tdType = document.createElement('td');
-    tdType.className = 'spending-type';
-    var spendingType = (t.st || '').toLowerCase();
-    tdType.textContent = t.a >= 0
-      ? (spendingType ? spendingType.charAt(0).toUpperCase() + spendingType.slice(1) : '')
-      : (spendingType === 'bad' ? 'Bad' : 'Normal');
-
-    var tdPeople = document.createElement('td');
-    tdPeople.className = 'people';
-    tdPeople.textContent = t.p || '—';
-
     var tdC = document.createElement('td');
     tdC.className = 'cat';
-    if (t.a < 0){
-      var chip = document.createElement('span');
-      chip.textContent = transactionCategory(t) || 'Uncategorised';
-      tdC.appendChild(chip);
-    }
+    var chip = document.createElement('span');
+    chip.textContent = transactionCategory(t) || 'Uncategorised';
+    tdC.appendChild(chip);
 
     var tdA = document.createElement('td');
     tdA.className = 'amt num' + (t.a >= 0 ? ' in' : (isBad ? ' bad' : ''));
@@ -1451,7 +1483,7 @@ function renderTable(){
     deleteBtn.addEventListener('click', function(e){ e.stopPropagation(); openDeleteTransactionModal(t); });
     tdDelete.appendChild(deleteBtn);
 
-    tr.appendChild(tdEdit); tr.appendChild(tdD); tr.appendChild(tdN); tr.appendChild(tdC); tr.appendChild(tdAccount); tr.appendChild(tdType); tr.appendChild(tdPeople); tr.appendChild(tdA); tr.appendChild(tdDelete);
+    tr.appendChild(tdEdit); tr.appendChild(tdD); tr.appendChild(tdN); tr.appendChild(tdC); tr.appendChild(tdA); tr.appendChild(tdDelete);
     body.appendChild(tr);
   });
 
@@ -1896,9 +1928,10 @@ function openDashboard(){
   state.period = currentYM();
   state.q = '';
   state.cats = [];
+  state.accounts = [];
   state.txType = 'all';
   document.getElementById('searchBox').value = '';
-  document.getElementById('txnTypeFilter').value = 'all';
+  document.getElementById('txnTypeFilter').textContent = 'Transactions: All';
   document.getElementById('settingsPage').hidden = true;
   document.getElementById('dashboardPage').hidden = false;
   renderAll();
@@ -2432,6 +2465,7 @@ function renderAll(){
   renderReckoning();
   renderCharts();
   renderCategoryFilters();
+  renderAccountFilters();
   renderTable();
 }
 
@@ -2496,24 +2530,36 @@ function wire(){
     state.q = e.target.value;
     renderTable();
   });
-  document.getElementById('txnTypeFilter').addEventListener('change', function(e){
-    state.txType = e.target.value;
-    state.cats = [];
-    renderCategoryFilters();
-    renderTable();
-  });
-  document.getElementById('sortFilter').addEventListener('change', function(e){
-    state.sort = e.target.value;
-    renderTable();
-  });
-  document.getElementById('categoryFilterButton').addEventListener('click', function(){
-    var menu = document.getElementById('categoryFilterMenu');
+  function toggleFilterMenu(buttonId, menuId){
+    var menu = document.getElementById(menuId);
     menu.hidden = !menu.hidden;
+    document.getElementById(buttonId).setAttribute('aria-expanded', String(!menu.hidden));
+  }
+  function closeFilterMenu(buttonId, menuId){
+    document.getElementById(menuId).hidden = true;
+    document.getElementById(buttonId).setAttribute('aria-expanded', 'false');
+  }
+  document.getElementById('txnTypeFilter').addEventListener('click', function(){ toggleFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); });
+  document.querySelectorAll('#txnTypeFilterMenu [data-txn-type]').forEach(function(option){
+    option.addEventListener('click', function(){
+      state.txType = option.dataset.txnType; state.cats = []; state.accounts = [];
+      document.getElementById('txnTypeFilter').textContent = option.dataset.txnType === 'all' ? 'Transactions: All' : option.textContent;
+      closeFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); renderCategoryFilters(); renderAccountFilters(); renderTable();
+    });
   });
+  document.getElementById('sortFilter').addEventListener('click', function(){ toggleFilterMenu('sortFilter', 'sortFilterMenu'); });
+  document.querySelectorAll('#sortFilterMenu [data-sort]').forEach(function(option){
+    option.addEventListener('click', function(){
+      state.sort = option.dataset.sort; document.getElementById('sortFilter').textContent = 'Sort: ' + option.textContent;
+      closeFilterMenu('sortFilter', 'sortFilterMenu'); renderTable();
+    });
+  });
+  document.getElementById('categoryFilterButton').addEventListener('click', function(){ toggleFilterMenu('categoryFilterButton', 'categoryFilterMenu'); });
+  document.getElementById('accountFilterButton').addEventListener('click', function(){ toggleFilterMenu('accountFilterButton', 'accountFilterMenu'); });
   document.addEventListener('click', function(e){
-    if (!e.target.closest('#categoryFilterMenu') && !e.target.closest('#categoryFilterButton')){
-      document.getElementById('categoryFilterMenu').hidden = true;
-    }
+    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['sortFilter', 'sortFilterMenu']].forEach(function(pair){
+      if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeFilterMenu(pair[0], pair[1]);
+    });
   });
   Object.keys(pickerConfigs).forEach(function(kind){
     var input = document.getElementById(pickerConfigs[kind].inputId);
