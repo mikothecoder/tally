@@ -697,6 +697,14 @@
             </div>
             <div class="txn-filters">
             <div class="txn-filter">
+              <button type="button" class="filter-trigger" id="txnTypeFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="circle-dollar-sign" aria-hidden="true"></i></span><span>All</span></button>
+              <div class="filter-menu" id="txnTypeFilterMenu" role="listbox" hidden>
+                <button type="button" class="category-option" data-txn-type="all">All</button>
+                <button type="button" class="category-option" data-txn-type="in">Income</button>
+                <button type="button" class="category-option" data-txn-type="out">Expense</button>
+              </div>
+            </div>
+            <div class="txn-filter">
               <button type="button" class="filter-trigger" id="categoryFilterButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="tag" aria-hidden="true"></i></span><span>All</span></button>
               <div class="filter-menu" id="categoryFilterMenu" hidden></div>
             </div>
@@ -720,7 +728,15 @@
             </div>
           <div class="mobile-filter-bar" aria-label="Transaction filters">
             <div class="mobile-filter-control">
-              <button type="button" class="mobile-filter-trigger" id="mobileFiltersButton"><span class="mobile-filter-icon"><i data-lucide="circle-dollar-sign" aria-hidden="true"></i></span><span>Filters</span></button>
+              <button type="button" class="mobile-filter-trigger" id="mobileTxnTypeFilter" aria-expanded="false"><span class="mobile-filter-icon"><i data-lucide="circle-dollar-sign" aria-hidden="true"></i></span><span>All</span></button>
+              <div class="mobile-filter-menu" id="mobileTxnTypeMenu" hidden>
+                <button type="button" data-mobile-txn-type="all">All</button>
+                <button type="button" data-mobile-txn-type="in">Income</button>
+                <button type="button" data-mobile-txn-type="out">Expense</button>
+              </div>
+            </div>
+            <div class="mobile-filter-control">
+              <button type="button" class="mobile-filter-trigger" id="mobileFiltersButton"><span class="mobile-filter-icon"><i data-lucide="list-filter" aria-hidden="true"></i></span><span>Filters</span></button>
             </div>
             <div class="mobile-filter-control">
               <button type="button" class="mobile-filter-trigger" id="mobileSortFilter" aria-expanded="false"><span class="mobile-filter-icon"><i data-lucide="arrow-down-up" aria-hidden="true"></i></span><span>Newest</span></button>
@@ -1671,6 +1687,7 @@ function setMobileFilterTrigger(id, icon, label, active){
 }
 
 function renderFilterTriggers(){
+  setFilterTrigger('txnTypeFilter', 'circle-dollar-sign', state.txType === 'all' ? 'All' : (state.txType === 'in' ? 'Income' : 'Expense'), state.txType !== 'all');
   setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(state.sort), state.sort !== 'date');
 }
 
@@ -1815,7 +1832,8 @@ function renderMobileFilters(){
   var activeCount = mobileFilterRows().reduce(function(total, config){
     return total + filterValues(config.key).filter(function(value){ return state[config.key].indexOf(value) === -1; }).length;
   }, 0);
-  setMobileFilterTrigger('mobileFiltersButton', 'circle-dollar-sign', activeCount ? activeCount + ' filtered' : 'Filters', activeCount > 0);
+  setMobileFilterTrigger('mobileFiltersButton', 'list-filter', activeCount ? activeCount + ' filtered' : 'Filters', activeCount > 0);
+  setMobileFilterTrigger('mobileTxnTypeFilter', 'circle-dollar-sign', state.txType === 'all' ? 'All' : (state.txType === 'in' ? 'Income' : 'Expense'), state.txType !== 'all');
   setMobileFilterTrigger('mobileSortFilter', 'arrow-down-up', sortLabel(state.sort), state.sort !== 'date');
   var groups = document.getElementById('mobileFilterGroups');
   groups.innerHTML = '';
@@ -3164,6 +3182,15 @@ function wire(){
     state.sort = sort; setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(sort), sort !== 'date');
     renderAll();
   }
+  function applyTransactionType(type){
+    state.txType = type;
+    selectAllFilters();
+    renderAll();
+  }
+  document.getElementById('txnTypeFilter').addEventListener('click', function(){ toggleFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); });
+  document.querySelectorAll('#txnTypeFilterMenu [data-txn-type]').forEach(function(option){
+    option.addEventListener('click', function(){ applyTransactionType(option.dataset.txnType); closeFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); });
+  });
   document.getElementById('sortFilter').addEventListener('click', function(){ toggleFilterMenu('sortFilter', 'sortFilterMenu'); });
   document.querySelectorAll('#sortFilterMenu [data-sort]').forEach(function(option){
     option.addEventListener('click', function(){ applySort(option.dataset.sort); closeFilterMenu('sortFilter', 'sortFilterMenu'); });
@@ -3176,6 +3203,10 @@ function wire(){
     document.getElementById(buttonId).setAttribute('aria-expanded', String(!menu.hidden));
   }
   function closeMobileMenu(buttonId, menuId){ document.getElementById(menuId).hidden = true; document.getElementById(buttonId).setAttribute('aria-expanded', 'false'); }
+  document.getElementById('mobileTxnTypeFilter').addEventListener('click', function(){ toggleMobileMenu('mobileTxnTypeFilter', 'mobileTxnTypeMenu'); });
+  document.querySelectorAll('#mobileTxnTypeMenu [data-mobile-txn-type]').forEach(function(option){
+    option.addEventListener('click', function(){ applyTransactionType(option.dataset.mobileTxnType); closeMobileMenu('mobileTxnTypeFilter', 'mobileTxnTypeMenu'); });
+  });
   document.getElementById('mobileSortFilter').addEventListener('click', function(){ toggleMobileMenu('mobileSortFilter', 'mobileSortMenu'); });
   document.querySelectorAll('#mobileSortMenu [data-mobile-sort]').forEach(function(option){
     option.addEventListener('click', function(){ applySort(option.dataset.mobileSort); closeMobileMenu('mobileSortFilter', 'mobileSortMenu'); });
@@ -3202,10 +3233,10 @@ function wire(){
   document.getElementById('applyMobileFiltersBtn').addEventListener('click', applyMobileFilters);
   document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeMobileFilters(); });
   document.addEventListener('click', function(e){
-    [['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['sortFilter', 'sortFilterMenu']].forEach(function(pair){
+    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['sortFilter', 'sortFilterMenu']].forEach(function(pair){
       if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeFilterMenu(pair[0], pair[1]);
     });
-    [['mobileSortFilter', 'mobileSortMenu']].forEach(function(pair){
+    [['mobileTxnTypeFilter', 'mobileTxnTypeMenu'], ['mobileSortFilter', 'mobileSortMenu']].forEach(function(pair){
       if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeMobileMenu(pair[0], pair[1]);
     });
   });
@@ -3358,8 +3389,8 @@ function wire(){
     document.getElementById('statusMenu').hidden = true;
     document.querySelector('.status-picker').dataset.open = 'false';
     document.getElementById('fStatusButton').setAttribute('aria-expanded', 'false');
-    [['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['sortFilter', 'sortFilterMenu']].forEach(function(pair){ closeFilterMenu(pair[0], pair[1]); });
-    [['mobileSortFilter', 'mobileSortMenu']].forEach(function(pair){ closeMobileMenu(pair[0], pair[1]); });
+    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['sortFilter', 'sortFilterMenu']].forEach(function(pair){ closeFilterMenu(pair[0], pair[1]); });
+    [['mobileTxnTypeFilter', 'mobileTxnTypeMenu'], ['mobileSortFilter', 'mobileSortMenu']].forEach(function(pair){ closeMobileMenu(pair[0], pair[1]); });
   });
 
   document.getElementById('loginForm').addEventListener('submit', handleLoginSubmit);
