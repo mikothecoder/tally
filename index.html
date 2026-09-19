@@ -708,7 +708,9 @@
               <button type="button" class="filter-trigger" id="sortFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="arrow-down-up" aria-hidden="true"></i></span><span>Newest</span></button>
               <div class="filter-menu" id="sortFilterMenu" role="listbox" hidden>
                 <button type="button" class="category-option" data-sort="date">Date (newest)</button>
+                <button type="button" class="category-option" data-sort="date-oldest">Date (oldest)</button>
                 <button type="button" class="category-option" data-sort="amount">Amount (highest)</button>
+                <button type="button" class="category-option" data-sort="amount-lowest">Amount (lowest)</button>
               </div>
             </div>
             </div>
@@ -729,7 +731,9 @@
               <button type="button" class="mobile-filter-trigger" id="mobileSortFilter" aria-expanded="false">Sort: Date</button>
               <div class="mobile-filter-menu right" id="mobileSortMenu" hidden>
                 <button type="button" data-mobile-sort="date">Date (newest)</button>
+                <button type="button" data-mobile-sort="date-oldest">Date (oldest)</button>
                 <button type="button" data-mobile-sort="amount">Amount (highest)</button>
+                <button type="button" data-mobile-sort="amount-lowest">Amount (lowest)</button>
               </div>
             </div>
           </div>
@@ -1640,7 +1644,14 @@ function setFilterTrigger(id, icon, label, active){
 
 function renderFilterTriggers(){
   setFilterTrigger('txnTypeFilter', 'receipt-text', state.txType === 'all' ? 'All' : (state.txType === 'in' ? 'Income' : 'Expense'), state.txType !== 'all');
-  setFilterTrigger('sortFilter', 'arrow-down-up', state.sort === 'amount' ? 'Highest' : 'Newest', state.sort !== 'date');
+  setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(state.sort), state.sort !== 'date');
+}
+
+function sortLabel(sort){
+  if (sort === 'date-oldest') return 'Oldest';
+  if (sort === 'amount') return 'Highest';
+  if (sort === 'amount-lowest') return 'Lowest';
+  return 'Newest';
 }
 
 function renderCategoryFilters(){
@@ -1777,7 +1788,7 @@ function renderMobileFilters(){
   var activeCount = state.cats.length + state.accounts.length + state.people.length;
   document.getElementById('mobileFiltersButton').textContent = activeCount ? 'Filters (' + activeCount + ')' : 'Filters';
   document.getElementById('mobileTxnTypeFilter').textContent = state.txType === 'all' ? 'Type: All' : (state.txType === 'in' ? 'Type: Income' : 'Type: Expense');
-  document.getElementById('mobileSortFilter').textContent = state.sort === 'amount' ? 'Sort: Amount' : 'Sort: Date';
+  document.getElementById('mobileSortFilter').textContent = 'Sort: ' + sortLabel(state.sort);
   var groups = document.getElementById('mobileFilterGroups');
   groups.innerHTML = '';
   mobileFilterRows().forEach(function(config){
@@ -1825,13 +1836,16 @@ function renderTable(){
   });
   var indexed = rows.map(function(t, i){ return { t: t, i: i }; });
   indexed.sort(function(a,b){
-    if (state.sort === 'amount'){
+    if (state.sort === 'amount' || state.sort === 'amount-lowest'){
       var amtA = Math.abs(a.t.a), amtB = Math.abs(b.t.a);
-      if (amtA !== amtB) return amtB - amtA;
-      return b.i - a.i;
+      if (amtA !== amtB) return state.sort === 'amount-lowest' ? amtA - amtB : amtB - amtA;
+      return state.sort === 'amount-lowest' ? a.i - b.i : b.i - a.i;
     }
-    if (a.t.d !== b.t.d) return a.t.d < b.t.d ? 1 : -1;
-    return b.i - a.i;
+    if (a.t.d !== b.t.d){
+      if (state.sort === 'date-oldest') return a.t.d < b.t.d ? -1 : 1;
+      return a.t.d < b.t.d ? 1 : -1;
+    }
+    return state.sort === 'date-oldest' ? a.i - b.i : b.i - a.i;
   });
 
   var body = document.getElementById('txBody');
@@ -3114,7 +3128,7 @@ function wire(){
     renderAll();
   }
   function applySort(sort){
-    state.sort = sort; setFilterTrigger('sortFilter', 'arrow-down-up', sort === 'amount' ? 'Highest' : 'Newest', sort !== 'date');
+    state.sort = sort; setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(sort), sort !== 'date');
     renderAll();
   }
   document.getElementById('txnTypeFilter').addEventListener('click', function(){ toggleFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); });
