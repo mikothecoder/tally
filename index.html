@@ -275,6 +275,8 @@
 
   /* ---------- date range calendar ---------- */
   .date-range-card{max-width:440px}
+  #dateRangeForm{display:flex;flex-direction:column}
+  #dateRangeModal .modal-actions{order:10}
   .date-range-presets{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
   .date-range-presets button{background:transparent;border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12px;padding:7px 11px;cursor:pointer}
   .date-range-presets button:hover{background:var(--accent-soft-hover);color:var(--accent);border-color:var(--accent)}
@@ -536,6 +538,11 @@
     #addModal .delete-transaction-action .action-label{display:inline}
     .date-range-card{width:100%;max-width:none;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));align-self:flex-end}
     #dateRangeModal{align-items:flex-end;padding:0}
+    #dateRangeModal .modal-actions{order:-1;position:sticky;top:-20px;z-index:6;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:var(--surface)}
+    #dateRangeModal .modal-actions .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--surface-2);color:var(--ink)}
+    #dateRangeModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
+    #dateRangeModal .modal-actions .btn svg{display:block;width:19px;height:19px}
+    #dateRangeModal .modal-actions .action-label{display:none}
     .range-calendar-day{height:42px;font-size:13px}
   }
 </style>
@@ -948,9 +955,9 @@
 
 <div class="modal-overlay" id="dateRangeModal" hidden>
   <div class="modal-card date-range-card">
-    <h2>Select date range</h2>
     <form id="dateRangeForm">
       <div class="form-error" id="dateRangeError" hidden></div>
+      <h2>Select date range</h2>
       <div class="date-range-presets" id="dateRangePresets">
         <button type="button" data-preset="7d">Last 7 days</button>
         <button type="button" data-preset="14d">Last 14 days</button>
@@ -972,8 +979,8 @@
       <div class="range-calendar-weekdays" aria-hidden="true"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
       <div class="range-calendar-days" id="rangeCalendarDays" role="grid" aria-label="Select date range"></div>
       <div class="modal-actions">
-        <button type="button" class="btn" id="cancelDateRangeBtn">Cancel</button>
-        <button type="submit" class="btn primary" id="applyDateRangeBtn">Apply range</button>
+        <button type="button" class="btn" id="cancelDateRangeBtn" aria-label="Cancel" title="Cancel"><i data-lucide="x" aria-hidden="true"></i><span class="action-label">Cancel</span></button>
+        <button type="submit" class="btn primary" id="applyDateRangeBtn" aria-label="Apply range" title="Apply range"><i data-lucide="check" aria-hidden="true"></i><span class="action-label">Apply range</span></button>
       </div>
     </form>
   </div>
@@ -2787,6 +2794,8 @@ function handleAddSubmit(e){
 /* ---------- custom date range modal ---------- */
 var dateRangeView = null;
 var dateRangeTarget = 'start';
+var dateRangeDrag = null;
+var suppressDateRangeClick = false;
 
 function dateToISO(date){
   return date.getFullYear() + '-' + ('0' + (date.getMonth() + 1)).slice(-2) + '-' + ('0' + date.getDate()).slice(-2);
@@ -2802,6 +2811,32 @@ function renderDateRangeSelection(){
   document.getElementById('rangeEndLabel').textContent = end ? dayLabel(end) : 'Select date';
   document.getElementById('rangeStartTrigger').classList.toggle('active', dateRangeTarget === 'start');
   document.getElementById('rangeEndTrigger').classList.toggle('active', dateRangeTarget === 'end');
+}
+function selectDateRangeDay(iso){
+  var start = document.getElementById('rangeStartDate').value;
+  document.querySelectorAll('#dateRangePresets button').forEach(function(b){ b.classList.remove('on'); });
+  if (dateRangeTarget === 'start' || !start){
+    document.getElementById('rangeStartDate').value = iso;
+    document.getElementById('rangeEndDate').value = '';
+    dateRangeTarget = 'end';
+  } else if (iso < start){
+    document.getElementById('rangeEndDate').value = start;
+    document.getElementById('rangeStartDate').value = iso;
+    dateRangeTarget = 'end';
+  } else {
+    document.getElementById('rangeEndDate').value = iso;
+    dateRangeTarget = 'start';
+  }
+  renderDateRangeSelection();
+  renderDateRangeCalendar();
+}
+function setDraggedDateRange(first, last){
+  document.querySelectorAll('#dateRangePresets button').forEach(function(b){ b.classList.remove('on'); });
+  document.getElementById('rangeStartDate').value = first < last ? first : last;
+  document.getElementById('rangeEndDate').value = first < last ? last : first;
+  dateRangeTarget = 'start';
+  renderDateRangeSelection();
+  renderDateRangeCalendar();
 }
 function renderDateRangeCalendar(){
   if (!dateRangeView) dateRangeView = new Date();
@@ -2827,29 +2862,13 @@ function renderDateRangeCalendar(){
       button.type = 'button';
       button.className = 'range-calendar-day';
       button.textContent = dayNumber;
+      button.dataset.date = iso;
       button.setAttribute('role', 'gridcell');
       button.setAttribute('aria-label', dayLabel(iso));
       if (iso === today) button.classList.add('today');
       if (start && end && iso > start && iso < end) button.classList.add('in-range');
       if (iso === start) button.classList.add('range-start');
       if (iso === end) button.classList.add('range-end');
-      button.addEventListener('click', function(){
-        document.querySelectorAll('#dateRangePresets button').forEach(function(b){ b.classList.remove('on'); });
-        if (dateRangeTarget === 'start' || !start){
-          document.getElementById('rangeStartDate').value = iso;
-          document.getElementById('rangeEndDate').value = '';
-          dateRangeTarget = 'end';
-        } else if (iso < start){
-          document.getElementById('rangeEndDate').value = start;
-          document.getElementById('rangeStartDate').value = iso;
-          dateRangeTarget = 'end';
-        } else {
-          document.getElementById('rangeEndDate').value = iso;
-          dateRangeTarget = 'start';
-        }
-        renderDateRangeSelection();
-        renderDateRangeCalendar();
-      });
       grid.appendChild(button);
     })(day);
   }
@@ -3162,6 +3181,46 @@ function wire(){
   document.getElementById('rangeCalendarNext').addEventListener('click', function(){
     dateRangeView = new Date(dateRangeView.getFullYear(), dateRangeView.getMonth() + 1, 1);
     renderDateRangeCalendar();
+  });
+  var calendarGrid = document.getElementById('rangeCalendarDays');
+  function calendarDateAtPointer(e){
+    var target = document.elementFromPoint(e.clientX, e.clientY);
+    var day = target && target.closest ? target.closest('.range-calendar-day[data-date]') : null;
+    return day ? day.dataset.date : null;
+  }
+  calendarGrid.addEventListener('pointerdown', function(e){
+    var iso = e.target.closest && e.target.closest('.range-calendar-day[data-date]');
+    if (!iso) return;
+    dateRangeDrag = { start: iso.dataset.date, x: e.clientX, y: e.clientY, moved: false, pointerId: e.pointerId };
+    calendarGrid.setPointerCapture(e.pointerId);
+  });
+  calendarGrid.addEventListener('pointermove', function(e){
+    if (!dateRangeDrag || dateRangeDrag.pointerId !== e.pointerId) return;
+    var iso = calendarDateAtPointer(e);
+    if (!iso) return;
+    if (!dateRangeDrag.moved && Math.abs(e.clientX - dateRangeDrag.x) + Math.abs(e.clientY - dateRangeDrag.y) > 6){
+      dateRangeDrag.moved = true;
+    }
+    if (dateRangeDrag.moved) setDraggedDateRange(dateRangeDrag.start, iso);
+  });
+  calendarGrid.addEventListener('pointerup', function(e){
+    if (!dateRangeDrag || dateRangeDrag.pointerId !== e.pointerId) return;
+    var drag = dateRangeDrag;
+    dateRangeDrag = null;
+    if (calendarGrid.hasPointerCapture(e.pointerId)) calendarGrid.releasePointerCapture(e.pointerId);
+    if (drag.moved){
+      suppressDateRangeClick = true;
+      setTimeout(function(){ suppressDateRangeClick = false; }, 0);
+    } else {
+      suppressDateRangeClick = true;
+      selectDateRangeDay(drag.start);
+      setTimeout(function(){ suppressDateRangeClick = false; }, 0);
+    }
+  });
+  calendarGrid.addEventListener('click', function(e){
+    var day = e.target.closest && e.target.closest('.range-calendar-day[data-date]');
+    if (!day || suppressDateRangeClick) return;
+    selectDateRangeDay(day.dataset.date);
   });
   var onDateInputChange = function(){
     document.querySelectorAll('#dateRangePresets button').forEach(function(b){ b.classList.remove('on'); });
