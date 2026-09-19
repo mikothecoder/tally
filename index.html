@@ -2503,27 +2503,15 @@ function setAddTxType(type){
   if (!document.getElementById('addModal').hidden && previousType !== type){
     indicator.style.transform = fromTransform;
     indicator.style.backgroundColor = fromColor;
-    if (window.matchMedia('(max-width: 720px)').matches){
-      var fadeOut = indicator.animate([{ opacity:1 }, { opacity:0 }], { duration:120, easing:'ease-out', fill:'forwards' });
-      fadeOut.onfinish = function(){
-        fadeOut.cancel();
-        indicator.style.transform = toTransform;
-        indicator.style.backgroundColor = toColor;
-        indicator.style.opacity = '0';
-        var fadeIn = indicator.animate([{ opacity:0 }, { opacity:1 }], { duration:160, easing:'ease-in', fill:'forwards' });
-        fadeIn.onfinish = function(){ indicator.style.opacity = '1'; fadeIn.cancel(); };
-      };
-    } else {
-      var motion = indicator.animate([
-        { transform:fromTransform, backgroundColor:getComputedStyle(indicator).backgroundColor },
-        { transform:toTransform, backgroundColor:toColor }
-      ], { duration:320, easing:'cubic-bezier(.22,.8,.2,1)', fill:'forwards' });
-      motion.onfinish = function(){
-        indicator.style.transform = toTransform;
-        indicator.style.backgroundColor = toColor;
-        motion.cancel();
-      };
-    }
+    var motion = indicator.animate([
+      { transform:fromTransform, backgroundColor:getComputedStyle(indicator).backgroundColor },
+      { transform:toTransform, backgroundColor:toColor }
+    ], { duration:320, easing:'cubic-bezier(.22,.8,.2,1)', fill:'forwards' });
+    motion.onfinish = function(){
+      indicator.style.transform = toTransform;
+      indicator.style.backgroundColor = toColor;
+      motion.cancel();
+    };
   } else {
     indicator.style.transform = toTransform;
     indicator.style.backgroundColor = toColor;
