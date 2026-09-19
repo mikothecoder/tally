@@ -370,6 +370,17 @@
     .txns-card .row-action{opacity:1}
     .txns-card .txn-details{gap:3px 8px;margin-top:4px}
     .txns-card .txn-detail{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+    /* Add/edit transaction becomes a touch-friendly bottom sheet. */
+    #addModal{align-items:flex-end;padding:0}
+    #addModal .modal-card{width:100%;max-width:none;max-height:92vh;max-height:92dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));scrollbar-gutter:stable}
+    #addModal .row-2{grid-template-columns:1fr;gap:0}
+    #addModal .field{margin-bottom:16px}
+    #addModal .field input,#addModal .status-trigger{min-height:44px;font-size:16px}
+    #addModal .seg button{padding:12px 0;font-size:14px}
+    #addModal .category-menu{max-height:150px}
+    #addModal .modal-actions{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));z-index:6;margin:4px -16px calc(-20px - env(safe-area-inset-bottom));padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+    #addModal .modal-actions .btn{min-height:42px}
   }
 </style>
 </head>
