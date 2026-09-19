@@ -279,8 +279,8 @@
   #dateRangeModal .modal-actions{order:10}
   @media (min-width:721px){
     #addModal .modal-actions{justify-content:flex-end;margin-top:20px}
-    #addModal .modal-actions .btn{width:auto;min-height:0;padding:8px 15px;border:0;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--ink);box-shadow:none}
-    #addModal .modal-actions .btn.primary{background:var(--surface-2);color:var(--ink)}
+    #addModal .modal-actions .btn{width:auto;min-height:0;padding:8px 15px;border:1px solid var(--accent);border-radius:var(--radius-pill);background:transparent;color:var(--accent);box-shadow:none}
+    #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent;color:var(--accent-ink)}
     #addModal .modal-actions .btn > svg{display:none}
     #addModal .modal-actions .action-label{display:inline}
     #addModal .modal-card{position:relative}
@@ -541,9 +541,9 @@
     #addModal .modal-actions .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center}
     #addModal .modal-actions .btn svg{display:block;width:19px;height:19px}
     #addModal .modal-actions .action-label{display:none}
-    #addModal .modal-actions .btn{border:0;border-radius:50%;background:var(--surface);color:var(--ink)}
+    #addModal .modal-actions .btn{border:0;border-radius:50%;background:var(--surface-2);color:var(--ink)}
     #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
-    #addModal .modal-actions .btn{box-shadow:0 2px 6px rgba(0,0,0,.06)}
+    #addModal .modal-actions .btn{box-shadow:none}
     #addModal .delete-transaction-action{margin:0 -16px;padding:0 16px;border-top:0}
     #addModal .delete-transaction-action{position:static}
     #addModal .delete-transaction-action .btn{width:auto;min-height:42px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
