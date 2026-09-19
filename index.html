@@ -253,7 +253,7 @@
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .seg{position:relative;display:flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden}
-  .seg-indicator{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translate3d(0,0,0);will-change:transform,background-color}
+  .seg-indicator{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 4px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translate3d(0,0,0);will-change:transform,background-color}
   .seg button{
     position:relative;z-index:1;flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
     font-weight:600;padding:9px 0;cursor:pointer;transition:color .3s ease;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
@@ -279,10 +279,14 @@
   #dateRangeModal .modal-actions{order:10}
   @media (min-width:721px){
     #addModal .modal-actions{justify-content:flex-end;margin-top:20px}
-    #addModal .modal-actions .btn{width:auto;min-height:0;padding:8px 15px;border:1px solid var(--accent);border-radius:var(--radius-pill);background:transparent;color:var(--accent);box-shadow:none}
-    #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent;color:var(--accent-ink)}
+    #addModal .modal-actions .btn{width:auto;min-height:0;padding:8px 15px;border:0;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--ink);box-shadow:none}
+    #addModal .modal-actions .btn.primary{background:var(--surface-2);color:var(--ink)}
     #addModal .modal-actions .btn > svg{display:none}
     #addModal .modal-actions .action-label{display:inline}
+    #addModal .modal-card{position:relative}
+    #addModal .delete-transaction-action{position:absolute;left:22px;bottom:22px;margin:0}
+    #dateRangeModal .modal-actions .btn > svg{display:none}
+    #dateRangeModal .modal-actions .action-label{display:inline}
   }
   .date-range-presets{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
   .date-range-presets button{background:transparent;border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12px;padding:7px 11px;cursor:pointer}
@@ -541,6 +545,7 @@
     #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     #addModal .modal-actions .btn{box-shadow:0 2px 6px rgba(0,0,0,.06)}
     #addModal .delete-transaction-action{margin:0 -16px;padding:0 16px;border-top:0}
+    #addModal .delete-transaction-action{position:static}
     #addModal .delete-transaction-action .btn{width:auto;min-height:42px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
     #addModal .delete-transaction-action .btn svg{display:block;width:19px;height:19px}
     #addModal .delete-transaction-action .action-label{display:inline}
@@ -968,9 +973,9 @@
       <div class="form-error" id="dateRangeError" hidden></div>
       <h2>Select date range</h2>
       <div class="date-range-presets" id="dateRangePresets">
-        <button type="button" data-preset="7d">Last 7 days</button>
-        <button type="button" data-preset="14d">Last 14 days</button>
-        <button type="button" data-preset="30d">Last 30 days</button>
+        <button type="button" data-preset="7d">7d</button>
+        <button type="button" data-preset="14d">14d</button>
+        <button type="button" data-preset="30d">30d</button>
         <button type="button" data-preset="thisMonth">This month</button>
         <button type="button" data-preset="all">All time</button>
       </div>
@@ -989,7 +994,7 @@
       <div class="range-calendar-days" id="rangeCalendarDays" role="grid" aria-label="Select date range"></div>
       <div class="modal-actions">
         <button type="button" class="btn" id="cancelDateRangeBtn" aria-label="Cancel" title="Cancel"><i data-lucide="x" aria-hidden="true"></i><span class="action-label">Cancel</span></button>
-        <button type="submit" class="btn primary" id="applyDateRangeBtn" aria-label="Apply range" title="Apply range"><i data-lucide="check" aria-hidden="true"></i><span class="action-label">Apply range</span></button>
+        <button type="submit" class="btn primary" id="applyDateRangeBtn" aria-label="Apply range" title="Apply range"><i data-lucide="check" aria-hidden="true"></i><span class="action-label">Apply</span></button>
       </div>
     </form>
   </div>
@@ -2590,7 +2595,7 @@ function setAddTxType(type){
   var outBtn = document.getElementById('typeOut');
   var typeSeg = document.getElementById('typeSeg');
   var indicator = typeSeg.querySelector('.seg-indicator');
-  var offset = Math.max(0, (typeSeg.clientWidth / 2) - 1);
+  var offset = Math.max(0, typeSeg.clientWidth / 2);
   var fromOffset = previousType === 'in' ? offset : 0;
   var toOffset = type === 'in' ? offset : 0;
   var fromTransform = 'translate3d(' + fromOffset + 'px,0,0)';
@@ -2629,7 +2634,7 @@ function openTransactionModal(t){
   document.getElementById('addFormError').hidden = true;
   document.getElementById('addForm').reset();
   document.getElementById('txModalTitle').textContent = 'Transaction details';
-  document.querySelector('#saveTxBtn .action-label').textContent = 'Save changes';
+  document.querySelector('#saveTxBtn .action-label').textContent = 'Save';
   document.getElementById('deleteTransactionAction').hidden = false;
   document.getElementById('fDate').value = t.d;
   document.getElementById('fAmount').value = formatAmountInput(Math.abs(t.a));
