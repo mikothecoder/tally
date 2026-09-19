@@ -188,6 +188,10 @@
   .category-picker,.status-picker{position:relative}
   .category-picker::after,.status-picker::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:translateY(-70%) rotate(45deg);pointer-events:none}
   .category-picker input{padding-right:34px}
+  .category-picker.has-value input{padding-left:42px}
+  .picker-field-icon{position:absolute;left:9px;top:50%;z-index:1;width:24px;height:24px;display:none;align-items:center;justify-content:center;transform:translateY(-50%);border-radius:50%;background:var(--accent-soft-selected);color:var(--accent);pointer-events:none}
+  .category-picker.has-value .picker-field-icon{display:inline-flex}
+  .picker-field-icon svg{width:13px;height:13px}
   .category-picker[data-open="true"]::after,.status-picker[data-open="true"]::after{transform:translateY(-30%) rotate(225deg)}
   .category-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:7px;box-shadow:0 8px 20px var(--menu-shadow);max-height:170px;overflow:auto}
   .category-menu[hidden]{display:none}
@@ -200,7 +204,7 @@
   .category-option{display:flex;width:100%;align-items:center;gap:9px;background:transparent;border:0;border-radius:var(--radius-pill);color:var(--ink);font:inherit;font-size:12.5px;padding:10px 11px;text-align:left;cursor:pointer;transition:background-color .18s ease,color .18s ease}
   .category-option:hover,.category-option:focus-visible{background:var(--accent-soft-hover);color:var(--accent)}
   .category-option.selected{background:var(--accent-soft-selected);color:var(--accent);font-weight:600}
-  .option-icon{width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:0 0 25px;background:rgba(128,128,128,.22);color:var(--ink)}
+  .option-icon{width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:0 0 25px;background:var(--accent-soft-selected);color:var(--accent)}
   .option-icon svg{width:14px;height:14px}
   .category-option .option-check{width:15px;height:15px;margin-left:auto;flex:0 0 15px}
   .category-option.add-new{gap:8px;color:var(--accent);margin-top:3px;padding:9px 11px;background:transparent;border-radius:0}
@@ -231,17 +235,17 @@
     background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);
     color:var(--ink);font:inherit;font-size:13.5px;padding:9px 11px;width:100%;
   }
-  .status-trigger{padding-right:34px;text-align:left;cursor:pointer}
+  .status-trigger{display:flex;align-items:center;gap:8px;padding-right:34px;text-align:left;cursor:pointer}
+  .status-trigger-icon{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:0 0 24px;background:rgba(128,128,128,.22)}
+  .status-trigger-icon svg{width:13px;height:13px}
   .status-trigger.status-normal{background:rgba(128,128,128,.18);border-color:rgba(128,128,128,.3);color:#A1A1AA}
   .status-trigger.status-bad{background:var(--bad-soft-selected);border-color:var(--bad);color:var(--bad)}
-  #statusMenu .category-option[data-status]{border:1px solid transparent;border-radius:var(--radius-pill);margin:3px 0}
-  #statusMenu .category-option[data-status="normal"]{color:#A1A1AA}
-  #statusMenu .category-option[data-status="bad"]{color:var(--bad)}
-  #statusMenu .category-option[data-status="normal"].selected{background:rgba(128,128,128,.18);border-color:rgba(128,128,128,.3)}
-  #statusMenu .category-option[data-status="bad"].selected{background:var(--bad-soft-selected);border-color:var(--bad)}
-  .status-option-icon{width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:0 0 25px;background:rgba(128,128,128,.22);color:var(--ink)}
+  .status-trigger.status-normal .status-trigger-icon{color:#A1A1AA}
+  .status-trigger.status-bad .status-trigger-icon{background:var(--bad-soft-selected);color:var(--bad)}
+  .status-option-icon{width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:0 0 25px;background:var(--accent-soft-selected)}
   .status-option-icon svg{width:14px;height:14px}
-  .status-option-icon.bad{background:var(--bad-soft-selected)}
+  #statusMenu .category-option[data-status="normal"] .status-option-icon{color:#A1A1AA}
+  #statusMenu .category-option[data-status="bad"] .status-option-icon{color:var(--bad)}
   .field input:focus,.field select:focus,.status-trigger:focus{outline:none;border-color:var(--accent)}
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -840,6 +844,7 @@
         <div class="field" id="categoryField">
           <label for="fCategory" id="fCategoryLabel">Expense category <span class="required-marker">*</span></label>
           <div class="category-picker" data-picker="category">
+            <span class="picker-field-icon" aria-hidden="true"><i data-lucide="tag"></i></span>
             <input type="text" id="fCategory" placeholder="Select or add new" autocomplete="off" required>
             <div class="category-menu" id="categoryMenu" hidden></div>
           </div>
@@ -848,7 +853,7 @@
           <label for="fStatus">Status</label>
           <div class="status-picker">
             <input type="hidden" id="fStatus" value="normal">
-            <button type="button" class="status-trigger" id="fStatusButton" aria-haspopup="listbox" aria-expanded="false">Normal</button>
+            <button type="button" class="status-trigger" id="fStatusButton" aria-haspopup="listbox" aria-expanded="false"><span class="status-trigger-icon" aria-hidden="true"><i data-lucide="circle-check"></i></span><span>Normal</span></button>
             <div class="category-menu" id="statusMenu" role="listbox" hidden>
               <button type="button" class="category-option" data-status="normal"><span class="status-option-icon"><i data-lucide="circle-check" aria-hidden="true"></i></span><span>Normal</span><i class="option-check" data-lucide="check" aria-hidden="true"></i></button>
               <button type="button" class="category-option" data-status="bad"><span class="status-option-icon bad"><i data-lucide="triangle-alert" aria-hidden="true"></i></span><span>Bad</span><i class="option-check" data-lucide="check" aria-hidden="true"></i></button>
@@ -860,6 +865,7 @@
         <div class="field">
           <label for="fAccount">Account <span class="required-marker">*</span></label>
           <div class="category-picker" data-picker="account">
+            <span class="picker-field-icon" aria-hidden="true"><i data-lucide="landmark"></i></span>
             <input type="text" id="fAccount" placeholder="Select or add new" autocomplete="off" required>
             <div class="category-menu" id="accountMenu" hidden></div>
           </div>
@@ -867,6 +873,7 @@
         <div class="field">
           <label for="fPerson">People</label>
           <div class="category-picker" data-picker="people">
+            <span class="picker-field-icon" aria-hidden="true"><i data-lucide="user-round"></i></span>
             <input type="text" id="fPerson" placeholder="Select or add new" autocomplete="off">
             <div class="category-menu" id="peopleMenu" hidden></div>
           </div>
@@ -2396,6 +2403,11 @@ var pickerConfigs = {
   people: { inputId: 'fPerson', menuId: 'peopleMenu', icon: 'user-round' }
 };
 
+function syncPickerFieldIcon(kind){
+  var input = document.getElementById(pickerConfigs[kind].inputId);
+  input.closest('.category-picker').classList.toggle('has-value', Boolean(input.value.trim()));
+}
+
 function pickerValues(kind){
   var seen = {};
   state.data.forEach(function(t){
@@ -2451,7 +2463,7 @@ function renderPickerMenu(kind, values, showMenu){
         check.setAttribute('aria-hidden', 'true');
         option.appendChild(check);
       }
-      option.addEventListener('click', function(){ input.value = value; menu.hidden = true; input.closest('.category-picker').dataset.open = 'false'; });
+      option.addEventListener('click', function(){ input.value = value; syncPickerFieldIcon(kind); menu.hidden = true; input.closest('.category-picker').dataset.open = 'false'; });
       menu.appendChild(option);
     });
   }
@@ -2477,7 +2489,7 @@ function setStatus(value){
   value = value === 'bad' ? 'bad' : 'normal';
   document.getElementById('fStatus').value = value;
   var statusButton = document.getElementById('fStatusButton');
-  statusButton.textContent = value === 'bad' ? 'Bad' : 'Normal';
+  statusButton.innerHTML = '<span class="status-trigger-icon" aria-hidden="true">' + lucideIcon(value === 'bad' ? 'triangle-alert' : 'circle-check') + '</span><span>' + (value === 'bad' ? 'Bad' : 'Normal') + '</span>';
   statusButton.className = 'status-trigger status-' + value;
   document.querySelectorAll('#statusMenu [data-status]').forEach(function(option){
     option.classList.toggle('selected', option.dataset.status === value);
@@ -2513,6 +2525,7 @@ function openAddModal(){
   document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
   setAddTxType('out');
   setStatus('normal');
+  Object.keys(pickerConfigs).forEach(syncPickerFieldIcon);
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
   var addCard = document.querySelector('#addModal .modal-card');
@@ -2581,6 +2594,7 @@ function openTransactionModal(t){
   setAddTxType(t.a >= 0 ? 'in' : 'out');
   document.getElementById('fCategory').value = transactionCategory(t) || '';
   setStatus(t.st || 'normal');
+  Object.keys(pickerConfigs).forEach(syncPickerFieldIcon);
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
   var addCard = document.querySelector('#addModal .modal-card');
@@ -2990,7 +3004,7 @@ function wire(){
     var menu = document.getElementById(pickerConfigs[kind].menuId);
     var wasOpenOnPointerDown = false;
     input.addEventListener('pointerdown', function(){ wasOpenOnPointerDown = !menu.hidden; });
-    input.addEventListener('input', function(){ fillPickerList(kind, true); });
+    input.addEventListener('input', function(){ syncPickerFieldIcon(kind); fillPickerList(kind, true); });
     input.addEventListener('focus', function(){ if (!wasOpenOnPointerDown) fillPickerList(kind, true); });
     input.addEventListener('click', function(){
       if (wasOpenOnPointerDown){ menu.hidden = true; input.closest('.category-picker').dataset.open = 'false'; input.blur(); }
