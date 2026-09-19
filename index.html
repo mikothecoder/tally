@@ -189,7 +189,7 @@
   .category-picker::after,.status-picker::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--accent);border-bottom:1.5px solid var(--accent);transform:translateY(-70%) rotate(45deg);pointer-events:none}
   .category-picker input{padding-right:34px}
   .category-picker[data-open="true"]::after,.status-picker[data-open="true"]::after{transform:translateY(-30%) rotate(225deg)}
-  .category-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px var(--menu-shadow);max-height:170px;overflow:auto}
+  .category-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:7px;box-shadow:0 8px 20px var(--menu-shadow);max-height:170px;overflow:auto}
   .category-menu[hidden]{display:none}
   /* Subtle, consistent scrollbars for the transaction form and its pickers. */
   .modal-card,.category-menu{scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
@@ -197,10 +197,12 @@
   .modal-card::-webkit-scrollbar-track,.category-menu::-webkit-scrollbar-track{background:transparent}
   .modal-card::-webkit-scrollbar-thumb,.category-menu::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border:2px solid transparent;background-clip:padding-box;border-radius:999px}
   .modal-card::-webkit-scrollbar-thumb:hover,.category-menu::-webkit-scrollbar-thumb:hover{background-color:var(--scroll-thumb-hover)}
-  .category-option{display:flex;width:100%;align-items:center;background:transparent;border:0;border-radius:var(--radius-pill);color:var(--ink);font:inherit;font-size:12.5px;padding:8px 9px;text-align:left;cursor:pointer}
+  .category-option{display:flex;width:100%;align-items:center;gap:9px;background:transparent;border:0;border-radius:var(--radius-pill);color:var(--ink);font:inherit;font-size:12.5px;padding:10px 11px;text-align:left;cursor:pointer;transition:background-color .18s ease,color .18s ease}
   .category-option:hover,.category-option:focus-visible{background:var(--accent-soft-hover);color:var(--accent)}
+  .category-option.selected{background:var(--accent-soft-selected);color:var(--accent);font-weight:600}
+  .category-option .option-check{width:15px;height:15px;margin-left:auto;flex:0 0 15px}
   .category-option.add-new{color:var(--accent);border-top:1px solid var(--line);margin-top:4px;border-radius:var(--radius-pill)}
-  .category-empty{color:var(--muted);font-size:12px;padding:8px 9px}
+  .category-empty{color:var(--muted);font-size:12px;padding:10px 11px}
   .txn-filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
   .txn-filter{position:relative}
   .mobile-filter-bar{display:none}
@@ -231,8 +233,13 @@
   .status-trigger.status-normal{background:rgba(128,128,128,.18);border-color:rgba(128,128,128,.3);color:#A1A1AA}
   .status-trigger.status-bad{background:var(--bad-soft-selected);border-color:var(--bad);color:var(--bad)}
   #statusMenu .category-option[data-status]{border:1px solid transparent;border-radius:var(--radius-pill);margin:3px 0}
-  #statusMenu .category-option[data-status="normal"]{background:rgba(128,128,128,.18);border-color:rgba(128,128,128,.3);color:#A1A1AA}
-  #statusMenu .category-option[data-status="bad"]{background:var(--bad-soft-selected);border-color:var(--bad);color:var(--bad)}
+  #statusMenu .category-option[data-status="normal"]{color:#A1A1AA}
+  #statusMenu .category-option[data-status="bad"]{color:var(--bad)}
+  #statusMenu .category-option[data-status="normal"].selected{background:rgba(128,128,128,.18);border-color:rgba(128,128,128,.3)}
+  #statusMenu .category-option[data-status="bad"].selected{background:var(--bad-soft-selected);border-color:var(--bad)}
+  .status-option-icon{width:25px;height:25px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;flex:0 0 25px;background:rgba(128,128,128,.22)}
+  .status-option-icon svg{width:14px;height:14px}
+  .status-option-icon.bad{background:var(--bad-soft-selected)}
   .field input:focus,.field select:focus,.status-trigger:focus{outline:none;border-color:var(--accent)}
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -835,8 +842,8 @@
             <input type="hidden" id="fStatus" value="normal">
             <button type="button" class="status-trigger" id="fStatusButton" aria-haspopup="listbox" aria-expanded="false">Normal</button>
             <div class="category-menu" id="statusMenu" role="listbox" hidden>
-              <button type="button" class="category-option" data-status="normal">Normal</button>
-              <button type="button" class="category-option" data-status="bad">Bad</button>
+              <button type="button" class="category-option" data-status="normal"><span class="status-option-icon"><i data-lucide="circle-check" aria-hidden="true"></i></span><span>Normal</span><i class="option-check" data-lucide="check" aria-hidden="true"></i></button>
+              <button type="button" class="category-option" data-status="bad"><span class="status-option-icon bad"><i data-lucide="triangle-alert" aria-hidden="true"></i></span><span>Bad</span><i class="option-check" data-lucide="check" aria-hidden="true"></i></button>
             </div>
           </div>
         </div>
@@ -2420,7 +2427,18 @@ function renderPickerMenu(kind, values, showMenu){
   if (filtered.length){
     filtered.forEach(function(value){
       var option = document.createElement('button');
-      option.type = 'button'; option.className = 'category-option'; option.textContent = value;
+      option.type = 'button';
+      option.className = 'category-option' + (value.toLowerCase() === input.value.trim().toLowerCase() ? ' selected' : '');
+      var label = document.createElement('span');
+      label.textContent = value;
+      option.appendChild(label);
+      if (option.classList.contains('selected')){
+        var check = document.createElement('i');
+        check.className = 'option-check';
+        check.setAttribute('data-lucide', 'check');
+        check.setAttribute('aria-hidden', 'true');
+        option.appendChild(check);
+      }
       option.addEventListener('click', function(){ input.value = value; menu.hidden = true; input.closest('.category-picker').dataset.open = 'false'; });
       menu.appendChild(option);
     });
@@ -2436,6 +2454,7 @@ function renderPickerMenu(kind, values, showMenu){
   }
   menu.hidden = !showMenu;
   input.closest('.category-picker').dataset.open = String(showMenu);
+  refreshIcons();
 }
 
 function setStatus(value){
@@ -2444,9 +2463,13 @@ function setStatus(value){
   var statusButton = document.getElementById('fStatusButton');
   statusButton.textContent = value === 'bad' ? 'Bad' : 'Normal';
   statusButton.className = 'status-trigger status-' + value;
+  document.querySelectorAll('#statusMenu [data-status]').forEach(function(option){
+    option.classList.toggle('selected', option.dataset.status === value);
+  });
   document.getElementById('statusMenu').hidden = true;
   document.querySelector('.status-picker').dataset.open = 'false';
   document.getElementById('fStatusButton').setAttribute('aria-expanded', 'false');
+  refreshIcons();
 }
 
 function formatAmountInput(value){
