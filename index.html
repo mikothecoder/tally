@@ -2412,7 +2412,6 @@ function fetchData(isRefresh, isRetry){
       document.getElementById('app').hidden = false;
       renderAll();
       document.getElementById('splash').classList.add('hide');
-      if (isRefresh) toast('Refreshed, ' + state.data.length + ' transactions');
     })
     .catch(function(err){
       var msg = (err && err.message) ? err.message : 'Something went wrong reading Gagtally.';
@@ -2773,7 +2772,7 @@ function handleAddSubmit(e){
   saveRequest
     .then(function(){
       closeAddModal();
-      toast(editingTransactionId ? 'Transaction updated' : 'Transaction added');
+      toast(editingTransactionId ? 'Changes saved' : 'Transaction added');
       editingTransactionId = null;
       fetchData(true);
     })
