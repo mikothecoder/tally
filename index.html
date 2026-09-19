@@ -241,6 +241,8 @@
   .seg button.on.out-on{color:var(--bad)}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
   .modal-actions .btn > svg{display:none}
+  .delete-transaction-action{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+  .delete-transaction-action .btn > svg{display:none}
   #addModal .modal-actions .danger{margin-right:auto}
   .form-error{color:var(--bad);font-size:12.5px;margin-bottom:12px}
 
@@ -447,7 +449,7 @@
 
     /* Add/edit transaction becomes a touch-friendly bottom sheet. */
     #addModal{align-items:flex-end;padding:0}
-    #addModal .modal-card{width:100%;max-width:none;max-height:92vh;max-height:92dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));scrollbar-gutter:stable}
+    #addModal .modal-card{width:100%;max-width:none;max-height:82vh;max-height:82dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));scrollbar-gutter:stable}
     #addModal:not([hidden]) .modal-card{animation:bottom-sheet-in .3s cubic-bezier(.2,.8,.2,1)}
     @keyframes bottom-sheet-in{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
     #addModal .row-2{grid-template-columns:1fr;gap:0}
@@ -455,10 +457,14 @@
     #addModal .field input,#addModal .status-trigger{min-height:44px;font-size:16px}
     #addModal .seg button{padding:12px 0;font-size:14px}
     #addModal .category-menu{max-height:150px}
-    #addModal .modal-actions{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));z-index:6;margin:4px -16px calc(-20px - env(safe-area-inset-bottom));padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+    #addModal .modal-actions{position:sticky;top:-20px;z-index:6;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
     #addModal .modal-actions .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center}
     #addModal .modal-actions .btn svg{display:block;width:19px;height:19px}
     #addModal .modal-actions .action-label{display:none}
+    #addModal .delete-transaction-action{margin:20px -16px 0;padding:16px;border-top:1px solid var(--line)}
+    #addModal .delete-transaction-action .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+    #addModal .delete-transaction-action .btn svg{display:block;width:19px;height:19px}
+    #addModal .delete-transaction-action .action-label{display:none}
   }
 </style>
 </head>
@@ -771,6 +777,10 @@
     <h2 id="txModalTitle">Add transaction</h2>
     <form id="addForm">
       <div class="form-error" id="addFormError" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="cancelTxBtn" aria-label="Cancel" title="Cancel"><i data-lucide="x" aria-hidden="true"></i><span class="action-label">Cancel</span></button>
+        <button type="submit" class="btn primary" id="saveTxBtn" aria-label="Save transaction" title="Save transaction"><i data-lucide="check" aria-hidden="true"></i><span class="action-label">Save</span></button>
+      </div>
       <div class="field">
         <label>Type</label>
         <div class="seg" id="typeSeg"><span class="seg-indicator" aria-hidden="true"></span>
@@ -832,12 +842,8 @@
         <label for="fRemarks">Reason / remarks (optional)</label>
         <input type="text" id="fRemarks" placeholder="e.g. impulse buy">
       </div>
-      <div class="modal-actions">
-        <button type="button" class="btn danger" id="deleteTxFromModalBtn" hidden aria-label="Delete transaction" title="Delete transaction"><i data-lucide="trash-2" aria-hidden="true"></i><span class="action-label">Delete</span></button>
-        <button type="button" class="btn" id="cancelTxBtn" aria-label="Cancel" title="Cancel"><i data-lucide="x" aria-hidden="true"></i><span class="action-label">Cancel</span></button>
-        <button type="submit" class="btn primary" id="saveTxBtn" aria-label="Save transaction" title="Save transaction"><i data-lucide="check" aria-hidden="true"></i><span class="action-label">Save</span></button>
-      </div>
     </form>
+    <div class="delete-transaction-action" id="deleteTransactionAction" hidden><button type="button" class="btn danger" id="deleteTxFromModalBtn" aria-label="Delete transaction" title="Delete transaction"><i data-lucide="trash-2" aria-hidden="true"></i><span class="action-label">Delete transaction</span></button></div>
   </div>
 </div>
 
@@ -2442,14 +2448,17 @@ function openAddModal(){
   editingTransactionId = null;
   document.getElementById('txModalTitle').textContent = 'Add transaction';
   document.querySelector('#saveTxBtn .action-label').textContent = 'Save';
-  document.getElementById('deleteTxFromModalBtn').hidden = true;
+  document.getElementById('deleteTransactionAction').hidden = true;
   document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
   setAddTxType('out');
   setStatus('normal');
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
 }
-function closeAddModal(){ document.getElementById('addModal').hidden = true; }
+function closeAddModal(discarded){
+  document.getElementById('addModal').hidden = true;
+  if (discarded) toast('No changes were made');
+}
 
 function setAddTxType(type){
   addTxType = type;
@@ -2472,7 +2481,7 @@ function openTransactionModal(t){
   document.getElementById('addForm').reset();
   document.getElementById('txModalTitle').textContent = 'Transaction details';
   document.querySelector('#saveTxBtn .action-label').textContent = 'Save changes';
-  document.getElementById('deleteTxFromModalBtn').hidden = false;
+  document.getElementById('deleteTransactionAction').hidden = false;
   document.getElementById('fDate').value = t.d;
   document.getElementById('fAmount').value = formatAmountInput(Math.abs(t.a));
   document.getElementById('fName').value = t.n;
@@ -2940,7 +2949,7 @@ function wire(){
   document.getElementById('cancelTxBtn').addEventListener('click', closeAddModal);
   document.getElementById('addForm').addEventListener('submit', handleAddSubmit);
   document.getElementById('addModal').addEventListener('click', function(e){
-    if (e.target === e.currentTarget) closeAddModal();
+    if (e.target === e.currentTarget) closeAddModal(true);
   });
   document.getElementById('deleteTxFromModalBtn').addEventListener('click', function(){
     var transaction = state.data.find(function(t){ return String(t.id) === String(editingTransactionId); });
