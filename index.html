@@ -406,11 +406,12 @@
   .txn-details{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:3px;color:var(--muted);font-size:11.5px}
   .txn-detail{display:inline-flex;align-items:center;gap:4px;min-width:0}
   .txn-detail svg{width:12px;height:12px;flex:0 0 12px;opacity:.85}
+  .txn-category{display:inline-flex;align-items:center;border:1px solid var(--accent);border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:600;padding:2px 8px;white-space:nowrap}
   td.cat span{
     border:1px solid var(--line);border-radius:999px;padding:2px 9px;
     font-size:11px;color:var(--muted);white-space:nowrap;
   }
-  td.amt{text-align:right;white-space:nowrap;font-weight:500}
+  td.amt{text-align:right;vertical-align:middle;white-space:nowrap;font-weight:500}
   td.amt.in{color:var(--accent);font-weight:500}
   td.amt.bad{color:var(--bad)}
   tbody tr.inrow{box-shadow:inset 3px 0 0 var(--accent)}
@@ -720,7 +721,7 @@
           </div>
           <table>
             <thead>
-              <tr><th>Name</th><th>Category</th><th class="r">Amount</th></tr>
+              <tr><th>Transaction</th><th class="r">Amount</th></tr>
             </thead>
             <tbody id="txBody"></tbody>
           </table>
@@ -1827,6 +1828,7 @@ function renderTable(){
     tdN.appendChild(b);
     var details = [{ value: transactionDateLabel(t.d), icon: lucideIcon('calendar-days') }];
     if (t.acc) details.push({ value: t.acc, icon: lucideIcon('wallet-cards') });
+    details.push({ value: transactionCategory(t) || 'Uncategorised', category: true });
     if (t.p) details.push({ value: t.p, icon: lucideIcon('user-round') });
     if (t.r) details.push({ value: t.r, icon: lucideIcon('message-circle') });
     if (details.length){
@@ -1834,25 +1836,19 @@ function renderTable(){
       detailsEl.className = 'txn-details';
       details.forEach(function(detail){
         var item = document.createElement('span');
-        item.className = 'txn-detail';
-        item.innerHTML = detail.icon;
+        item.className = detail.category ? 'txn-category' : 'txn-detail';
+        if (detail.icon) item.innerHTML = detail.icon;
         item.appendChild(document.createTextNode(detail.value));
         detailsEl.appendChild(item);
       });
       tdN.appendChild(detailsEl);
     }
 
-    var tdC = document.createElement('td');
-    tdC.className = 'cat';
-    var chip = document.createElement('span');
-    chip.textContent = transactionCategory(t) || 'Uncategorised';
-    tdC.appendChild(chip);
-
     var tdA = document.createElement('td');
     tdA.className = 'amt num' + (t.a >= 0 ? ' in' : (isBad ? ' bad' : ''));
     tdA.textContent = (t.a >= 0 ? '+' : '−') + rp(Math.abs(t.a));
 
-    tr.appendChild(tdN); tr.appendChild(tdC); tr.appendChild(tdA);
+    tr.appendChild(tdN); tr.appendChild(tdA);
     body.appendChild(tr);
   });
 
