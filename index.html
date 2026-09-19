@@ -231,8 +231,8 @@
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .seg{position:relative;display:flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden}
-  .seg::before{content:'';position:absolute;inset:2px auto 2px 2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translateX(0);will-change:transform;transition:transform .28s cubic-bezier(.25,.8,.25,1),background-color .2s ease}
-  .seg.in::before{background:var(--accent-soft-selected);transform:translateX(calc(100% + 2px))}
+  .seg::before{content:'';position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);will-change:left;transition:left .3s cubic-bezier(.2,.75,.25,1),background-color .2s ease}
+  .seg.in::before{background:var(--accent-soft-selected);left:calc(50% + 1px)}
   .seg button{
     position:relative;z-index:1;flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
     font-weight:600;padding:9px 0;cursor:pointer;transition:color .22s ease;
