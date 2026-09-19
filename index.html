@@ -240,6 +240,7 @@
   .seg button.on.in-on{color:var(--accent)}
   .seg button.on.out-on{color:var(--bad)}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
+  .modal-actions .btn > svg{display:none}
   #addModal .modal-actions .danger{margin-right:auto}
   .form-error{color:var(--bad);font-size:12.5px;margin-bottom:12px}
 
@@ -455,7 +456,9 @@
     #addModal .seg button{padding:12px 0;font-size:14px}
     #addModal .category-menu{max-height:150px}
     #addModal .modal-actions{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));z-index:6;margin:4px -16px calc(-20px - env(safe-area-inset-bottom));padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
-    #addModal .modal-actions .btn{min-height:42px}
+    #addModal .modal-actions .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+    #addModal .modal-actions .btn svg{display:block;width:19px;height:19px}
+    #addModal .modal-actions .action-label{display:none}
   }
 </style>
 </head>
@@ -830,9 +833,9 @@
         <input type="text" id="fRemarks" placeholder="e.g. impulse buy">
       </div>
       <div class="modal-actions">
-        <button type="button" class="btn danger" id="deleteTxFromModalBtn" hidden>Delete</button>
-        <button type="button" class="btn" id="cancelTxBtn">Cancel</button>
-        <button type="submit" class="btn primary" id="saveTxBtn">Save</button>
+        <button type="button" class="btn danger" id="deleteTxFromModalBtn" hidden aria-label="Delete transaction" title="Delete transaction"><i data-lucide="trash-2" aria-hidden="true"></i><span class="action-label">Delete</span></button>
+        <button type="button" class="btn" id="cancelTxBtn" aria-label="Cancel" title="Cancel"><i data-lucide="x" aria-hidden="true"></i><span class="action-label">Cancel</span></button>
+        <button type="submit" class="btn primary" id="saveTxBtn" aria-label="Save transaction" title="Save transaction"><i data-lucide="check" aria-hidden="true"></i><span class="action-label">Save</span></button>
       </div>
     </form>
   </div>
@@ -2438,7 +2441,7 @@ function openAddModal(){
   document.getElementById('addForm').reset();
   editingTransactionId = null;
   document.getElementById('txModalTitle').textContent = 'Add transaction';
-  document.getElementById('saveTxBtn').textContent = 'Save';
+  document.querySelector('#saveTxBtn .action-label').textContent = 'Save';
   document.getElementById('deleteTxFromModalBtn').hidden = true;
   document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
   setAddTxType('out');
@@ -2468,7 +2471,7 @@ function openTransactionModal(t){
   document.getElementById('addFormError').hidden = true;
   document.getElementById('addForm').reset();
   document.getElementById('txModalTitle').textContent = 'Transaction details';
-  document.getElementById('saveTxBtn').textContent = 'Save changes';
+  document.querySelector('#saveTxBtn .action-label').textContent = 'Save changes';
   document.getElementById('deleteTxFromModalBtn').hidden = false;
   document.getElementById('fDate').value = t.d;
   document.getElementById('fAmount').value = formatAmountInput(Math.abs(t.a));
@@ -2614,7 +2617,7 @@ function handleAddSubmit(e){
   };
   var saveBtn = document.getElementById('saveTxBtn');
   saveBtn.disabled = true;
-  saveBtn.textContent = 'Saving…';
+  saveBtn.querySelector('.action-label').textContent = 'Saving…';
   var saveRequest = editingTransactionId
     ? updateTransaction(editingTransactionId, payload)
     : postTransaction(payload);
@@ -2631,7 +2634,7 @@ function handleAddSubmit(e){
     })
     .finally(function(){
       saveBtn.disabled = false;
-      saveBtn.textContent = 'Save';
+      saveBtn.querySelector('.action-label').textContent = 'Save';
     });
 }
 
