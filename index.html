@@ -231,8 +231,8 @@
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .seg{position:relative;display:flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden}
-  .seg::before{content:'';position:absolute;inset:2px auto 2px 2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translateX(0);transition:transform .32s cubic-bezier(.2,.8,.2,1),background-color .22s ease}
-  .seg.in::before{background:var(--accent-soft-selected);transform:translateX(100%)}
+  .seg::before{content:'';position:absolute;inset:2px auto 2px 2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translateX(0);will-change:transform;transition:transform .28s cubic-bezier(.25,.8,.25,1),background-color .2s ease}
+  .seg.in::before{background:var(--accent-soft-selected);transform:translateX(calc(100% + 2px))}
   .seg button{
     position:relative;z-index:1;flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
     font-weight:600;padding:9px 0;cursor:pointer;transition:color .22s ease;
@@ -447,6 +447,8 @@
     /* Add/edit transaction becomes a touch-friendly bottom sheet. */
     #addModal{align-items:flex-end;padding:0}
     #addModal .modal-card{width:100%;max-width:none;max-height:92vh;max-height:92dvh;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));scrollbar-gutter:stable}
+    #addModal:not([hidden]) .modal-card{animation:bottom-sheet-in .3s cubic-bezier(.2,.8,.2,1)}
+    @keyframes bottom-sheet-in{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:translateY(0)}}
     #addModal .row-2{grid-template-columns:1fr;gap:0}
     #addModal .field{margin-bottom:16px}
     #addModal .field input,#addModal .status-trigger{min-height:44px;font-size:16px}
@@ -2443,7 +2445,6 @@ function openAddModal(){
   setStatus('normal');
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
-  document.getElementById('fName').focus();
 }
 function closeAddModal(){ document.getElementById('addModal').hidden = true; }
 
@@ -2480,7 +2481,6 @@ function openTransactionModal(t){
   setStatus(t.st || 'normal');
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
-  document.getElementById('fName').focus();
 }
 
 function postTransaction(payload){
