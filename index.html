@@ -411,8 +411,9 @@
     font-size:11px;color:var(--muted);white-space:nowrap;
   }
   td.amt{text-align:right;white-space:nowrap;font-weight:500}
-  td.amt.in{color:var(--accent);font-weight:700}
+  td.amt.in{color:var(--accent);font-weight:500}
   td.amt.bad{color:var(--bad)}
+  tbody tr.inrow{box-shadow:inset 3px 0 0 var(--accent)}
   .table-empty{color:var(--muted);padding:26px 10px;font-size:13px}
   .count-note{color:var(--muted);font-size:12px;margin-top:12px}
 
@@ -518,9 +519,9 @@
     .txns-card .txn-detail{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .txns-card tbody tr{grid-template-columns:minmax(0,1fr) auto}
     .txns-card tbody td.actions{display:none}
-    .txns-card tbody td.date{grid-column:1}
-    .txns-card tbody td.name{grid-column:1 / 3}
-    .txns-card tbody td.cat{grid-column:1}
+    .txns-card tbody td.name{grid-column:1;grid-row:1}
+    .txns-card tbody td.amt{grid-column:2;grid-row:1}
+    .txns-card tbody td.cat{grid-column:1;grid-row:2}
 
     /* Add/edit transaction becomes a touch-friendly bottom sheet. */
     #addModal{align-items:flex-end;padding:0}
@@ -719,7 +720,7 @@
           </div>
           <table>
             <thead>
-              <tr><th class="actions"></th><th>Date</th><th>Name</th><th>Category</th><th class="r">Amount</th><th class="actions"></th></tr>
+              <tr><th>Name</th><th>Category</th><th class="r">Amount</th></tr>
             </thead>
             <tbody id="txBody"></tbody>
           </table>
@@ -1816,32 +1817,18 @@ function renderTable(){
     var isBad = (t.st||'').toLowerCase() === 'bad';
     var tr = document.createElement('tr');
     if (isBad) tr.className = 'badrow';
+    else if (t.a >= 0) tr.className = 'inrow';
     tr.addEventListener('click', function(){ openTransactionModal(t); });
-
-    var tdEdit = document.createElement('td');
-    tdEdit.className = 'actions';
-    var editBtn = document.createElement('button');
-    editBtn.className = 'row-action';
-    editBtn.type = 'button';
-    editBtn.title = 'Edit transaction';
-    editBtn.setAttribute('aria-label', 'Edit transaction');
-    editBtn.innerHTML = lucideIcon('pencil');
-    editBtn.addEventListener('click', function(e){ e.stopPropagation(); openTransactionModal(t); });
-    tdEdit.appendChild(editBtn);
-
-    var tdD = document.createElement('td');
-    tdD.className = 'date num';
-    tdD.textContent = transactionDateLabel(t.d);
 
     var tdN = document.createElement('td');
     tdN.className = 'name';
     var b = document.createElement('b');
     b.textContent = t.n;
     tdN.appendChild(b);
-    var details = [];
-    if (t.acc) details.push({ value: t.acc, icon: lucideIcon('landmark') });
+    var details = [{ value: transactionDateLabel(t.d), icon: lucideIcon('calendar-days') }];
+    if (t.acc) details.push({ value: t.acc, icon: lucideIcon('wallet-cards') });
     if (t.p) details.push({ value: t.p, icon: lucideIcon('user-round') });
-    if (t.r) details.push({ value: t.r, icon: lucideIcon('notebook-text') });
+    if (t.r) details.push({ value: t.r, icon: lucideIcon('message-circle') });
     if (details.length){
       var detailsEl = document.createElement('div');
       detailsEl.className = 'txn-details';
@@ -1865,18 +1852,7 @@ function renderTable(){
     tdA.className = 'amt num' + (t.a >= 0 ? ' in' : (isBad ? ' bad' : ''));
     tdA.textContent = (t.a >= 0 ? '+' : '−') + rp(Math.abs(t.a));
 
-    var tdDelete = document.createElement('td');
-    tdDelete.className = 'actions';
-    var deleteBtn = document.createElement('button');
-    deleteBtn.className = 'row-action delete';
-    deleteBtn.type = 'button';
-    deleteBtn.title = 'Delete transaction';
-    deleteBtn.setAttribute('aria-label', 'Delete transaction');
-    deleteBtn.innerHTML = lucideIcon('trash-2');
-    deleteBtn.addEventListener('click', function(e){ e.stopPropagation(); openDeleteTransactionModal(t); });
-    tdDelete.appendChild(deleteBtn);
-
-    tr.appendChild(tdEdit); tr.appendChild(tdD); tr.appendChild(tdN); tr.appendChild(tdC); tr.appendChild(tdA); tr.appendChild(tdDelete);
+    tr.appendChild(tdN); tr.appendChild(tdC); tr.appendChild(tdA);
     body.appendChild(tr);
   });
 
