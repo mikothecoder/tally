@@ -168,6 +168,10 @@
     align-items:center;justify-content:center;padding:20px;z-index:80;
   }
   .modal-overlay[hidden]{display:none}
+  .modal-overlay:not([hidden]){animation:overlay-in .18s ease-out}
+  .modal-overlay:not([hidden]) .modal-card{animation:modal-in .24s cubic-bezier(.2,.8,.2,1)}
+  @keyframes overlay-in{from{opacity:0}to{opacity:1}}
+  @keyframes modal-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
   .modal-card{
     width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);
     border-radius:var(--radius);padding:22px;max-height:90vh;overflow-y:auto;overflow-x:hidden;
@@ -226,13 +230,15 @@
   .field input:focus,.field select:focus,.status-trigger:focus{outline:none;border-color:var(--accent)}
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .seg{display:flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden}
+  .seg{position:relative;display:flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden}
+  .seg::before{content:'';position:absolute;inset:2px auto 2px 2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translateX(0);transition:transform .32s cubic-bezier(.2,.8,.2,1),background-color .22s ease}
+  .seg.in::before{background:var(--accent-soft-selected);transform:translateX(100%)}
   .seg button{
-    flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
-    font-weight:600;padding:9px 0;cursor:pointer;
+    position:relative;z-index:1;flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
+    font-weight:600;padding:9px 0;cursor:pointer;transition:color .22s ease;
   }
-  .seg button.on.in-on{background:var(--accent-soft-selected);color:var(--accent)}
-  .seg button.on.out-on{background:var(--bad-soft-selected);color:var(--bad)}
+  .seg button.on.in-on{color:var(--accent)}
+  .seg button.on.out-on{color:var(--bad)}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
   #addModal .modal-actions .danger{margin-right:auto}
   .form-error{color:var(--bad);font-size:12.5px;margin-bottom:12px}
@@ -762,7 +768,7 @@
       <div class="form-error" id="addFormError" hidden></div>
       <div class="field">
         <label>Type</label>
-        <div class="seg">
+        <div class="seg" id="typeSeg">
           <button type="button" class="on out-on" id="typeOut" data-type="out">Money out</button>
           <button type="button" id="typeIn" data-type="in">Money in</button>
         </div>
@@ -2445,10 +2451,11 @@ function setAddTxType(type){
   addTxType = type;
   var inBtn = document.getElementById('typeIn');
   var outBtn = document.getElementById('typeOut');
+  document.getElementById('typeSeg').className = 'seg ' + type;
   inBtn.className = type === 'in' ? 'on in-on' : '';
   outBtn.className = type === 'out' ? 'on out-on' : '';
-  document.getElementById('statusField').hidden = type === 'in';
-  document.getElementById('categoryField').style.gridColumn = type === 'in' ? '1 / -1' : '';
+  document.getElementById('statusField').hidden = false;
+  document.getElementById('categoryField').style.gridColumn = '';
   document.getElementById('fCategoryLabel').textContent = type === 'in' ? 'Income category' : 'Expense category';
   document.getElementById('fCategory').placeholder = 'Select or add new';
   fillCategoryList();
