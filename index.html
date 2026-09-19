@@ -231,8 +231,7 @@
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .seg{position:relative;display:flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden}
-  .seg-indicator{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translate3d(0,0,0);will-change:transform;transition:transform .42s cubic-bezier(.33,1,.68,1),background-color .25s ease}
-  .seg.in .seg-indicator{background:var(--accent-soft-selected);transform:translate3d(calc(100% + 2px),0,0)}
+  .seg-indicator{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 3px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translate3d(0,0,0);will-change:transform,background-color}
   .seg button{
     position:relative;z-index:1;flex:1;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;
     font-weight:600;padding:9px 0;cursor:pointer;transition:color .3s ease;
@@ -468,6 +467,7 @@
     #addModal .modal-actions .action-label{display:none}
     #addModal .modal-actions .btn{border:0;border-radius:50%;background:var(--surface);color:var(--ink)}
     #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
+    #addModal .modal-actions .btn{box-shadow:0 2px 6px rgba(0,0,0,.06)}
     #addModal .delete-transaction-action{margin:20px -16px 0;padding:16px;border-top:0}
     #addModal .delete-transaction-action .btn{width:auto;min-height:42px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
     #addModal .delete-transaction-action .btn svg{display:block;width:19px;height:19px}
@@ -2468,10 +2468,26 @@ function closeAddModal(discarded){
 }
 
 function setAddTxType(type){
+  var previousType = addTxType;
   addTxType = type;
   var inBtn = document.getElementById('typeIn');
   var outBtn = document.getElementById('typeOut');
-  document.getElementById('typeSeg').className = 'seg ' + type;
+  var typeSeg = document.getElementById('typeSeg');
+  var indicator = typeSeg.querySelector('.seg-indicator');
+  var offset = Math.max(0, (typeSeg.clientWidth / 2) - 1);
+  var fromOffset = previousType === 'in' ? offset : 0;
+  var toOffset = type === 'in' ? offset : 0;
+  var fromColor = getComputedStyle(indicator).backgroundColor;
+  indicator.style.transform = 'translate3d(' + toOffset + 'px,0,0)';
+  indicator.style.backgroundColor = type === 'in' ? 'var(--accent-soft-selected)' : 'var(--bad-soft-selected)';
+  var toColor = getComputedStyle(indicator).backgroundColor;
+  indicator.getAnimations().forEach(function(animation){ animation.cancel(); });
+  if (!document.getElementById('addModal').hidden && previousType !== type){
+    indicator.animate([
+      { transform:'translate3d(' + fromOffset + 'px,0,0)', backgroundColor:fromColor },
+      { transform:'translate3d(' + toOffset + 'px,0,0)', backgroundColor:toColor }
+    ], { duration:280, easing:'cubic-bezier(.2,.8,.2,1)' });
+  }
   inBtn.className = type === 'in' ? 'on in-on' : '';
   outBtn.className = type === 'out' ? 'on out-on' : '';
   document.getElementById('statusField').hidden = false;
