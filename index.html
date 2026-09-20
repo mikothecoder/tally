@@ -218,6 +218,8 @@
   .transaction-tools .search{height:36px;flex:1 1 220px;min-width:120px;margin:0;padding:0 12px}
   .txn-filters{display:flex;flex:0 1 auto;justify-content:flex-end;gap:7px;flex-wrap:nowrap;margin:0;padding:0;background:transparent;border:0}
   .txn-filter{position:relative}
+  .filter-panel-launcher .filter-trigger::after{display:none}
+  .filter-drawer-actions{display:none}
   .mobile-filter-bar{display:none}
   .txn-filter select,.filter-trigger{height:36px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12.5px;padding:0 11px;cursor:pointer}
   .filter-trigger{position:relative;display:inline-flex;align-items:center;gap:6px;min-width:0;padding:0 29px 0 10px;text-align:left}
@@ -482,6 +484,46 @@
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast.success{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
 
+  /* Desktop filters use the same draft-driven UI as mobile, presented as a
+     right drawer so the transaction table remains visible for comparison. */
+  @media (min-width:721px){
+    .txn-filter:not(.filter-panel-launcher):not(.sort-control){display:none}
+    #mobileFilterOverlay{align-items:stretch;justify-content:flex-end;padding:0}
+    #mobileFilterOverlay:not([hidden]) .mobile-filter-sheet{animation:filter-drawer-in .28s cubic-bezier(.22,.8,.2,1)}
+    #mobileFilterOverlay[data-closing] .mobile-filter-sheet{animation:filter-drawer-out .22s cubic-bezier(.4,0,1,1) forwards}
+    @keyframes filter-drawer-in{from{opacity:0;transform:translateX(100%)}to{opacity:1;transform:translateX(0)}}
+    @keyframes filter-drawer-out{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(100%)}}
+    .mobile-filter-sheet{width:min(390px,100vw);max-width:none;height:100vh;max-height:none;display:flex;flex-direction:column;border:0;border-radius:0;padding:0 22px 20px;overflow:hidden;box-shadow:-18px 0 42px var(--menu-shadow)}
+    .mobile-filter-sheet-head{display:flex;align-items:center;flex:0 0 auto;min-height:68px;padding:0;border-bottom:1px solid var(--line)}
+    .mobile-filter-sheet-head h2{font-size:17px;margin:0}
+    .mobile-filter-sheet-head .mobile-filter-sheet-action{display:none}
+    .mobile-filter-groups{display:flex;flex:1;min-height:0;flex-direction:column;gap:18px;overflow:auto;overflow-anchor:none;padding:14px 0;scrollbar-width:none}
+    .mobile-filter-groups::-webkit-scrollbar{display:none;width:0}
+    .mobile-filter-group{overflow-anchor:none}
+    .mobile-filter-group-head{min-height:46px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
+    .mobile-filter-group-toggle{flex:1;min-width:0;min-height:46px;display:flex;align-items:center;gap:8px;background:transparent;border:0;border-radius:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+    .mobile-filter-group-toggle h3{font-size:13px;font-weight:600;margin:0}
+    .mobile-filter-group-summary{margin-left:auto;color:var(--muted);font-size:11.5px}
+    .mobile-filter-group-symbol{width:16px;color:var(--muted);font-size:19px;font-weight:400;line-height:1;text-align:center}
+    .mobile-filter-group-content{height:0;overflow:hidden;will-change:height;transition:height .27s cubic-bezier(.22,1,.36,1)}
+    .mobile-filter-group-content-inner{padding:1px 0 14px;opacity:0;transition:opacity .18s ease}
+    .mobile-filter-group.is-expanded .mobile-filter-group-content-inner{opacity:1;transition-delay:.04s}
+    .mobile-filter-group-actions{display:flex;align-items:center;justify-content:space-between;margin:0 0 5px}
+    .mobile-filter-text-action{display:inline-flex;align-items:center;gap:4px;padding:7px 4px;background:transparent;border:0;color:var(--accent);font:inherit;font-size:12px;font-weight:400;cursor:pointer}
+    .mobile-filter-text-action.danger{color:var(--bad)}
+    .mobile-filter-text-action svg{width:14px;height:14px}
+    .mobile-filter-choice{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:0;font-size:13px}
+    .mobile-filter-choice input{accent-color:var(--accent)}
+    .mobile-filter-choice .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+    .mobile-filter-empty{font-size:12.5px;color:var(--muted);padding:8px 4px}
+    .mobile-filter-global-actions{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;padding:10px 2px;border-top:1px solid var(--line)}
+    .mobile-filter-global-action{display:inline-flex;align-items:center;gap:5px;padding:8px 4px;background:transparent;border:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
+    .mobile-filter-global-action.danger{color:var(--bad)}
+    .mobile-filter-global-action svg{width:15px;height:15px}
+    .filter-drawer-actions{display:flex;justify-content:flex-end;gap:9px;flex:0 0 auto;padding-top:12px;border-top:1px solid var(--line)}
+    .filter-drawer-actions .btn{min-height:38px}
+  }
+
   @media (max-width:1000px){
     .stat-cards{grid-template-columns:1fr 1fr}
     .grid-main{grid-template-columns:1fr}
@@ -720,6 +762,9 @@
               <input type="search" id="searchBox" placeholder="Search" aria-label="Search transactions">
             </div>
             <div class="txn-filters">
+            <div class="txn-filter filter-panel-launcher">
+              <button type="button" class="filter-trigger" id="desktopFiltersButton"><span class="filter-icon"><i data-lucide="list-filter" aria-hidden="true"></i></span><span>Filters</span></button>
+            </div>
             <div class="txn-filter">
               <button type="button" class="filter-trigger" id="txnTypeFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="circle-dollar-sign" aria-hidden="true"></i></span><span>All</span></button>
               <div class="filter-menu" id="txnTypeFilterMenu" role="listbox" hidden>
@@ -744,7 +789,7 @@
               <button type="button" class="filter-trigger" id="statusFilterButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="circle-check" aria-hidden="true"></i></span><span>All</span></button>
               <div class="filter-menu" id="statusFilterMenu" hidden></div>
             </div>
-            <div class="txn-filter">
+            <div class="txn-filter sort-control">
               <button type="button" class="filter-trigger" id="sortFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="arrow-down-up" aria-hidden="true"></i></span><span>Newest</span></button>
               <div class="filter-menu" id="sortFilterMenu" role="listbox" hidden>
                 <button type="button" class="category-option" data-sort="date">Newest</button>
@@ -915,6 +960,10 @@
     <div class="mobile-filter-global-actions" aria-label="All filters">
       <button type="button" class="mobile-filter-global-action" id="selectAllMobileFiltersBtn"><i data-lucide="check-check" aria-hidden="true"></i><span>Select all</span></button>
       <button type="button" class="mobile-filter-global-action danger" id="clearAllMobileFiltersBtn"><i data-lucide="x" aria-hidden="true"></i><span>Clear all</span></button>
+    </div>
+    <div class="filter-drawer-actions">
+      <button type="button" class="btn" id="cancelDesktopFiltersBtn">Cancel</button>
+      <button type="button" class="btn primary" id="applyDesktopFiltersBtn">Apply</button>
     </div>
   </div>
 </div>
@@ -1751,6 +1800,8 @@ function setMobileFilterTrigger(id, icon, label, active){
 function renderFilterTriggers(){
   var typeLabel = selectionIsAll('types', ['Income', 'Expense'], state.types, state) ? 'All' : (state.types.length === 1 ? state.types[0] : state.types.length + ' selected');
   setFilterTrigger('txnTypeFilter', 'circle-dollar-sign', typeLabel, !selectionIsAll('types', ['Income', 'Expense'], state.types, state));
+  var activeGroups = mobileFilterRows().filter(function(config){ return filterMode(state, config.key) !== 'all'; }).length;
+  setFilterTrigger('desktopFiltersButton', 'list-filter', activeGroups ? activeGroups + ' filtered' : 'Filters', activeGroups > 0);
   setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(state.sort), state.sort !== 'date');
 }
 
@@ -3437,8 +3488,11 @@ function wire(){
     closeMobileFilters();
   }
   document.getElementById('mobileFiltersButton').addEventListener('click', openMobileFilters);
+  document.getElementById('desktopFiltersButton').addEventListener('click', openMobileFilters);
   document.getElementById('cancelMobileFiltersBtn').addEventListener('click', closeMobileFilters);
   document.getElementById('applyMobileFiltersBtn').addEventListener('click', applyMobileFilters);
+  document.getElementById('cancelDesktopFiltersBtn').addEventListener('click', closeMobileFilters);
+  document.getElementById('applyDesktopFiltersBtn').addEventListener('click', applyMobileFilters);
   document.getElementById('selectAllMobileFiltersBtn').addEventListener('click', function(){
     selectAllFilters(mobileFilterDraft);
     renderMobileFilters();
