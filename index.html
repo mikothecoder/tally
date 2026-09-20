@@ -288,7 +288,6 @@
   #dateRangeForm{display:flex;flex-direction:column}
   #dateRangeModal .modal-actions{order:10}
   @media (min-width:721px){
-    #addModal #txCategoryStatusRow{min-height:78px}
     #addModal .modal-actions{justify-content:flex-end;margin-top:20px}
     #addModal .modal-actions .btn{width:auto;min-height:0;padding:8px 15px;border:1px solid var(--accent);border-radius:var(--radius-pill);background:transparent;color:var(--accent);box-shadow:none}
     #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent;color:var(--accent-ink)}
@@ -2747,9 +2746,11 @@ function openAddModal(){
   var addCard = document.querySelector('#addModal .modal-card');
   addCard.scrollTop = 0;
   addCard.classList.remove('scrolled');
+  requestAnimationFrame(lockDesktopAddModalHeight);
 }
 function closeAddModal(discarded){
   closeModalAnimated('addModal', function(){
+    document.querySelector('#addModal .modal-card').style.minHeight = '';
     if (discarded) setTimeout(function(){ toast('No changes were made', true); }, 120);
   });
 }
@@ -2817,6 +2818,29 @@ function openTransactionModal(t){
   var addCard = document.querySelector('#addModal .modal-card');
   addCard.scrollTop = 0;
   addCard.classList.remove('scrolled');
+  requestAnimationFrame(lockDesktopAddModalHeight);
+}
+
+function lockDesktopAddModalHeight(){
+  var card = document.querySelector('#addModal .modal-card');
+  if (window.matchMedia('(max-width:720px)').matches){
+    card.style.minHeight = '';
+    return;
+  }
+  card.style.minHeight = '';
+  var statusField = document.getElementById('statusField');
+  var categoryField = document.getElementById('categoryField');
+  var isIncome = addTxType === 'in';
+  if (isIncome){
+    statusField.hidden = false;
+    categoryField.style.gridColumn = '';
+  }
+  var height = Math.ceil(card.getBoundingClientRect().height);
+  if (isIncome){
+    statusField.hidden = true;
+    categoryField.style.gridColumn = '1 / -1';
+  }
+  card.style.minHeight = height + 'px';
 }
 
 function postTransaction(payload){
@@ -3218,6 +3242,13 @@ function clearUsernameHint(hintId){
 }
 
 function wire(){
+  var addModalResizeTimer = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(addModalResizeTimer);
+    addModalResizeTimer = setTimeout(function(){
+      if (!document.getElementById('addModal').hidden) lockDesktopAddModalHeight();
+    }, 100);
+  });
   var scrollFadeThumb = document.createElement('div');
   scrollFadeThumb.className = 'scroll-fade-thumb';
   document.body.appendChild(scrollFadeThumb);
