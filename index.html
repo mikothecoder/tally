@@ -612,10 +612,9 @@
     .page-actions-left,.page-actions-right{flex:0 0 auto;gap:6px}
     .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
     .page-actions .theme-toggle,.page-actions .add-tx-btn{width:52px;height:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none;transform:translateZ(0)}
-    .page-actions .theme-toggle{order:-1}
     .page-actions .add-tx-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     .page-actions .period-btn{position:relative;width:fit-content;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 14px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-    .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0);transition:left .6s cubic-bezier(.22,.72,.22,1)}
+    .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0)}
     .page-actions .period-btn span{display:inline-block;max-width:none;margin-left:40px;opacity:1;overflow:hidden;text-overflow:clip;white-space:nowrap;transform:none;transition:opacity .18s ease}
     .page-actions.action-bar-compact{width:180px}
     .page-actions.action-bar-compact .period-btn{width:52px}
@@ -752,12 +751,12 @@
           <button type="button" data-page="settings">Settings</button>
         </nav>
         <div class="page-actions-right">
+          <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">
+            <i data-lucide="sun" aria-hidden="true"></i>
+          </button>
           <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
             <i data-lucide="calendar-days" aria-hidden="true"></i>
             <span id="periodLabel">Month</span>
-          </button>
-          <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">
-            <i data-lucide="sun" aria-hidden="true"></i>
           </button>
           <button class="settings-trigger" id="settingsTrigger" type="button" aria-label="Open settings" title="Settings"><i data-lucide="settings" aria-hidden="true"></i></button>
           <button class="profile-trigger" id="profileTrigger" type="button" aria-label="Open settings"><span class="profile-avatar profile-placeholder" id="profileAvatar"><i data-lucide="user-round" aria-hidden="true"></i></span></button>
@@ -1617,34 +1616,57 @@ function isMobileActionDock(){
 function syncMobileActionDockWidth(animate){
   var dock = document.querySelector('.page-actions');
   var period = dock && dock.querySelector('.period-btn');
+  var label = period && period.querySelector('#periodLabel');
   if (!dock || !period) return;
   if (!isMobileActionDock()){
     dock.style.width = '';
     period.style.width = '';
+    if (label) label.style.opacity = '';
     return;
   }
   var currentDockWidth = dock.getBoundingClientRect().width;
   var currentPeriodWidth = period.getBoundingClientRect().width;
-  dock.style.transition = 'none';
-  period.style.transition = 'none';
-  dock.style.width = '';
-  period.style.width = '';
-  var targetPeriodWidth = period.getBoundingClientRect().width;
-  var targetDockWidth = dock.getBoundingClientRect().width;
-  period.style.width = currentPeriodWidth + 'px';
-  dock.style.width = currentDockWidth + 'px';
-  void dock.offsetWidth;
-  dock.style.transition = '';
-  period.style.transition = '';
+  var measure = dock.cloneNode(true);
+  var measurePeriod = measure.querySelector('.period-btn');
+  measure.style.width = '';
+  measure.style.position = 'fixed';
+  measure.style.left = '-10000px';
+  measure.style.top = '-10000px';
+  measure.style.visibility = 'hidden';
+  measure.style.pointerEvents = 'none';
+  measure.style.transition = 'none';
+  if (measurePeriod){ measurePeriod.style.width = ''; measurePeriod.style.transition = 'none'; }
+  document.body.appendChild(measure);
+  var targetPeriodWidth = measurePeriod ? measurePeriod.getBoundingClientRect().width : currentPeriodWidth;
+  var targetDockWidth = measure.getBoundingClientRect().width;
+  measure.remove();
   if (!animate || (Math.abs(targetDockWidth - currentDockWidth) < 1 && Math.abs(targetPeriodWidth - currentPeriodWidth) < 1)){
     period.style.width = targetPeriodWidth + 'px';
     dock.style.width = targetDockWidth + 'px';
+    if (label) label.style.opacity = '1';
     return;
   }
-  requestAnimationFrame(function(){
+  if (label){
+    label.getAnimations().forEach(function(animation){ animation.cancel(); });
+    label.style.transition = 'none';
+    label.style.opacity = '0';
+    void label.offsetWidth;
+    label.style.transition = '';
+  }
+  period.getAnimations().forEach(function(animation){ animation.cancel(); });
+  dock.getAnimations().forEach(function(animation){ animation.cancel(); });
+  var timing = { duration:520, easing:'cubic-bezier(.22,.72,.22,1)', fill:'forwards' };
+  var periodMotion = period.animate([{ width:currentPeriodWidth + 'px' }, { width:targetPeriodWidth + 'px' }], timing);
+  dock.animate([{ width:currentDockWidth + 'px' }, { width:targetDockWidth + 'px' }], timing);
+  if (label){
+    label.animate([{ opacity:0, offset:0 }, { opacity:0, offset:.42 }, { opacity:1, offset:1 }], { duration:520, easing:'ease-out', fill:'forwards' });
+  }
+  periodMotion.onfinish = function(){
     period.style.width = targetPeriodWidth + 'px';
     dock.style.width = targetDockWidth + 'px';
-  });
+    if (label) label.style.opacity = '1';
+    periodMotion.cancel();
+  };
 }
 
 function periodIsCurrent(){
