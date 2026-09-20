@@ -1613,7 +1613,38 @@ function renderPeriods(){
 function isMobileActionDock(){
   return window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches;
 }
-function syncMobileActionDockWidth(animate, fromSizes){
+function usesSafariPillFallback(){
+  var ua = navigator.userAgent || '';
+  return /Safari/i.test(ua) && !/Chrome|CriOS|Chromium|Android|Edg/i.test(ua);
+}
+function animateSafariPillGhost(period, fromRect, fromSizes, targetPeriodWidth, targetDockWidth, compact, onFinish){
+  if (!fromRect) return;
+  var source = period.cloneNode(true);
+  var baseWidth = Math.max(fromSizes.period, targetPeriodWidth);
+  var targetLeft = fromRect.left - ((targetDockWidth - fromSizes.dock) / 2);
+  var shiftX = targetLeft - fromRect.left;
+  var style = getComputedStyle(period);
+  source.removeAttribute('id');
+  source.querySelectorAll('[id]').forEach(function(el){ el.removeAttribute('id'); });
+  source.setAttribute('aria-hidden', 'true');
+  source.style.cssText = 'position:fixed;left:' + fromRect.left + 'px;top:' + fromRect.top + 'px;z-index:90;display:flex;align-items:center;height:' + fromRect.height + 'px;width:' + baseWidth + 'px;margin:0;padding:0 14px 0 0;border:' + style.border + ';border-radius:9999px;background:' + style.backgroundColor + ';color:' + style.color + ';box-shadow:' + style.boxShadow + ';overflow:hidden;pointer-events:none;will-change:clip-path,transform;';
+  var icon = source.querySelector('svg');
+  var label = source.querySelector('span');
+  if (icon) icon.style.cssText = 'position:absolute;left:' + (compact ? 14 : 19) + 'px;width:14px;height:14px;';
+  if (label) label.style.cssText = 'display:inline-block;margin-left:40px;white-space:nowrap;opacity:1;';
+  document.body.appendChild(source);
+  var startClip = compact ? 'inset(0 0 0 0 round 999px)' : 'inset(0 ' + Math.max(0, baseWidth - fromSizes.period) + 'px 0 0 round 999px)';
+  var endClip = compact ? 'inset(0 ' + Math.max(0, baseWidth - targetPeriodWidth) + 'px 0 0 round 999px)' : 'inset(0 0 0 0 round 999px)';
+  var motion = source.animate([
+    { clipPath:startClip, transform:'translate3d(0,0,0)' },
+    { clipPath:endClip, transform:'translate3d(' + shiftX + 'px,0,0)' }
+  ], { duration:600, easing:'cubic-bezier(.22,.72,.22,1)', fill:'forwards' });
+  motion.onfinish = function(){
+    source.remove();
+    if (onFinish) onFinish();
+  };
+}
+function syncMobileActionDockWidth(animate, fromSizes, options){
   var dock = document.querySelector('.page-actions');
   var period = dock && dock.querySelector('.period-btn');
   var label = period && period.querySelector('#periodLabel');
@@ -1648,6 +1679,26 @@ function syncMobileActionDockWidth(animate, fromSizes){
     period.style.width = targetPeriodWidth + 'px';
     dock.style.width = targetDockWidth + 'px';
     if (label) label.style.opacity = compact ? '0' : '1';
+    return;
+  }
+  if (options && options.safariGhost){
+    // Safari only: snap the real control beneath a compositor-safe visual
+    // copy. WebKit never has to animate the live pill's layout width.
+    period.style.width = targetPeriodWidth + 'px';
+    dock.style.width = targetDockWidth + 'px';
+    // Keep the snapped control invisible until the visual copy reaches it.
+    // Otherwise the target-sized background leaks out behind the clipped copy.
+    period.style.opacity = '0';
+    if (label) label.style.opacity = compact ? '0' : '1';
+    animateSafariPillGhost(period, options.fromRect, fromSizes, targetPeriodWidth, targetDockWidth, compact, function(){
+      period.style.opacity = '1';
+    });
+    dock.getAnimations().forEach(function(animation){ animation.cancel(); });
+    var dockMotion = dock.animate([{ width:currentDockWidth + 'px' }, { width:targetDockWidth + 'px' }], { duration:600, easing:'cubic-bezier(.22,.72,.22,1)', fill:'forwards' });
+    dockMotion.onfinish = function(){
+      try { if (dockMotion.commitStyles) dockMotion.commitStyles(); } catch (e) {}
+      dockMotion.cancel();
+    };
     return;
   }
   period.getAnimations().forEach(function(animation){ animation.cancel(); });
@@ -4069,7 +4120,8 @@ function wire(){
     var period = dock.querySelector('.period-btn');
     var fromSizes = {
       dock: dock.getBoundingClientRect().width,
-      period: period.getBoundingClientRect().width
+      period: period.getBoundingClientRect().width,
+      rect: period.getBoundingClientRect()
     };
     // Hold the live geometry before CSS sees the next state. Safari otherwise
     // paints the target width for one scrolling frame before WAAPI takes over.
@@ -4080,7 +4132,12 @@ function wire(){
     void dock.offsetWidth;
     actionBarAnimating = true;
     dock.classList.toggle('action-bar-compact', compact);
-    requestAnimationFrame(function(){ syncMobileActionDockWidth(true, fromSizes); });
+    requestAnimationFrame(function(){
+      syncMobileActionDockWidth(true, fromSizes, {
+        safariGhost: usesSafariPillFallback(),
+        fromRect: fromSizes.rect
+      });
+    });
     actionBarTravel = 0;
     actionBarLockedUntil = performance.now() + 680;
     setTimeout(function(){ actionBarAnimating = false; }, 680);
