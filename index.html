@@ -525,7 +525,8 @@
     .mobile-filter-group-toggle h3{font-size:13px;font-weight:600;margin:0}
     .mobile-filter-group-summary{margin-left:auto;color:var(--muted);font-size:11.5px}
     .mobile-filter-group-symbol{width:16px;color:var(--muted);font-size:19px;font-weight:400;line-height:1;text-align:center}
-    .mobile-filter-group-content{height:0;box-sizing:border-box;overflow:hidden;padding:1px 0 14px;transition:height .24s cubic-bezier(.2,.8,.2,1)}
+    .mobile-filter-group-content{height:0;overflow:hidden;will-change:height;transition:height .27s cubic-bezier(.22,1,.36,1)}
+    .mobile-filter-group-content-inner{padding:1px 0 14px}
     .mobile-filter-group-actions{display:flex;align-items:center;justify-content:space-between;margin:0 0 5px}
     .mobile-filter-text-action{display:inline-flex;align-items:center;gap:4px;padding:7px 4px;background:transparent;border:0;color:var(--accent);font:inherit;font-size:12px;font-weight:400;cursor:pointer}
     .mobile-filter-text-action.danger{color:var(--bad)}
@@ -1874,16 +1875,20 @@ function toggleMobileFilterGroup(key){
     content.offsetHeight;
     requestAnimationFrame(function(){ content.style.height = content.scrollHeight + 'px'; });
   } else {
-    content.style.height = content.scrollHeight + 'px';
+    content.style.height = content.getBoundingClientRect().height + 'px';
     content.offsetHeight;
     group.classList.remove('is-expanded');
     requestAnimationFrame(function(){ content.style.height = '0px'; });
   }
-  content.addEventListener('transitionend', function onHeightEnd(e){
+  if (content._heightEnd) content.removeEventListener('transitionend', content._heightEnd);
+  var onHeightEnd = function(e){
     if (e.propertyName !== 'height') return;
     content.removeEventListener('transitionend', onHeightEnd);
+    content._heightEnd = null;
     if (mobileFilterExpanded[key]) content.style.height = 'auto';
-  });
+  };
+  content.addEventListener('transitionend', onHeightEnd);
+  content._heightEnd = onHeightEnd;
 }
 
 function renderMobileFilters(){
@@ -1919,6 +1924,8 @@ function renderMobileFilters(){
     var content = document.createElement('div');
     content.className = 'mobile-filter-group-content';
     content.style.height = mobileFilterExpanded[config.key] ? 'auto' : '0px';
+    var contentInner = document.createElement('div');
+    contentInner.className = 'mobile-filter-group-content-inner';
     if (!values.length){
       var empty = document.createElement('div'); empty.className = 'mobile-filter-empty'; empty.textContent = config.empty;
     } else {
@@ -1932,7 +1939,7 @@ function renderMobileFilters(){
       clear.type = 'button'; clear.className = 'mobile-filter-text-action danger';
       clear.setAttribute('aria-label', 'Clear ' + config.title); clear.innerHTML = lucideIcon('x') + '<span>Clear</span>';
       clear.addEventListener('click', function(){ mobileFilterDraft[config.key] = []; renderMobileFilters(); });
-      actions.appendChild(selectAll); actions.appendChild(clear); content.appendChild(actions);
+      actions.appendChild(selectAll); actions.appendChild(clear); contentInner.appendChild(actions);
       values.forEach(function(value){
         var row = document.createElement('label'); row.className = 'mobile-filter-choice';
         var checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = (mobileFilterDraft || state)[config.key].indexOf(value) !== -1;
@@ -1944,10 +1951,11 @@ function renderMobileFilters(){
         });
         var label = document.createElement('span'); label.textContent = value;
         var count = document.createElement('span'); count.className = 'count'; count.textContent = counts[value];
-        row.appendChild(checkbox); row.appendChild(label); row.appendChild(count); content.appendChild(row);
+        row.appendChild(checkbox); row.appendChild(label); row.appendChild(count); contentInner.appendChild(row);
       });
     }
-    if (!values.length) content.appendChild(empty);
+    if (!values.length) contentInner.appendChild(empty);
+    content.appendChild(contentInner);
     group.appendChild(content);
     groups.appendChild(group);
   });
