@@ -107,6 +107,7 @@
   .page-nav-logo{width:16px;height:16px;border-radius:50%;object-fit:cover}
   .page-nav button.on{color:var(--surface)}
   .page-nav-indicator{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:var(--page-nav-indicator-width,0px);border-radius:var(--radius-pill);background:var(--ink);transform:translate3d(var(--page-nav-indicator-x,0px),0,0);transition:transform .5s cubic-bezier(.22,.78,.2,1);will-change:transform}
+  .page-nav-indicator.no-transition{transition:none}
   .page-nav.scrolled{box-shadow:var(--page-nav-shadow)}
   .page-stage{position:relative;min-width:0;overflow:hidden}
   .page-stage > section{width:100%}
@@ -584,7 +585,7 @@
     .settings-row{padding:14px 16px;align-items:flex-start}
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
     .page-actions-left,.page-actions-right{gap:8px}
-    .page-nav{top:0;gap:4px;margin:0 auto 20px}
+    .page-nav{top:12px;gap:4px;margin:12px auto 20px}
     .page-nav button{width:100px;font-size:14px;padding:8px 5px}
     .page-nav.scrolled{padding:5px}
     .page-nav.scrolled button{padding:8px 11px}
@@ -2748,12 +2749,18 @@ function setProfileIdentity(name, avatarUrl){
 
 var activePage = 'overview';
 var pageTransitionTimer = null;
-function updatePageNavIndicator(){
+function updatePageNavIndicator(immediate){
   var nav = document.getElementById('pageNav');
+  var indicator = nav && nav.querySelector('.page-nav-indicator');
   var active = nav && nav.querySelector('[data-page].on');
-  if (!nav || !active) return;
+  if (!nav || !indicator || !active || !active.offsetWidth) return;
+  if (immediate) indicator.classList.add('no-transition');
   nav.style.setProperty('--page-nav-indicator-x', active.offsetLeft + 'px');
   nav.style.setProperty('--page-nav-indicator-width', active.offsetWidth + 'px');
+  if (immediate){
+    void indicator.offsetWidth;
+    indicator.classList.remove('no-transition');
+  }
 }
 function openPage(page){
   var pages = { overview: 'dashboardPage', transactions: 'transactionsPage', settings: 'settingsPage' };
@@ -2910,6 +2917,7 @@ function fetchData(isRefresh, isRetry){
       document.getElementById('errorPanel').hidden = true;
       document.getElementById('app').hidden = false;
       renderAll();
+      requestAnimationFrame(function(){ updatePageNavIndicator(true); });
       document.getElementById('splash').classList.add('hide');
     })
     .catch(function(err){
@@ -3953,7 +3961,7 @@ function wire(){
 
 applyTheme(storedTheme(), false);
 wire();
-requestAnimationFrame(updatePageNavIndicator);
+requestAnimationFrame(function(){ updatePageNavIndicator(true); });
 window.addEventListener('resize', updatePageNavIndicator);
 
 var linkError = parseAuthErrorFromUrl();
