@@ -100,13 +100,16 @@
   .brand-trigger:hover,.profile-trigger:hover,.settings-trigger:hover{background:var(--surface-2)}
   .brand-trigger:hover{background:transparent}
   .page-actions-right > button{box-shadow:0 2px 6px rgba(0,0,0,.06)}
-  .page-nav{position:sticky;top:68px;z-index:35;display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;max-width:calc(100vw - 32px);margin:-12px auto 24px;padding:5px;background:var(--surface);border-radius:var(--radius-pill);box-shadow:0 4px 14px rgba(0,0,0,.12);transition:box-shadow .46s cubic-bezier(.22,.72,.22,1),padding .46s cubic-bezier(.22,.72,.22,1)}
-  body:not(.light) .page-nav{box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .page-nav{position:sticky;top:68px;z-index:35;display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;max-width:calc(100vw - 32px);margin:-12px auto 24px;padding:5px;background:var(--surface);border-radius:var(--radius-pill);box-shadow:0 1px 5px rgba(0,0,0,.06);transition:box-shadow .56s cubic-bezier(.22,.72,.22,1),padding .56s cubic-bezier(.22,.72,.22,1)}
+  body:not(.light) .page-nav{box-shadow:0 1px 5px rgba(0,0,0,.1)}
   .page-nav button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:700;padding:8px 12px;cursor:pointer;transition:background-color .42s cubic-bezier(.22,.72,.22,1),color .42s cubic-bezier(.22,.72,.22,1),transform .42s cubic-bezier(.22,.72,.22,1)}
   .page-nav button:hover{color:var(--ink)}
   .page-nav button.on{background:var(--ink);color:var(--surface)}
   .page-nav.page-nav-pop{animation:page-nav-pop .58s cubic-bezier(.22,.72,.22,1)}
+  .page-nav.scrolled{box-shadow:0 4px 12px rgba(0,0,0,.1);animation:page-nav-float .56s cubic-bezier(.22,.72,.22,1)}
+  body:not(.light) .page-nav.scrolled{box-shadow:0 4px 12px rgba(0,0,0,.18)}
   @keyframes page-nav-pop{0%{transform:scale(.96);opacity:.84}100%{transform:scale(1);opacity:1}}
+  @keyframes page-nav-float{0%{transform:translateY(-4px) scale(.97);opacity:.88}100%{transform:translateY(0) scale(1);opacity:1}}
 
 
   .theme-toggle{
@@ -579,8 +582,7 @@
     .page-actions-left,.page-actions-right{gap:8px}
     .page-nav{top:0;gap:4px;margin:0 auto 20px}
     .page-nav button{font-size:14px;padding:8px 11px}
-    .page-nav.scrolled{padding:5px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
-    body:not(.light) .page-nav.scrolled{box-shadow:0 4px 14px rgba(0,0,0,.2)}
+    .page-nav.scrolled{padding:5px}
     .page-nav.scrolled button{padding:8px 11px}
     .toast{bottom:calc(98px + env(safe-area-inset-bottom))}
 
