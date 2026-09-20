@@ -521,8 +521,9 @@
     .mobile-filter-sheet-head{display:flex;align-items:center;flex:0 0 auto;min-height:56px;padding:0}
     .mobile-filter-sheet-head h2{font-size:17px;margin:0}
     .mobile-filter-sheet-head .mobile-filter-sheet-action{display:none}
-    .mobile-filter-groups{display:flex;flex:1;min-height:0;flex-direction:column;gap:18px;overflow:auto;overflow-anchor:none;padding:14px 0;scrollbar-width:none}
-    .mobile-filter-groups::-webkit-scrollbar{display:none;width:0}
+    .mobile-filter-scroll{display:flex;flex:1;min-height:0;flex-direction:column;overflow:auto;padding:14px 0;scrollbar-width:none}
+    .mobile-filter-scroll::-webkit-scrollbar{display:none;width:0}
+    .mobile-filter-groups{display:flex;flex-direction:column;gap:18px;overflow-anchor:none}
     .mobile-filter-group{overflow-anchor:none}
     .mobile-filter-group-head{min-height:46px;display:flex;align-items:center;border-bottom:1px solid var(--line)}
     .mobile-filter-group-toggle{flex:1;min-width:0;min-height:46px;display:flex;align-items:center;gap:8px;background:transparent;border:0;border-radius:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
@@ -540,9 +541,11 @@
     .mobile-filter-choice input{accent-color:var(--accent)}
     .mobile-filter-choice .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
     .mobile-filter-empty{font-size:12.5px;color:var(--muted);padding:8px 4px}
-    .mobile-filter-global-actions{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;padding:2px 2px 8px;border-bottom:1px solid var(--line)}
-    .mobile-filter-global-action{display:inline-flex;align-items:center;gap:5px;padding:8px 4px;background:transparent;border:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
-    .mobile-filter-global-action.danger{color:var(--bad)}
+    .mobile-filter-global-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto;padding:2px 0 14px}
+    .mobile-filter-global-action{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 12px;background:linear-gradient(135deg,var(--accent-2),var(--accent));border:0;border-radius:var(--radius-pill);color:var(--accent-ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+    .mobile-filter-global-action:hover{opacity:.92}
+    .mobile-filter-global-action.danger{background:transparent;border:1px solid var(--bad);color:var(--bad);box-shadow:none}
+    .mobile-filter-global-action.danger:hover{background:var(--bad-soft)}
     .mobile-filter-global-action svg{width:15px;height:15px}
     .filter-drawer-actions{display:flex;justify-content:flex-end;gap:9px;flex:0 0 auto;padding-top:12px;border-top:1px solid var(--line)}
     .filter-drawer-actions .btn{min-height:38px}
@@ -594,8 +597,9 @@
     .mobile-filter-sheet-head{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0))}
     body.light .mobile-filter-sheet-head{background:linear-gradient(to bottom,rgba(255,255,255,.68),rgba(255,255,255,0))}
     .mobile-filter-sheet-head h2{margin:0;font-size:17px}
-    .mobile-filter-groups{display:flex;flex:1;min-height:0;flex-direction:column;gap:18px;overflow:auto;overflow-anchor:none;margin-right:-16px;padding:110px 18px 12px 2px;scrollbar-width:none}
-    .mobile-filter-groups::-webkit-scrollbar{display:none;width:0}
+    .mobile-filter-scroll{display:flex;flex:1;min-height:0;flex-direction:column;overflow:auto;overflow-anchor:none;margin-right:-16px;padding:78px 18px 12px 2px;scrollbar-width:none}
+    .mobile-filter-scroll::-webkit-scrollbar{display:none;width:0}
+    .mobile-filter-groups{display:flex;flex-direction:column;gap:18px;overflow-anchor:none}
     .mobile-filter-group{overflow-anchor:none}
     .mobile-filter-group-head{min-height:46px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
     .mobile-filter-group-toggle{flex:1;min-width:0;min-height:46px;display:flex;align-items:center;gap:8px;background:transparent;border:0;border-radius:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -613,10 +617,11 @@
     .mobile-filter-choice input{accent-color:var(--accent)}
     .mobile-filter-choice .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
     .mobile-filter-empty{font-size:12.5px;color:var(--muted);padding:8px 4px}
-    .mobile-filter-global-actions{position:absolute;top:54px;left:16px;right:16px;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:4px 2px 8px;background:linear-gradient(to bottom,rgba(0,0,0,.28),rgba(0,0,0,0))}
-    body.light .mobile-filter-global-actions{background:linear-gradient(to bottom,rgba(255,255,255,.4),rgba(255,255,255,0))}
-    .mobile-filter-global-action{display:inline-flex;align-items:center;gap:5px;padding:8px 4px;background:transparent;border:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
-    .mobile-filter-global-action.danger{color:var(--bad)}
+    .mobile-filter-global-actions{display:flex;align-items:center;gap:8px;padding:0 0 14px}
+    .mobile-filter-global-action{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 12px;background:linear-gradient(135deg,var(--accent-2),var(--accent));border:0;border-radius:var(--radius-pill);color:var(--accent-ink);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+    .mobile-filter-global-action:hover{opacity:.92}
+    .mobile-filter-global-action.danger{background:transparent;border:1px solid var(--bad);color:var(--bad);box-shadow:none}
+    .mobile-filter-global-action.danger:hover{background:var(--bad-soft)}
     .mobile-filter-global-action svg{width:15px;height:15px}
     .mobile-filter-actions{display:flex;justify-content:space-between;gap:9px;margin-top:18px}
     .mobile-filter-sheet-action{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--surface-2);color:var(--ink)}
@@ -979,11 +984,13 @@
       <h2 id="mobileFilterTitle">Filters</h2>
       <button type="button" class="btn primary mobile-filter-sheet-action" id="applyMobileFiltersBtn" aria-label="Apply filters" title="Apply"><i data-lucide="check" aria-hidden="true"></i></button>
     </div>
-    <div class="mobile-filter-global-actions" aria-label="All filters">
-      <button type="button" class="mobile-filter-global-action" id="selectAllMobileFiltersBtn"><i data-lucide="check-check" aria-hidden="true"></i><span>Select all</span></button>
-      <button type="button" class="mobile-filter-global-action danger" id="clearAllMobileFiltersBtn"><i data-lucide="x" aria-hidden="true"></i><span>Clear all</span></button>
+    <div class="mobile-filter-scroll">
+      <div class="mobile-filter-global-actions" aria-label="All filters">
+        <button type="button" class="mobile-filter-global-action" id="selectAllMobileFiltersBtn"><i data-lucide="check-check" aria-hidden="true"></i><span>Select all</span></button>
+        <button type="button" class="mobile-filter-global-action danger" id="clearAllMobileFiltersBtn"><i data-lucide="x" aria-hidden="true"></i><span>Clear all</span></button>
+      </div>
+      <div class="mobile-filter-groups" id="mobileFilterGroups"></div>
     </div>
-    <div class="mobile-filter-groups" id="mobileFilterGroups"></div>
     <div class="filter-drawer-actions">
       <button type="button" class="btn" id="cancelDesktopFiltersBtn">Cancel</button>
       <button type="button" class="btn primary" id="applyDesktopFiltersBtn">Apply</button>
@@ -3499,7 +3506,7 @@ function wire(){
       var maxScroll = el.scrollHeight - el.clientHeight;
       if (maxScroll <= 0) return;
       var rect = el.getBoundingClientRect();
-      var scrollbarRect = el.id === 'mobileFilterGroups'
+      var scrollbarRect = el.classList.contains('mobile-filter-scroll')
         ? el.closest('.mobile-filter-sheet').getBoundingClientRect()
         : rect;
       var height = Math.max(22, rect.height * (el.clientHeight / el.scrollHeight));
@@ -3512,7 +3519,7 @@ function wire(){
       scrollFadeTimer = setTimeout(function(){ scrollFadeThumb.classList.remove('show'); }, 650);
     }, { passive: true });
   }
-  document.querySelectorAll('.modal-card,.category-menu,.filter-menu,.reasons,.mobile-filter-groups').forEach(wireScrollbarFade);
+  document.querySelectorAll('.modal-card,.category-menu,.filter-menu,.reasons,.mobile-filter-scroll').forEach(wireScrollbarFade);
   var mobileFilterSheet = document.querySelector('#mobileFilterOverlay .mobile-filter-sheet');
   mobileFilterSheet.addEventListener('scroll', function(){
     mobileFilterSheet.classList.toggle('scrolled', mobileFilterSheet.scrollTop > 8);
