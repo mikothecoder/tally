@@ -518,10 +518,9 @@
     .mobile-filter-overlay{align-items:flex-end;padding:0}
     #mobileFilterOverlay:not([hidden]) .modal-card,#dateRangeModal:not([hidden]) .modal-card{animation:bottom-sheet-in .3s cubic-bezier(.2,.8,.2,1)}
     .mobile-filter-sheet-head{position:sticky;top:-20px;z-index:6;isolation:isolate;display:flex;align-items:center;justify-content:space-between;margin:-20px -16px 16px;padding:14px 16px;background:transparent}
-    .mobile-filter-sheet-head::before{content:'';position:absolute;inset:0;z-index:-1;opacity:0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);mask-image:linear-gradient(to top,transparent,black);-webkit-mask-image:linear-gradient(to top,transparent,black);transition:opacity .35s ease}
-    .mobile-filter-sheet.scrolled .mobile-filter-sheet-head::before{opacity:1}
-    body:not(.light) .mobile-filter-sheet-head::before{background:rgba(0,0,0,.45)}
-    body.light .mobile-filter-sheet-head::before{background:rgba(255,255,255,.68)}
+    .mobile-filter-sheet-head::before{content:'';position:absolute;inset:0;z-index:-1;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);mask-image:linear-gradient(to top,transparent,black);-webkit-mask-image:linear-gradient(to top,transparent,black)}
+    body:not(.light) .mobile-filter-sheet-head::before{background:linear-gradient(to bottom,rgba(0,0,0,.7),rgba(0,0,0,0))}
+    body.light .mobile-filter-sheet-head::before{background:linear-gradient(to bottom,rgba(255,255,255,.82),rgba(255,255,255,0))}
     .mobile-filter-sheet-head h2{margin:0;font-size:17px}
     .mobile-filter-groups{display:flex;flex-direction:column;gap:18px;overflow:auto;max-height:52vh;padding-right:2px}
     .mobile-filter-group{border-bottom:1px solid var(--line)}
@@ -529,7 +528,10 @@
     .mobile-filter-group-toggle h3{font-size:13px;font-weight:600;margin:0}
     .mobile-filter-group-summary{margin-left:auto;color:var(--muted);font-size:11.5px}
     .mobile-filter-group-toggle svg{width:16px;height:16px;color:var(--muted);flex:0 0 16px}
-    .mobile-filter-group-content{padding:1px 0 14px}
+    .mobile-filter-group-content{overflow:hidden;padding:1px 0 14px;transform-origin:top;animation:mobile-filter-expand .22s cubic-bezier(.2,.8,.2,1)}
+    .mobile-filter-group.is-collapsing .mobile-filter-group-content{animation:mobile-filter-collapse .18s cubic-bezier(.4,0,1,1) forwards}
+    @keyframes mobile-filter-expand{from{opacity:0;transform:translateY(-6px);max-height:0}to{opacity:1;transform:translateY(0);max-height:500px}}
+    @keyframes mobile-filter-collapse{from{opacity:1;transform:translateY(0);max-height:500px}to{opacity:0;transform:translateY(-6px);max-height:0}}
     .mobile-filter-group-actions{display:flex;justify-content:flex-end;gap:14px;margin:0 0 5px}
     .mobile-filter-text-action{display:inline-flex;align-items:center;gap:4px;padding:4px 0;background:transparent;border:0;color:var(--accent);font:inherit;font-size:11.5px;font-weight:600;cursor:pointer}
     .mobile-filter-text-action.danger{color:var(--bad)}
@@ -1858,6 +1860,18 @@ function mobileFilterRows(){
   ];
 }
 
+function toggleMobileFilterGroup(key){
+  var group = document.querySelector('.mobile-filter-group[data-filter-group="' + key + '"]');
+  if (mobileFilterExpanded[key]){
+    if (!group || group.classList.contains('is-collapsing')) return;
+    group.classList.add('is-collapsing');
+    setTimeout(function(){ mobileFilterExpanded[key] = false; renderMobileFilters(); }, 180);
+  } else {
+    mobileFilterExpanded[key] = true;
+    renderMobileFilters();
+  }
+}
+
 function renderMobileFilters(){
   var activeCount = mobileFilterRows().reduce(function(total, config){
     return total + filterValues(config.key).filter(function(value){ return state[config.key].indexOf(value) === -1; }).length;
@@ -1876,13 +1890,14 @@ function renderMobileFilters(){
     });
     var group = document.createElement('section');
     group.className = 'mobile-filter-group';
+    group.dataset.filterGroup = config.key;
     var values = Object.keys(counts).sort(function(a,b){ return a.localeCompare(b); });
     var selectedCount = (mobileFilterDraft || state)[config.key].filter(function(value){ return values.indexOf(value) !== -1; }).length;
     var toggle = document.createElement('button');
     toggle.type = 'button'; toggle.className = 'mobile-filter-group-toggle';
     toggle.setAttribute('aria-expanded', String(!!mobileFilterExpanded[config.key]));
     toggle.innerHTML = '<h3>' + config.title + '</h3><span class="mobile-filter-group-summary">' + (selectedCount === values.length && values.length ? 'All' : selectedCount + ' selected') + '</span>' + lucideIcon(mobileFilterExpanded[config.key] ? 'minus' : 'plus');
-    toggle.addEventListener('click', function(){ mobileFilterExpanded[config.key] = !mobileFilterExpanded[config.key]; renderMobileFilters(); });
+    toggle.addEventListener('click', function(){ toggleMobileFilterGroup(config.key); });
     group.appendChild(toggle);
     if (!mobileFilterExpanded[config.key]){
       groups.appendChild(group);
