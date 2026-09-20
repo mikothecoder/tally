@@ -523,7 +523,7 @@
     .mobile-filter-sheet-head{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0))}
     body.light .mobile-filter-sheet-head{background:linear-gradient(to bottom,rgba(255,255,255,.68),rgba(255,255,255,0))}
     .mobile-filter-sheet-head h2{margin:0;font-size:17px}
-    .mobile-filter-groups{display:flex;flex:1;min-height:0;flex-direction:column;gap:18px;overflow:auto;overflow-anchor:none;margin-right:-16px;padding:68px 18px 0 2px;scrollbar-width:none}
+    .mobile-filter-groups{display:flex;flex:1;min-height:0;flex-direction:column;gap:18px;overflow:auto;overflow-anchor:none;margin-right:-16px;padding:68px 18px 12px 2px;scrollbar-width:none}
     .mobile-filter-groups::-webkit-scrollbar{display:none;width:0}
     .mobile-filter-group{overflow-anchor:none}
     .mobile-filter-group-head{min-height:46px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
@@ -542,6 +542,10 @@
     .mobile-filter-choice input{accent-color:var(--accent)}
     .mobile-filter-choice .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
     .mobile-filter-empty{font-size:12.5px;color:var(--muted);padding:8px 4px}
+    .mobile-filter-global-actions{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;padding:10px 2px 0;background:var(--surface)}
+    .mobile-filter-global-action{display:inline-flex;align-items:center;gap:5px;padding:8px 4px;background:transparent;border:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
+    .mobile-filter-global-action.danger{color:var(--bad)}
+    .mobile-filter-global-action svg{width:15px;height:15px}
     .mobile-filter-actions{display:flex;justify-content:space-between;gap:9px;margin-top:18px}
     .mobile-filter-sheet-action{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--surface-2);color:var(--ink)}
     .mobile-filter-sheet-action.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
@@ -908,6 +912,10 @@
       <button type="button" class="btn primary mobile-filter-sheet-action" id="applyMobileFiltersBtn" aria-label="Apply filters" title="Apply"><i data-lucide="check" aria-hidden="true"></i></button>
     </div>
     <div class="mobile-filter-groups" id="mobileFilterGroups"></div>
+    <div class="mobile-filter-global-actions" aria-label="All filters">
+      <button type="button" class="mobile-filter-global-action" id="selectAllMobileFiltersBtn"><i data-lucide="check-check" aria-hidden="true"></i><span>Select all</span></button>
+      <button type="button" class="mobile-filter-global-action danger" id="clearAllMobileFiltersBtn"><i data-lucide="x" aria-hidden="true"></i><span>Clear all</span></button>
+    </div>
   </div>
 </div>
 
@@ -1247,7 +1255,14 @@ function filterValues(key){
 
 function selectAllFilters(target){
   target = target || state;
-  mobileFilterRows().forEach(function(config){ target[config.key] = filterValues(config.key); });
+  mobileFilterRows().forEach(function(config){
+    var seen = {};
+    periodTx().forEach(function(t){
+      var value = config.getValue(t);
+      if (value) seen[value] = true;
+    });
+    target[config.key] = Object.keys(seen).sort(function(a, b){ return a.localeCompare(b); });
+  });
 }
 
 function selectionIsAll(key, values, selection){
@@ -3397,6 +3412,14 @@ function wire(){
   document.getElementById('mobileFiltersButton').addEventListener('click', openMobileFilters);
   document.getElementById('cancelMobileFiltersBtn').addEventListener('click', closeMobileFilters);
   document.getElementById('applyMobileFiltersBtn').addEventListener('click', applyMobileFilters);
+  document.getElementById('selectAllMobileFiltersBtn').addEventListener('click', function(){
+    selectAllFilters(mobileFilterDraft);
+    renderMobileFilters();
+  });
+  document.getElementById('clearAllMobileFiltersBtn').addEventListener('click', function(){
+    mobileFilterRows().forEach(function(config){ mobileFilterDraft[config.key] = []; });
+    renderMobileFilters();
+  });
   document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeMobileFilters(); });
   document.addEventListener('click', function(e){
     [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu']].forEach(function(pair){
