@@ -1265,7 +1265,7 @@ var state = {
 var charts = { hero: null, cat: null, balance: null };
 var filterSelectionsInitialized = false;
 var mobileFilterDraft = null;
-var mobileFilterExpanded = { types: true, statuses: false, cats: false, accounts: false, people: false };
+var mobileFilterExpanded = { types: false, statuses: false, cats: false, accounts: false, people: false };
 function lucideIcon(name){ return '<i data-lucide="' + name + '" aria-hidden="true"></i>'; }
 function refreshIcons(){ if (window.lucide) window.lucide.createIcons(); }
 
@@ -3601,6 +3601,7 @@ function wire(){
     option.addEventListener('click', function(){ applySort(option.dataset.mobileSort); closeMobileMenu('mobileSortFilter', 'mobileSortMenu'); });
   });
   function openMobileFilters(){
+    mobileFilterExpanded = { types: false, statuses: false, cats: false, accounts: false, people: false };
     mobileFilterDraft = {
       types: state.types.slice(), statuses: state.statuses.slice(), cats: state.cats.slice(), accounts: state.accounts.slice(), people: state.people.slice(),
       filterModes: Object.assign({}, state.filterModes)
@@ -3611,10 +3612,13 @@ function wire(){
     document.body.classList.add('mobile-filters-open');
     renderMobileFilters();
   }
-  function closeMobileFilters(){
+  function closeMobileFilters(outcome){
     mobileFilterDraft = null;
     document.getElementById('desktopFiltersButton').setAttribute('aria-expanded', 'false');
-    closeModalAnimated('mobileFilterOverlay', function(){ document.body.classList.remove('mobile-filters-open'); });
+    closeModalAnimated('mobileFilterOverlay', function(){
+      document.body.classList.remove('mobile-filters-open');
+      toast(outcome === 'applied' ? 'Filters applied' : 'Filters unchanged', outcome === 'applied');
+    });
   }
   function applyMobileFilters(){
     state.types = mobileFilterDraft.types.slice();
@@ -3625,13 +3629,13 @@ function wire(){
     state.filterModes = Object.assign({}, mobileFilterDraft.filterModes);
     state.txType = filterMode(state, 'types') === 'all' ? 'all' : (state.types[0] === 'Income' ? 'in' : 'out');
     renderAll();
-    closeMobileFilters();
+    closeMobileFilters('applied');
   }
   document.getElementById('mobileFiltersButton').addEventListener('click', openMobileFilters);
   document.getElementById('desktopFiltersButton').addEventListener('click', openMobileFilters);
-  document.getElementById('cancelMobileFiltersBtn').addEventListener('click', closeMobileFilters);
+  document.getElementById('cancelMobileFiltersBtn').addEventListener('click', function(){ closeMobileFilters('cancelled'); });
   document.getElementById('applyMobileFiltersBtn').addEventListener('click', applyMobileFilters);
-  document.getElementById('cancelDesktopFiltersBtn').addEventListener('click', closeMobileFilters);
+  document.getElementById('cancelDesktopFiltersBtn').addEventListener('click', function(){ closeMobileFilters('cancelled'); });
   document.getElementById('applyDesktopFiltersBtn').addEventListener('click', applyMobileFilters);
   document.getElementById('selectAllMobileFiltersBtn').addEventListener('click', function(){
     selectAllFilters(mobileFilterDraft);
@@ -3641,7 +3645,7 @@ function wire(){
     mobileFilterRows().forEach(function(config){ clearFilter(mobileFilterDraft, config.key); });
     renderMobileFilters();
   });
-  document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeMobileFilters(); });
+  document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeMobileFilters('cancelled'); });
   document.addEventListener('click', function(e){
     [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu']].forEach(function(pair){
       if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeFilterMenu(pair[0], pair[1]);
