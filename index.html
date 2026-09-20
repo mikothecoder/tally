@@ -100,15 +100,27 @@
   .brand-trigger:hover,.profile-trigger:hover,.settings-trigger:hover{background:var(--surface-2)}
   .brand-trigger:hover{background:transparent}
   .page-actions-right > button{box-shadow:0 2px 6px rgba(0,0,0,.06)}
-  .page-nav{position:sticky;top:68px;z-index:35;display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;max-width:calc(100vw - 32px);margin:-12px auto 24px;padding:5px;background:var(--surface);border-radius:var(--radius-pill);box-shadow:none;transition:box-shadow .56s cubic-bezier(.22,.72,.22,1),padding .56s cubic-bezier(.22,.72,.22,1)}
+  .page-nav{--page-nav-shadow:0 4px 12px rgba(0,0,0,.1);position:sticky;top:68px;z-index:35;display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;max-width:calc(100vw - 32px);margin:-12px auto 24px;padding:5px;background:var(--surface);border-radius:var(--radius-pill);box-shadow:none;transition:padding .56s cubic-bezier(.22,.72,.22,1)}
+  body:not(.light) .page-nav{--page-nav-shadow:0 4px 12px rgba(0,0,0,.18)}
   .page-nav button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:700;padding:8px 12px;cursor:pointer;transition:background-color .42s cubic-bezier(.22,.72,.22,1),color .42s cubic-bezier(.22,.72,.22,1),transform .42s cubic-bezier(.22,.72,.22,1)}
   .page-nav button:hover{color:var(--ink)}
   .page-nav button.on{background:var(--ink);color:var(--surface)}
   .page-nav.page-nav-pop{animation:page-nav-pop .58s cubic-bezier(.22,.72,.22,1)}
-  .page-nav.scrolled{box-shadow:0 4px 12px rgba(0,0,0,.1);animation:page-nav-float .56s cubic-bezier(.22,.72,.22,1)}
-  body:not(.light) .page-nav.scrolled{box-shadow:0 4px 12px rgba(0,0,0,.18)}
-  @keyframes page-nav-pop{0%{transform:scale(.96);opacity:.84}100%{transform:scale(1);opacity:1}}
-  @keyframes page-nav-float{0%{transform:translateY(-4px) scale(.97);opacity:.88}100%{transform:translateY(0) scale(1);opacity:1}}
+  .page-nav.scrolled{box-shadow:var(--page-nav-shadow);animation:page-nav-float .62s cubic-bezier(.22,.72,.22,1)}
+  @keyframes page-nav-pop{0%{transform:scale(.96)}100%{transform:scale(1)}}
+  @keyframes page-nav-float{0%{transform:translateY(-4px) scale(.97);box-shadow:0 0 0 rgba(0,0,0,0)}100%{transform:translateY(0) scale(1);box-shadow:var(--page-nav-shadow)}}
+  .page-stage{position:relative;min-width:0;overflow:hidden}
+  .page-stage > section{width:100%}
+  .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none}
+  .page-stage > section.page-entering{position:relative;z-index:2;background:var(--bg)}
+  .page-stage > section.page-entering.page-forward{animation:page-slide-in-right .42s cubic-bezier(.22,.8,.2,1) both}
+  .page-stage > section.page-leaving.page-forward{animation:page-slide-out-left .42s cubic-bezier(.22,.8,.2,1) both}
+  .page-stage > section.page-entering.page-back{animation:page-slide-in-left .42s cubic-bezier(.22,.8,.2,1) both}
+  .page-stage > section.page-leaving.page-back{animation:page-slide-out-right .42s cubic-bezier(.22,.8,.2,1) both}
+  @keyframes page-slide-in-right{from{transform:translateX(100%)}to{transform:translateX(0)}}
+  @keyframes page-slide-out-left{from{transform:translateX(0)}to{transform:translateX(-30%)}}
+  @keyframes page-slide-in-left{from{transform:translateX(-30%)}to{transform:translateX(0)}}
+  @keyframes page-slide-out-right{from{transform:translateX(0)}to{transform:translateX(100%)}}
 
 
   .theme-toggle{
@@ -747,6 +759,7 @@
         <button type="button" data-page="transactions">Transactions</button>
         <button type="button" data-page="settings">Settings</button>
       </nav>
+      <div class="page-stage" id="pageStage">
       <section id="dashboardPage">
         <h2 class="section-heading">Overview</h2>
         <div class="stat-cards">
@@ -945,6 +958,7 @@
           </div>
         </div>
       </section>
+      </div>
     </div>
   </div>
 </div>
@@ -2744,11 +2758,14 @@ function setProfileIdentity(name, avatarUrl){
   }
 }
 
+var activePage = 'overview';
+var pageTransitionTimer = null;
 function openPage(page){
   var pages = { overview: 'dashboardPage', transactions: 'transactionsPage', settings: 'settingsPage' };
-  Object.keys(pages).forEach(function(key){
-    document.getElementById(pages[key]).hidden = key !== page;
-  });
+  var order = { overview: 0, transactions: 1, settings: 2 };
+  if (!pages[page] || pageTransitionTimer) return;
+  var outgoing = document.getElementById(pages[activePage]);
+  var incoming = document.getElementById(pages[page]);
   document.querySelectorAll('#pageNav [data-page]').forEach(function(button){
     var active = button.dataset.page === page;
     button.classList.toggle('on', active);
@@ -2759,9 +2776,25 @@ function openPage(page){
   pageNav.classList.remove('page-nav-pop');
   void pageNav.offsetWidth;
   pageNav.classList.add('page-nav-pop');
-  if (page === 'overview'){
-    requestAnimationFrame(function(){ renderCharts(); });
+  if (page === activePage){
+    if (page === 'overview') requestAnimationFrame(function(){ renderCharts(); });
+    return;
   }
+  var forward = order[page] > order[activePage];
+  var stage = document.getElementById('pageStage');
+  stage.style.minHeight = outgoing.offsetHeight + 'px';
+  incoming.hidden = false;
+  outgoing.classList.add('page-leaving', forward ? 'page-forward' : 'page-back');
+  incoming.classList.add('page-entering', forward ? 'page-forward' : 'page-back');
+  activePage = page;
+  pageTransitionTimer = setTimeout(function(){
+    outgoing.hidden = true;
+    outgoing.className = '';
+    incoming.classList.remove('page-entering', 'page-forward', 'page-back');
+    stage.style.minHeight = '';
+    pageTransitionTimer = null;
+    if (page === 'overview') renderCharts();
+  }, 430);
 }
 
 function openSettings(){ openPage('settings'); }
