@@ -100,6 +100,10 @@
   .brand-trigger:hover,.profile-trigger:hover,.settings-trigger:hover{background:var(--surface-2)}
   .brand-trigger:hover{background:transparent}
   .page-actions-right > button{box-shadow:0 2px 6px rgba(0,0,0,.06)}
+  .page-nav{position:sticky;top:68px;z-index:35;display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:-12px 0 24px;transition:background-color .2s ease,box-shadow .2s ease,padding .2s ease,border-radius .2s ease}
+  .page-nav button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:700;padding:8px 12px;cursor:pointer;transition:background-color .2s ease,color .2s ease}
+  .page-nav button:hover{color:var(--ink)}
+  .page-nav button.on{background:var(--surface);color:var(--ink)}
 
 
   .theme-toggle{
@@ -570,6 +574,10 @@
     .settings-row{padding:14px 16px;align-items:flex-start}
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
     .page-actions-left,.page-actions-right{gap:8px}
+    .page-nav{top:60px;gap:4px;margin:-12px 0 20px}
+    .page-nav button{font-size:14px;padding:8px 11px}
+    .page-nav.scrolled{margin-left:0;padding:5px;background:color-mix(in srgb,var(--surface) 92%,transparent);border-radius:var(--radius-pill);box-shadow:0 5px 18px var(--menu-shadow);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    .page-nav.scrolled button{padding:7px 10px}
     .period-btn{width:36px;height:36px;padding:0;justify-content:center}
     .period-btn span{display:none}
     .txns-card{padding:14px}
@@ -709,6 +717,11 @@
           <button class="btn primary add-tx-btn" id="addTxBtn" type="button" aria-label="Add transaction" title="Add transaction"><i data-lucide="plus" aria-hidden="true"></i></button>
         </div>
       </div>
+      <nav class="page-nav" id="pageNav" aria-label="Pages">
+        <button type="button" class="on" data-page="overview" aria-current="page">Overview</button>
+        <button type="button" data-page="transactions">Transactions</button>
+        <button type="button" data-page="settings">Settings</button>
+      </nav>
       <section id="dashboardPage">
         <h2 class="section-heading">Overview</h2>
         <div class="stat-cards">
@@ -786,6 +799,9 @@
           </div>
         </div>
 
+      </section>
+
+      <section id="transactionsPage" hidden>
         <h2 class="section-heading">Transactions</h2>
         <div class="card txns-card">
           <div class="transaction-tools">
@@ -2703,10 +2719,24 @@ function setProfileIdentity(name, avatarUrl){
   }
 }
 
-function openSettings(){
-  document.getElementById('dashboardPage').hidden = true;
-  document.getElementById('settingsPage').hidden = false;
+function openPage(page){
+  var pages = { overview: 'dashboardPage', transactions: 'transactionsPage', settings: 'settingsPage' };
+  Object.keys(pages).forEach(function(key){
+    document.getElementById(pages[key]).hidden = key !== page;
+  });
+  document.querySelectorAll('#pageNav [data-page]').forEach(function(button){
+    var active = button.dataset.page === page;
+    button.classList.toggle('on', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  if (page === 'overview'){
+    requestAnimationFrame(function(){ renderCharts(); });
+  }
 }
+
+function openSettings(){ openPage('settings'); }
+function openTransactions(){ openPage('transactions'); }
 
 function openDashboard(){
   state.period = currentYM();
@@ -2714,8 +2744,7 @@ function openDashboard(){
   selectAllFilters();
   state.txType = 'all';
   document.getElementById('searchBox').value = '';
-  document.getElementById('settingsPage').hidden = true;
-  document.getElementById('dashboardPage').hidden = false;
+  openPage('overview');
   renderAll();
 }
 
@@ -3776,6 +3805,12 @@ function wire(){
     applyTheme(document.body.classList.contains('light') ? 'dark' : 'light', true);
   });
   document.getElementById('brandTrigger').addEventListener('click', openDashboard);
+  document.querySelectorAll('#pageNav [data-page]').forEach(function(button){
+    button.addEventListener('click', function(){ openPage(button.dataset.page); });
+  });
+  window.addEventListener('scroll', function(){
+    document.getElementById('pageNav').classList.toggle('scrolled', window.scrollY > 14);
+  }, { passive: true });
   document.getElementById('profileTrigger').addEventListener('click', openSettings);
   document.getElementById('settingsTrigger').addEventListener('click', openSettings);
 
