@@ -1865,15 +1865,16 @@ function toggleMobileFilterGroup(key){
   var group = document.querySelector('.mobile-filter-group[data-filter-group="' + key + '"]');
   if (!group) return;
   var list = document.getElementById('mobileFilterGroups');
-  var scrollTop = list.scrollTop;
+  var toggle = group.querySelector('.mobile-filter-group-toggle');
+  var anchoredTop = toggle.getBoundingClientRect().top;
   mobileFilterExpanded[key] = !mobileFilterExpanded[key];
   group.classList.toggle('is-expanded', mobileFilterExpanded[key]);
-  var toggle = group.querySelector('.mobile-filter-group-toggle');
   toggle.setAttribute('aria-expanded', String(mobileFilterExpanded[key]));
   toggle.querySelector('.mobile-filter-group-symbol').textContent = mobileFilterExpanded[key] ? '−' : '+';
   var started = performance.now();
   function keepHeadingStill(now){
-    list.scrollTop = scrollTop;
+    var offset = toggle.getBoundingClientRect().top - anchoredTop;
+    if (Math.abs(offset) > 0.25) list.scrollTop += offset;
     if (now - started < 240) requestAnimationFrame(keepHeadingStill);
   }
   requestAnimationFrame(keepHeadingStill);
