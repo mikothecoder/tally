@@ -528,10 +528,10 @@
     .mobile-filter-group-symbol{width:16px;color:var(--muted);font-size:19px;font-weight:400;line-height:1;text-align:center}
     .mobile-filter-group-content{min-height:0;overflow:hidden;padding:0}
     .mobile-filter-group.is-expanded .mobile-filter-group-content{padding:1px 0 14px}
-    .mobile-filter-group-actions{display:flex;align-items:center;gap:6px}
-    .mobile-filter-icon-action{width:27px;height:27px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--accent-soft-selected);color:var(--accent);cursor:pointer}
-    .mobile-filter-icon-action.danger{background:var(--bad-soft-selected);color:var(--bad)}
-    .mobile-filter-icon-action svg{width:14px;height:14px}
+    .mobile-filter-group-actions{display:flex;align-items:center;justify-content:space-between;margin:0 0 5px}
+    .mobile-filter-text-action{display:inline-flex;align-items:center;gap:4px;padding:7px 4px;background:transparent;border:0;color:var(--accent);font:inherit;font-size:12px;font-weight:400;cursor:pointer}
+    .mobile-filter-text-action.danger{color:var(--bad)}
+    .mobile-filter-text-action svg{width:14px;height:14px}
     .mobile-filter-choice{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:0;font-size:13px}
     .mobile-filter-choice input{accent-color:var(--accent)}
     .mobile-filter-choice .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -1908,25 +1908,23 @@ function renderMobileFilters(){
     toggle.innerHTML = '<h3>' + config.title + '</h3><span class="mobile-filter-group-summary">' + (selectedCount === values.length && values.length ? 'All' : selectedCount + ' selected') + '</span><span class="mobile-filter-group-symbol">' + (mobileFilterExpanded[config.key] ? '−' : '+') + '</span>';
     toggle.addEventListener('click', function(){ toggleMobileFilterGroup(config.key); });
     head.appendChild(toggle);
-    if (values.length){
-      var actions = document.createElement('div');
-      actions.className = 'mobile-filter-group-actions';
-      var clear = document.createElement('button');
-      clear.type = 'button'; clear.className = 'mobile-filter-icon-action danger';
-      clear.setAttribute('aria-label', 'Clear ' + config.title); clear.title = 'Clear'; clear.innerHTML = lucideIcon('x');
-      clear.addEventListener('click', function(){ mobileFilterDraft[config.key] = []; renderMobileFilters(); });
-      var selectAll = document.createElement('button');
-      selectAll.type = 'button'; selectAll.className = 'mobile-filter-icon-action';
-      selectAll.setAttribute('aria-label', 'Select all ' + config.title); selectAll.title = 'Select all'; selectAll.innerHTML = lucideIcon('check-check');
-      selectAll.addEventListener('click', function(){ mobileFilterDraft[config.key] = values.slice(); renderMobileFilters(); });
-      actions.appendChild(clear); actions.appendChild(selectAll); head.appendChild(actions);
-    }
     group.appendChild(head);
     var content = document.createElement('div');
     content.className = 'mobile-filter-group-content';
     if (!values.length){
       var empty = document.createElement('div'); empty.className = 'mobile-filter-empty'; empty.textContent = config.empty;
     } else {
+      var actions = document.createElement('div');
+      actions.className = 'mobile-filter-group-actions';
+      var selectAll = document.createElement('button');
+      selectAll.type = 'button'; selectAll.className = 'mobile-filter-text-action';
+      selectAll.setAttribute('aria-label', 'Select all ' + config.title); selectAll.innerHTML = lucideIcon('check-check') + '<span>Select all</span>';
+      selectAll.addEventListener('click', function(){ mobileFilterDraft[config.key] = values.slice(); renderMobileFilters(); });
+      var clear = document.createElement('button');
+      clear.type = 'button'; clear.className = 'mobile-filter-text-action danger';
+      clear.setAttribute('aria-label', 'Clear ' + config.title); clear.innerHTML = lucideIcon('x') + '<span>Clear</span>';
+      clear.addEventListener('click', function(){ mobileFilterDraft[config.key] = []; renderMobileFilters(); });
+      actions.appendChild(selectAll); actions.appendChild(clear); content.appendChild(actions);
       values.forEach(function(value){
         var row = document.createElement('label'); row.className = 'mobile-filter-choice';
         var checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = (mobileFilterDraft || state)[config.key].indexOf(value) !== -1;
