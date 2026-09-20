@@ -1613,6 +1613,10 @@ function renderPeriods(){
 function isMobileActionDock(){
   return window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches;
 }
+function usesSafariExpandedDock(){
+  var ua = navigator.userAgent || '';
+  return /Safari/i.test(ua) && !/Chrome|CriOS|Chromium|Android|Edg/i.test(ua);
+}
 function syncMobileActionDockWidth(animate, fromSizes){
   var dock = document.querySelector('.page-actions');
   var period = dock && dock.querySelector('.period-btn');
@@ -4048,6 +4052,15 @@ function wire(){
   var actionBarLockedUntil = 0;
   function setActionBarCompact(compact){
     var dock = document.querySelector('.page-actions');
+    // WebKit keeps the useful expanded date control at all scroll positions.
+    // This avoids resizing its pill during a scroll altogether.
+    if (usesSafariExpandedDock()){
+      if (dock.classList.contains('action-bar-compact')){
+        dock.classList.remove('action-bar-compact');
+        syncMobileActionDockWidth(false);
+      }
+      return;
+    }
     if (dock.classList.contains('action-bar-compact') === compact) return;
     var period = dock.querySelector('.period-btn');
     var fromSizes = {
