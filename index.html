@@ -262,13 +262,11 @@
   .field input:focus,.field select:focus,.status-trigger:focus{outline:none;border-color:var(--accent)}
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  /* Keep the category/status row structurally identical on desktop. This
-     prevents the add-transaction card from changing height when income
-     hides the status control. The placeholder is intentionally unavailable
-     and invisible; mobile retains its full-width income category below. */
+  /* Income retains its full-width category field on desktop. The modal card
+     height is held separately in JavaScript, using the expense layout. */
   @media (min-width:721px){
-    #addModal .status-field-placeholder{display:flex !important;visibility:hidden;pointer-events:none}
-    #addModal #categoryField.income-category-field{grid-column:auto !important}
+    #addModal .status-field-placeholder{display:none !important}
+    #addModal #categoryField.income-category-field{grid-column:1 / -1 !important}
   }
   .seg{position:relative;display:flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden}
   .seg-indicator{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 4px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translate3d(0,0,0);will-change:transform,background-color}
@@ -2851,11 +2849,15 @@ function lockDesktopAddModalHeight(){
   var isIncome = addTxType === 'in';
   if (isIncome){
     statusField.hidden = false;
+    statusField.classList.remove('status-field-placeholder');
+    categoryField.classList.remove('income-category-field');
     categoryField.style.gridColumn = '';
   }
   var height = Math.ceil(card.offsetHeight);
   if (isIncome){
     statusField.hidden = true;
+    statusField.classList.add('status-field-placeholder');
+    categoryField.classList.add('income-category-field');
     categoryField.style.gridColumn = '1 / -1';
   }
   card.style.height = height + 'px';
