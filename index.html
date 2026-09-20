@@ -1607,7 +1607,30 @@ function renderPeriods(){
   if (lbl){
     lbl.textContent = getPeriodLabel(state.period);
   }
-
+  syncMobileActionDockWidth(true);
+}
+function isMobileActionDock(){
+  return window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches;
+}
+function syncMobileActionDockWidth(animate){
+  var dock = document.querySelector('.page-actions');
+  if (!dock) return;
+  if (!isMobileActionDock()){
+    dock.style.width = '';
+    return;
+  }
+  var current = dock.getBoundingClientRect().width;
+  dock.style.transition = 'none';
+  dock.style.width = '';
+  var target = dock.getBoundingClientRect().width;
+  dock.style.width = current + 'px';
+  void dock.offsetWidth;
+  dock.style.transition = '';
+  if (!animate || Math.abs(target - current) < 1){
+    dock.style.width = target + 'px';
+    return;
+  }
+  requestAnimationFrame(function(){ dock.style.width = target + 'px'; });
 }
 
 function periodIsCurrent(){
@@ -3980,6 +4003,7 @@ function wire(){
     var dock = document.querySelector('.page-actions');
     if (dock.classList.contains('action-bar-compact') === compact) return;
     dock.classList.toggle('action-bar-compact', compact);
+    syncMobileActionDockWidth(true);
     actionBarLockedUntil = performance.now() + 620;
   }
   function setMobilePageNavHidden(hidden){
@@ -4079,7 +4103,10 @@ function wire(){
 applyTheme(storedTheme(), false);
 wire();
 requestAnimationFrame(function(){ updatePageNavIndicator(true); });
-window.addEventListener('resize', updatePageNavIndicator);
+window.addEventListener('resize', function(){
+  updatePageNavIndicator(true);
+  syncMobileActionDockWidth(false);
+});
 
 var linkError = parseAuthErrorFromUrl();
 var recoveryLink = linkError ? null : detectRecoveryLink();
