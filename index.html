@@ -1613,10 +1613,6 @@ function renderPeriods(){
 function isMobileActionDock(){
   return window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches;
 }
-function usesSafariPillCrossfade(){
-  var ua = navigator.userAgent || '';
-  return /Safari/i.test(ua) && !/Chrome|CriOS|Chromium|Android|Edg/i.test(ua);
-}
 function syncMobileActionDockWidth(animate, fromSizes){
   var dock = document.querySelector('.page-actions');
   var period = dock && dock.querySelector('.period-btn');
@@ -1652,36 +1648,6 @@ function syncMobileActionDockWidth(animate, fromSizes){
     period.style.width = targetPeriodWidth + 'px';
     dock.style.width = targetDockWidth + 'px';
     if (label) label.style.opacity = compact ? '0' : '1';
-    return;
-  }
-  if (usesSafariPillCrossfade()){
-    // WebKit glitches when the live control's width is animated. Keep the
-    // dock's resize, but swap between two fixed date-control shapes instead.
-    period.getAnimations().forEach(function(animation){ animation.cancel(); });
-    dock.getAnimations().forEach(function(animation){ animation.cancel(); });
-    period.style.transition = 'none';
-    dock.style.transition = 'none';
-    var fadeOut = period.animate([{ opacity:1 }, { opacity:0 }], { duration:120, easing:'ease-out', fill:'forwards' });
-    fadeOut.onfinish = function(){
-      period.style.opacity = '0';
-      fadeOut.cancel();
-      period.style.width = targetPeriodWidth + 'px';
-      dock.style.width = targetDockWidth + 'px';
-      if (label) label.style.opacity = compact ? '0' : '1';
-      var dockMotion = dock.animate([{ width:currentDockWidth + 'px' }, { width:targetDockWidth + 'px' }], { duration:600, easing:'cubic-bezier(.22,.72,.22,1)', fill:'forwards' });
-      var fadeIn = period.animate([{ opacity:0 }, { opacity:1 }], { duration:180, delay:70, easing:'ease-out', fill:'forwards' });
-      dockMotion.onfinish = function(){
-        try { if (dockMotion.commitStyles) dockMotion.commitStyles(); } catch (e) {}
-        dockMotion.cancel();
-        dock.style.transition = '';
-      };
-      fadeIn.onfinish = function(){
-        try { if (fadeIn.commitStyles) fadeIn.commitStyles(); } catch (e) {}
-        fadeIn.cancel();
-        period.style.opacity = '1';
-        period.style.transition = '';
-      };
-    };
     return;
   }
   period.getAnimations().forEach(function(animation){ animation.cancel(); });
