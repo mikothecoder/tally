@@ -517,8 +517,8 @@
     .mobile-filter-sheet{position:relative;width:100%;max-width:none;height:78vh;max-height:78vh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;padding:0 16px calc(20px + env(safe-area-inset-bottom));align-self:flex-end}
     .mobile-filter-overlay{align-items:flex-end;padding:0}
     #mobileFilterOverlay:not([hidden]) .modal-card,#dateRangeModal:not([hidden]) .modal-card{animation:bottom-sheet-in .3s cubic-bezier(.2,.8,.2,1)}
-    .mobile-filter-sheet-head{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,0));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-    body.light .mobile-filter-sheet-head{background:linear-gradient(to bottom,rgba(255,255,255,.84),rgba(255,255,255,0))}
+    .mobile-filter-sheet-head{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0))}
+    body.light .mobile-filter-sheet-head{background:linear-gradient(to bottom,rgba(255,255,255,.68),rgba(255,255,255,0))}
     .mobile-filter-sheet-head h2{margin:0;font-size:17px}
     .mobile-filter-groups{display:flex;flex:1;min-height:0;flex-direction:column;gap:18px;overflow:auto;padding:68px 2px 0}
     .mobile-filter-group{display:grid;grid-template-rows:auto 0fr;border-bottom:1px solid var(--line);transition:grid-template-rows .26s cubic-bezier(.2,.8,.2,1)}
@@ -569,10 +569,11 @@
     #addModal .field input[type="date"]{height:44px;min-height:0;-webkit-appearance:none;appearance:none}
     #addModal .seg button{padding:12px 0;font-size:14px}
     #addModal .category-menu{max-height:150px}
-    #addModal .modal-actions{order:-1;position:sticky;top:-20px;z-index:6;isolation:isolate;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:transparent;border-bottom:0}
-    #addModal .modal-actions::before{content:'';position:absolute;inset:0;z-index:-1;opacity:0;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);mask-image:linear-gradient(to top,transparent,black);-webkit-mask-image:linear-gradient(to top,transparent,black);transition:opacity .35s ease}
+    #addModal .modal-actions{order:-1;position:sticky;top:-20px;z-index:6;isolation:isolate;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0));border-bottom:0}
+    #addModal .modal-actions::before{content:'';position:absolute;inset:0;z-index:-1;opacity:0;mask-image:linear-gradient(to top,transparent,black);-webkit-mask-image:linear-gradient(to top,transparent,black);transition:opacity .35s ease}
     #addModal .modal-card.scrolled .modal-actions::before{opacity:1}
     body:not(.light) #addModal .modal-actions::before{background:rgba(0,0,0,.45)}
+    body.light #addModal .modal-actions{background:linear-gradient(to bottom,rgba(255,255,255,.68),rgba(255,255,255,0))}
     body.light #addModal .modal-actions::before{background:rgba(255,255,255,.68)}
     #addModal .modal-actions .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center}
     #addModal .modal-actions .btn svg{display:block;width:19px;height:19px}
@@ -588,10 +589,11 @@
     .date-range-card{width:100%;max-width:none;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));align-self:flex-end}
     #dateRangeModal{align-items:flex-end;padding:0}
     #dateRangeModal{overscroll-behavior:contain}
-    #dateRangeModal .modal-actions{order:-1;position:sticky;top:-20px;z-index:6;isolation:isolate;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:transparent}
-    #dateRangeModal .modal-actions::before{content:'';position:absolute;inset:0;z-index:-1;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);mask-image:linear-gradient(to top,transparent,black);-webkit-mask-image:linear-gradient(to top,transparent,black)}
+    #dateRangeModal .modal-actions{order:-1;position:sticky;top:-20px;z-index:6;isolation:isolate;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0))}
+    #dateRangeModal .modal-actions::before{content:'';position:absolute;inset:0;z-index:-1;mask-image:linear-gradient(to top,transparent,black);-webkit-mask-image:linear-gradient(to top,transparent,black)}
     body:not(.light) #dateRangeModal .modal-actions::before{background:rgba(0,0,0,.45)}
     body.light #dateRangeModal .modal-actions::before{background:rgba(255,255,255,.68)}
+    body.light #dateRangeModal .modal-actions{background:linear-gradient(to bottom,rgba(255,255,255,.68),rgba(255,255,255,0))}
     #dateRangeModal .modal-actions .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--surface-2);color:var(--ink)}
     #dateRangeModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     #dateRangeModal .modal-actions .btn svg{display:block;width:19px;height:19px}
