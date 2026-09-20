@@ -2767,7 +2767,6 @@ function updatePageNavIndicator(immediate){
     var targetWidth = active.offsetWidth;
     var previousX = nav._indicatorX;
     indicator.getAnimations().forEach(function(animation){ animation.cancel(); });
-    nav.querySelectorAll('.page-nav-indicator-exit').forEach(function(exit){ exit.remove(); });
     if (immediate || previousX == null || previousX === targetX){
       indicator.style.width = targetWidth + 'px';
       indicator.style.transform = 'translate3d(' + targetX + 'px,0,0)';
@@ -2775,29 +2774,14 @@ function updatePageNavIndicator(immediate){
       nav._indicatorX = targetX;
       return;
     }
-    var isMobile = nav.id === 'mobilePageNav';
-    if (isMobile){
-      var outgoing = indicator.cloneNode(false);
-      outgoing.className = 'page-nav-indicator page-nav-indicator-exit';
-      outgoing.style.width = indicator.offsetWidth + 'px';
-      outgoing.style.transform = 'translate3d(' + previousX + 'px,0,0)';
-      outgoing.style.opacity = '1';
-      nav.appendChild(outgoing);
-      indicator.style.width = targetWidth + 'px';
-      indicator.style.transform = 'translate3d(' + targetX + 'px,0,0)';
-      indicator.style.opacity = '0';
-      outgoing.animate([{ opacity:1 }, { opacity:0 }], { duration:170, easing:'ease-out', fill:'forwards' }).onfinish = function(){ outgoing.remove(); };
-      var fadeIn = indicator.animate([{ opacity:0 }, { opacity:1 }], { duration:210, easing:'ease-in', fill:'forwards' });
-      fadeIn.onfinish = function(){ indicator.style.opacity = '1'; fadeIn.cancel(); };
-    } else {
-      var fromTransform = 'translate3d(' + previousX + 'px,0,0)';
-      var toTransform = 'translate3d(' + targetX + 'px,0,0)';
-      indicator.style.width = targetWidth + 'px';
-      indicator.style.transform = fromTransform;
-      void indicator.offsetWidth;
-      var motion = indicator.animate([{ transform:fromTransform }, { transform:toTransform }], { duration:360, easing:'cubic-bezier(.22,.8,.2,1)', fill:'forwards' });
-      motion.onfinish = function(){ indicator.style.transform = toTransform; motion.cancel(); };
-    }
+    var fromTransform = 'translate3d(' + previousX + 'px,0,0)';
+    var toTransform = 'translate3d(' + targetX + 'px,0,0)';
+    indicator.style.width = targetWidth + 'px';
+    indicator.style.transform = fromTransform;
+    indicator.style.opacity = '1';
+    void indicator.offsetWidth;
+    var motion = indicator.animate([{ transform:fromTransform }, { transform:toTransform }], { duration:360, easing:'cubic-bezier(.22,.8,.2,1)', fill:'forwards' });
+    motion.onfinish = function(){ indicator.style.transform = toTransform; motion.cancel(); };
     nav._indicatorX = targetX;
   });
 }
