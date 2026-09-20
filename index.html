@@ -4173,7 +4173,11 @@ wire();
 requestAnimationFrame(function(){ updatePageNavIndicator(true); });
 window.addEventListener('resize', function(){
   updatePageNavIndicator(true);
-  syncMobileActionDockWidth(false);
+  // iOS emits resize events while its browser chrome settles after a scroll.
+  // The dock already has an explicit pixel width, so recalculating it here
+  // only creates a final visible correction. Desktop/orientation changes still
+  // clear the mobile inline dimensions normally.
+  if (!isMobileActionDock()) syncMobileActionDockWidth(false);
 });
 
 var linkError = parseAuthErrorFromUrl();
