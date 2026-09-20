@@ -262,6 +262,14 @@
   .field input:focus,.field select:focus,.status-trigger:focus{outline:none;border-color:var(--accent)}
   .field input:disabled{color:var(--muted);cursor:not-allowed;opacity:.7}
   .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  /* Keep the category/status row structurally identical on desktop. This
+     prevents the add-transaction card from changing height when income
+     hides the status control. The placeholder is intentionally unavailable
+     and invisible; mobile retains its full-width income category below. */
+  @media (min-width:721px){
+    #addModal .status-field-placeholder{display:flex !important;visibility:hidden;pointer-events:none}
+    #addModal #categoryField.income-category-field{grid-column:auto !important}
+  }
   .seg{position:relative;display:flex;border:1px solid var(--line);border-radius:var(--radius-pill);overflow:hidden}
   .seg-indicator{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 4px);border-radius:var(--radius-pill);background:var(--bad-soft-selected);transform:translate3d(0,0,0);will-change:transform,background-color}
   .seg button{
@@ -2750,7 +2758,9 @@ function openAddModal(){
 }
 function closeAddModal(discarded){
   closeModalAnimated('addModal', function(){
-    document.querySelector('#addModal .modal-card').style.minHeight = '';
+    var card = document.querySelector('#addModal .modal-card');
+    card.style.minHeight = '';
+    card.style.height = '';
     if (discarded) setTimeout(function(){ toast('No changes were made', true); }, 120);
   });
 }
@@ -2788,12 +2798,18 @@ function setAddTxType(type){
   }
   inBtn.className = type === 'in' ? 'on in-on' : '';
   outBtn.className = type === 'out' ? 'on out-on' : '';
-  document.getElementById('statusField').hidden = type === 'in';
-  document.getElementById('categoryField').style.gridColumn = type === 'in' ? '1 / -1' : '';
+  var statusField = document.getElementById('statusField');
+  var categoryField = document.getElementById('categoryField');
+  var isIncome = type === 'in';
+  statusField.hidden = isIncome;
+  statusField.classList.toggle('status-field-placeholder', isIncome);
+  categoryField.classList.toggle('income-category-field', isIncome);
+  categoryField.style.gridColumn = isIncome ? '1 / -1' : '';
   document.getElementById('fCategoryLabel').innerHTML = (type === 'in' ? 'Income category' : 'Expense category') + ' <span class="required-marker">*</span>';
   document.getElementById('fCategory').placeholder = 'Select or add new';
   fillCategoryList();
   if (type === 'in') setStatus('normal');
+  if (!document.getElementById('addModal').hidden) requestAnimationFrame(lockDesktopAddModalHeight);
 }
 
 function openTransactionModal(t){
@@ -2825,9 +2841,11 @@ function lockDesktopAddModalHeight(){
   var card = document.querySelector('#addModal .modal-card');
   if (window.matchMedia('(max-width:720px)').matches){
     card.style.minHeight = '';
+    card.style.height = '';
     return;
   }
   card.style.minHeight = '';
+  card.style.height = '';
   var statusField = document.getElementById('statusField');
   var categoryField = document.getElementById('categoryField');
   var isIncome = addTxType === 'in';
@@ -2835,12 +2853,12 @@ function lockDesktopAddModalHeight(){
     statusField.hidden = false;
     categoryField.style.gridColumn = '';
   }
-  var height = Math.ceil(card.getBoundingClientRect().height);
+  var height = Math.ceil(card.offsetHeight);
   if (isIncome){
     statusField.hidden = true;
     categoryField.style.gridColumn = '1 / -1';
   }
-  card.style.minHeight = height + 'px';
+  card.style.height = height + 'px';
 }
 
 function postTransaction(payload){
