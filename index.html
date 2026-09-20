@@ -244,6 +244,7 @@
   .filter-trigger{position:relative;display:inline-flex;align-items:center;gap:6px;min-width:0;padding:0 29px 0 10px;text-align:left}
   .filter-trigger:hover{background:var(--control-hover);border-color:var(--line)}
   .filter-trigger.has-filter{background:var(--accent-soft-selected);border-color:var(--accent-fill);color:var(--accent);font-weight:400}
+  .filter-trigger.has-filter::after{border-color:var(--accent)}
   .filter-icon{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px;color:var(--muted)}
   .filter-icon svg{width:13px;height:13px}
   .filter-trigger.has-filter .filter-icon{color:var(--accent)}
@@ -574,6 +575,7 @@
     .mobile-filter-icon{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
     .mobile-filter-icon svg{width:14px;height:14px}
     .mobile-filter-trigger.has-filter{background:var(--accent-soft-selected);border-color:var(--accent-fill);color:var(--accent);font-weight:400}
+    .mobile-filter-trigger.has-filter::after{border-color:var(--accent)}
     .mobile-filter-trigger.has-filter .mobile-filter-icon{color:var(--accent)}
     .mobile-filter-trigger::after{content:'';position:absolute;right:11px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
     .mobile-filter-trigger[aria-expanded="true"]::after{transform:translateY(-30%) rotate(225deg)}
@@ -787,7 +789,7 @@
             </div>
             <div class="txn-filters">
             <div class="txn-filter filter-panel-launcher">
-              <button type="button" class="filter-trigger" id="desktopFiltersButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="list-filter" aria-hidden="true"></i></span><span>Filters</span></button>
+              <button type="button" class="filter-trigger" id="desktopFiltersButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="list-filter" aria-hidden="true"></i></span><span>All</span></button>
             </div>
             <div class="txn-filter">
               <button type="button" class="filter-trigger" id="txnTypeFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="circle-dollar-sign" aria-hidden="true"></i></span><span>All</span></button>
@@ -825,7 +827,7 @@
             </div>
           <div class="mobile-filter-bar" aria-label="Transaction filters">
             <div class="mobile-filter-control">
-              <button type="button" class="mobile-filter-trigger" id="mobileFiltersButton"><span class="mobile-filter-icon"><i data-lucide="list-filter" aria-hidden="true"></i></span><span>Filters</span></button>
+              <button type="button" class="mobile-filter-trigger" id="mobileFiltersButton"><span class="mobile-filter-icon"><i data-lucide="list-filter" aria-hidden="true"></i></span><span>All</span></button>
             </div>
             <div class="mobile-filter-control">
               <button type="button" class="mobile-filter-trigger" id="mobileSortFilter" aria-expanded="false"><span class="mobile-filter-icon"><i data-lucide="arrow-down-up" aria-hidden="true"></i></span><span>Newest</span></button>
@@ -1847,7 +1849,7 @@ function renderFilterTriggers(){
   var typeLabel = selectionIsAll('types', ['Income', 'Expense'], state.types, state) ? 'All' : (state.types.length === 1 ? state.types[0] : state.types.length + ' selected');
   setFilterTrigger('txnTypeFilter', 'circle-dollar-sign', typeLabel, !selectionIsAll('types', ['Income', 'Expense'], state.types, state));
   var activeGroups = mobileFilterRows().filter(function(config){ return filterMode(state, config.key) !== 'all'; }).length;
-  setFilterTrigger('desktopFiltersButton', 'list-filter', activeGroups ? activeGroups + ' filtered' : 'Filters', activeGroups > 0);
+  setFilterTrigger('desktopFiltersButton', 'list-filter', activeGroups ? activeGroups + ' filtered' : 'All', activeGroups > 0);
   setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(state.sort), state.sort !== 'date');
 }
 
@@ -2037,7 +2039,7 @@ function renderMobileFilters(){
   var activeCount = mobileFilterRows().reduce(function(total, config){
     return total + (filterMode(state, config.key) === 'all' ? 0 : 1);
   }, 0);
-  setMobileFilterTrigger('mobileFiltersButton', 'list-filter', activeCount ? activeCount + ' filtered' : 'Filters', activeCount > 0);
+  setMobileFilterTrigger('mobileFiltersButton', 'list-filter', activeCount ? activeCount + ' filtered' : 'All', activeCount > 0);
   setMobileFilterTrigger('mobileSortFilter', 'arrow-down-up', sortLabel(state.sort), state.sort !== 'date');
   var groups = document.getElementById('mobileFilterGroups');
   groups.innerHTML = '';
