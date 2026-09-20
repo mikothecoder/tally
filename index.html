@@ -102,13 +102,14 @@
   .page-actions-right > button{box-shadow:0 2px 6px rgba(0,0,0,.06)}
   .page-nav{--page-nav-shadow:0 4px 12px rgba(0,0,0,.1);position:sticky;top:68px;z-index:35;display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;max-width:calc(100vw - 32px);margin:-12px auto 24px;padding:5px;background:var(--surface);border-radius:var(--radius-pill);box-shadow:none;transition:padding .56s cubic-bezier(.22,.72,.22,1)}
   body:not(.light) .page-nav{--page-nav-shadow:0 4px 12px rgba(0,0,0,.18)}
-  .page-nav button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:700;padding:8px 12px;cursor:pointer;transition:background-color .42s cubic-bezier(.22,.72,.22,1),color .42s cubic-bezier(.22,.72,.22,1),transform .42s cubic-bezier(.22,.72,.22,1)}
+  .page-nav button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:700;padding:8px 12px;cursor:pointer;transition:background-color .42s cubic-bezier(.22,.72,.22,1),color .42s cubic-bezier(.22,.72,.22,1),transform .42s cubic-bezier(.22,.72,.22,1)}
   .page-nav button:hover{color:var(--ink)}
+  .page-nav-logo{width:16px;height:16px;border-radius:50%;object-fit:cover}
   .page-nav button.on{background:var(--ink);color:var(--surface)}
   .page-nav.page-nav-pop{animation:page-nav-pop .58s cubic-bezier(.22,.72,.22,1)}
   .page-nav.scrolled{box-shadow:var(--page-nav-shadow);animation:page-nav-float .62s cubic-bezier(.22,.72,.22,1)}
   @keyframes page-nav-pop{0%{transform:scale(.96)}100%{transform:scale(1)}}
-  @keyframes page-nav-float{0%{transform:translateY(-4px) scale(.97);box-shadow:0 0 0 rgba(0,0,0,0)}100%{transform:translateY(0) scale(1);box-shadow:var(--page-nav-shadow)}}
+  @keyframes page-nav-float{0%{transform:translateY(-3px);box-shadow:0 0 0 rgba(0,0,0,0)}100%{transform:translateY(0);box-shadow:var(--page-nav-shadow)}}
   .page-stage{position:relative;min-width:0;overflow:hidden}
   .page-stage > section{width:100%}
   .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none}
@@ -599,19 +600,16 @@
 
     /* Mobile action dock: contextual controls stay above the safe area. */
     .content{padding-bottom:132px}
-    .page-actions{position:fixed;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;z-index:45;width:324px;margin:0;padding:6px;overflow:hidden;transform:translate3d(-50%,0,0);background:rgba(114,114,121,.24);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-pill);box-shadow:0 10px 24px var(--menu-shadow);backdrop-filter:blur(9px) saturate(112%);-webkit-backdrop-filter:blur(9px) saturate(112%);will-change:width,transform;transition:width .6s cubic-bezier(.22,.72,.22,1)}
+    .page-actions{position:fixed;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;z-index:45;width:264px;margin:0;padding:6px;overflow:hidden;transform:translate3d(-50%,0,0);background:rgba(114,114,121,.24);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-pill);box-shadow:0 10px 24px var(--menu-shadow);backdrop-filter:blur(9px) saturate(112%);-webkit-backdrop-filter:blur(9px) saturate(112%);will-change:width,transform;transition:width .6s cubic-bezier(.22,.72,.22,1)}
     body.light .page-actions{background:rgba(190,190,196,.38);border-color:rgba(255,255,255,.48)}
     .page-actions-left,.page-actions-right{flex:0 0 auto;gap:6px}
     .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
-    .page-actions .brand-trigger,.page-actions .theme-toggle,.page-actions .add-tx-btn{width:52px;height:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none;transform:translateZ(0)}
-    .page-actions .brand-trigger{display:inline-flex}
-    .page-actions .brand-trigger:hover{background:var(--surface)}
-    .page-actions .brand-trigger img{width:30px;height:30px}
+    .page-actions .theme-toggle,.page-actions .add-tx-btn{width:52px;height:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none;transform:translateZ(0)}
     .page-actions .add-tx-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     .page-actions .period-btn{position:relative;width:136px;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1)}
     .page-actions .period-btn svg{position:absolute;left:19px;width:14px;height:14px;transform:translateZ(0)}
     .page-actions .period-btn span{display:inline-block;max-width:84px;margin-left:44px;opacity:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:translate3d(0,0,0);transition:max-width .52s cubic-bezier(.22,.72,.22,1),opacity .34s ease,transform .52s cubic-bezier(.22,.72,.22,1)}
-    .page-actions.action-bar-compact{width:240px}
+    .page-actions.action-bar-compact{width:180px}
     .page-actions.action-bar-compact .period-btn{width:52px}
     .page-actions.action-bar-compact .period-btn span{max-width:0;opacity:0;transform:translate3d(8px,0,0)}
     #dashboardPage > .section-heading:first-child,#transactionsPage > .section-heading:first-child,#settingsPage .page-title,#settingsPage .settings-intro{display:none}
@@ -738,9 +736,6 @@
   <div class="main">
     <div class="content">
       <div class="page-actions">
-        <div class="page-actions-left">
-          <button class="brand-trigger" id="brandTrigger" type="button" aria-label="Go to dashboard"><img src="tally.png" alt="Gagtally"></button>
-        </div>
         <div class="page-actions-right">
           <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
             <i data-lucide="calendar-days" aria-hidden="true"></i>
@@ -755,7 +750,7 @@
         </div>
       </div>
       <nav class="page-nav" id="pageNav" aria-label="Pages">
-        <button type="button" class="on" data-page="overview" aria-current="page">Overview</button>
+        <button type="button" class="on" data-page="overview" aria-current="page"><img class="page-nav-logo" src="tally.png" alt="">Overview</button>
         <button type="button" data-page="transactions">Transactions</button>
         <button type="button" data-page="settings">Settings</button>
       </nav>
@@ -3866,9 +3861,11 @@ function wire(){
   document.getElementById('themeToggle').addEventListener('click', function(){
     applyTheme(document.body.classList.contains('light') ? 'dark' : 'light', true);
   });
-  document.getElementById('brandTrigger').addEventListener('click', openDashboard);
   document.querySelectorAll('#pageNav [data-page]').forEach(function(button){
-    button.addEventListener('click', function(){ openPage(button.dataset.page); });
+    button.addEventListener('click', function(){
+      if (button.dataset.page === 'overview') openDashboard();
+      else openPage(button.dataset.page);
+    });
   });
   var lastActionBarScrollY = window.scrollY;
   var actionBarTravel = 0;
