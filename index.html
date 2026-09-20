@@ -1613,7 +1613,7 @@ function renderPeriods(){
 function isMobileActionDock(){
   return window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches;
 }
-function syncMobileActionDockWidth(animate){
+function syncMobileActionDockWidth(animate, fromSizes){
   var dock = document.querySelector('.page-actions');
   var period = dock && dock.querySelector('.period-btn');
   var label = period && period.querySelector('#periodLabel');
@@ -1624,8 +1624,11 @@ function syncMobileActionDockWidth(animate){
     if (label) label.style.opacity = '';
     return;
   }
-  var currentDockWidth = dock.getBoundingClientRect().width;
-  var currentPeriodWidth = period.getBoundingClientRect().width;
+  // When the compact class has just changed, CSS has already changed the
+  // element's target width. Use the dimensions captured immediately before
+  // that class change so the pill has one uninterrupted start-to-end motion.
+  var currentDockWidth = fromSizes && fromSizes.dock || dock.getBoundingClientRect().width;
+  var currentPeriodWidth = fromSizes && fromSizes.period || period.getBoundingClientRect().width;
   var measure = dock.cloneNode(true);
   var measurePeriod = measure.querySelector('.period-btn');
   measure.style.width = '';
@@ -1662,7 +1665,7 @@ function syncMobileActionDockWidth(animate){
   var dockMotion = dock.animate([{ width:currentDockWidth + 'px' }, { width:targetDockWidth + 'px' }], timing);
   var labelMotion = null;
   if (label && !compact){
-    labelMotion = label.animate([{ opacity:0, offset:0 }, { opacity:0, offset:.38 }, { opacity:1, offset:1 }], { duration:600, easing:'ease-out', fill:'forwards' });
+    labelMotion = label.animate([{ opacity:0 }, { opacity:1 }], { duration:420, easing:'ease-out', fill:'forwards' });
   }
   periodMotion.onfinish = function(){
     period.style.width = targetPeriodWidth + 'px';
@@ -4046,8 +4049,13 @@ function wire(){
   function setActionBarCompact(compact){
     var dock = document.querySelector('.page-actions');
     if (dock.classList.contains('action-bar-compact') === compact) return;
+    var period = dock.querySelector('.period-btn');
+    var fromSizes = {
+      dock: dock.getBoundingClientRect().width,
+      period: period.getBoundingClientRect().width
+    };
     dock.classList.toggle('action-bar-compact', compact);
-    syncMobileActionDockWidth(true);
+    syncMobileActionDockWidth(true, fromSizes);
     actionBarLockedUntil = performance.now() + 620;
   }
   function setMobilePageNavHidden(hidden){
