@@ -240,6 +240,8 @@
   .txn-filter{position:relative}
   .filter-drawer-actions{display:none}
   .mobile-filter-bar{display:none}
+  .export-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+  .export-btn svg{width:16px;height:16px;stroke-width:2.2}
   .txn-filter select,.filter-trigger{height:36px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12.5px;padding:0 11px;cursor:pointer}
   .filter-trigger{position:relative;display:inline-flex;align-items:center;gap:6px;min-width:0;padding:0 29px 0 10px;text-align:left}
   .filter-trigger:hover{background:var(--control-hover);border-color:var(--line)}
@@ -571,14 +573,14 @@
     .mobile-filter-bar{display:flex;flex:0 0 auto;gap:7px;margin:0;overflow:visible}
     .mobile-filter-bar::-webkit-scrollbar{display:none}
     .mobile-filter-control{position:relative;flex:0 0 auto;min-width:0}
-    .mobile-filter-trigger{height:36px;display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12px;padding:0 28px 0 10px;text-align:left;white-space:nowrap;position:relative;cursor:pointer}
+    .mobile-filter-trigger{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12px;padding:0;text-align:left;white-space:nowrap;position:relative;cursor:pointer}
+    .mobile-filter-trigger > span:not(.mobile-filter-icon){display:none}
     .mobile-filter-icon{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
     .mobile-filter-icon svg{width:14px;height:14px}
     .mobile-filter-trigger.has-filter{background:var(--accent-soft-selected);border-color:var(--accent-fill);color:var(--accent);font-weight:400}
     .mobile-filter-trigger.has-filter::after{border-color:var(--accent)}
     .mobile-filter-trigger.has-filter .mobile-filter-icon{color:var(--accent)}
-    .mobile-filter-trigger::after{content:'';position:absolute;right:11px;top:50%;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg)}
-    .mobile-filter-trigger[aria-expanded="true"]::after{transform:translateY(-30%) rotate(225deg)}
+    .mobile-filter-trigger::after{display:none}
     .mobile-filter-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:25;min-width:150px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px var(--menu-shadow)}
     .mobile-filter-menu[hidden]{display:none}
     .mobile-filter-menu.right{left:auto;right:0}
@@ -824,6 +826,7 @@
                 <button type="button" class="category-option" data-sort="amount-lowest">Lowest</button>
               </div>
             </div>
+            <button type="button" class="btn primary export-btn" id="desktopExportBtn" aria-label="Export transactions as CSV" title="Export CSV"><i data-lucide="download" aria-hidden="true"></i></button>
             </div>
           <div class="mobile-filter-bar" aria-label="Transaction filters">
             <div class="mobile-filter-control">
@@ -838,6 +841,7 @@
                 <button type="button" data-mobile-sort="amount-lowest">Lowest</button>
               </div>
             </div>
+            <button type="button" class="btn primary export-btn" id="mobileExportBtn" aria-label="Export transactions as CSV" title="Export CSV"><i data-lucide="download" aria-hidden="true"></i></button>
           </div>
           </div>
           <table>
@@ -2106,7 +2110,7 @@ function renderMobileFilters(){
   refreshIcons();
 }
 
-function renderTable(){
+function visibleTransactionRows(){
   var q = state.q.trim().toLowerCase();
   var rows = periodTx().filter(function(t){
     if (!filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return false;
@@ -2130,6 +2134,11 @@ function renderTable(){
     }
     return state.sort === 'date-oldest' ? a.i - b.i : b.i - a.i;
   });
+  return indexed;
+}
+
+function renderTable(){
+  var indexed = visibleTransactionRows();
 
   var body = document.getElementById('txBody');
   body.innerHTML = '';
@@ -2185,6 +2194,38 @@ function renderTable(){
     indexed.length + ' of ' + state.data.length + ' transactions' +
     (when ? ', refreshed ' + when : '');
   refreshIcons();
+}
+
+function csvCell(value){
+  return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+}
+
+function exportTransactions(){
+  var rows = visibleTransactionRows().map(function(row){ return row.t; });
+  var lines = [["Date", "Transaction", "Amount", "Type", "Status", "Category", "Account", "People", "Remark"]];
+  rows.forEach(function(t){
+    lines.push([
+      t.d,
+      t.n,
+      t.a,
+      t.a >= 0 ? 'Income' : 'Expense',
+      t.a >= 0 ? '' : ((t.st || '').toLowerCase() === 'bad' ? 'Bad' : 'Normal'),
+      transactionCategory(t) || 'Uncategorised',
+      t.acc || '',
+      t.p || '',
+      t.r || ''
+    ]);
+  });
+  var csv = '\ufeff' + lines.map(function(row){ return row.map(csvCell).join(','); }).join('\r\n');
+  var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  var link = document.createElement('a');
+  link.href = url;
+  link.download = 'gagtally-transactions-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 0);
+  toast('Exported ' + rows.length + ' transactions as CSV', true);
 }
 
 /* ---------- toast ---------- */
@@ -3536,6 +3577,8 @@ function wire(){
   document.querySelectorAll('#sortFilterMenu [data-sort]').forEach(function(option){
     option.addEventListener('click', function(){ applySort(option.dataset.sort); closeFilterMenu('sortFilter', 'sortFilterMenu'); });
   });
+  document.getElementById('desktopExportBtn').addEventListener('click', exportTransactions);
+  document.getElementById('mobileExportBtn').addEventListener('click', exportTransactions);
   document.getElementById('categoryFilterButton').addEventListener('click', function(){ toggleFilterMenu('categoryFilterButton', 'categoryFilterMenu'); });
   document.getElementById('accountFilterButton').addEventListener('click', function(){ toggleFilterMenu('accountFilterButton', 'accountFilterMenu'); });
   document.getElementById('peopleFilterButton').addEventListener('click', function(){ toggleFilterMenu('peopleFilterButton', 'peopleFilterMenu'); });
