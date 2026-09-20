@@ -578,13 +578,13 @@
   @media (max-width:720px), (max-height:500px) and (orientation:landscape){
     body.date-range-open,body.mobile-filters-open{overflow:hidden;overscroll-behavior:none}
     .stat-cards{grid-template-columns:1fr}
-    .content{padding:20px 16px 48px}
+    .content{padding:110px 16px 48px}
     .settings-intro{margin-bottom:20px}
     .settings-panel-head{padding:16px}
     .settings-row{padding:14px 16px;align-items:flex-start}
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
     .page-actions-left,.page-actions-right{gap:8px}
-    .page-nav{top:12px;gap:4px;margin:12px auto 20px}
+    .page-nav{position:fixed;top:calc(48px + env(safe-area-inset-top));left:50%;z-index:46;gap:4px;margin:0;transform:translateX(-50%)}
     .page-nav button{font-size:14px;padding:8px 7px}
     .page-nav.scrolled{padding:5px}
     .page-nav.scrolled button{padding:8px 11px}
