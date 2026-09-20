@@ -301,7 +301,8 @@
   .seg button.on.in-on{color:var(--accent)}
   .seg button.on.out-on{color:var(--bad)}
   .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:6px}
-  #addForm{display:flex;flex-direction:column}
+  #addForm,#dateRangeForm{display:flex;flex-direction:column}
+  .modal-sheet-header{display:contents}
   #addModal .modal-actions{order:10;display:flex;justify-content:space-between;gap:10px;margin:20px 0 0}
   #addModal .modal-actions .btn{width:40px;min-height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--surface);color:var(--ink);box-shadow:0 2px 6px rgba(0,0,0,.06)}
   #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
@@ -555,7 +556,7 @@
   @media (max-width:1050px){
     thead th:nth-child(5),tbody td.account{display:none}
   }
-  @media (max-width:720px){
+  @media (max-width:720px), (max-height:500px) and (orientation:landscape){
     body.date-range-open,body.mobile-filters-open{overflow:hidden;overscroll-behavior:none}
     .stat-cards{grid-template-columns:1fr}
     .content{padding:20px 16px 48px}
@@ -648,12 +649,14 @@
     #addModal .field input[type="date"]{height:44px;min-height:0;-webkit-appearance:none;appearance:none}
     #addModal .seg button{padding:12px 0;font-size:14px}
     #addModal .category-menu{max-height:150px}
-    #addModal .modal-actions{order:-1;position:sticky;top:-20px;z-index:6;isolation:isolate;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0));border-bottom:0}
-    #addModal .modal-actions::before{content:'';position:absolute;inset:0;z-index:-1;opacity:0;mask-image:linear-gradient(to top,transparent,black);-webkit-mask-image:linear-gradient(to top,transparent,black);transition:opacity .35s ease}
-    #addModal .modal-card.scrolled .modal-actions::before{opacity:1}
-    body:not(.light) #addModal .modal-actions::before{background:rgba(0,0,0,.45)}
-    body.light #addModal .modal-actions{background:linear-gradient(to bottom,rgba(255,255,255,.68),rgba(255,255,255,0))}
-    body.light #addModal .modal-actions::before{background:rgba(255,255,255,.68)}
+    #addModal .modal-sheet-header,#dateRangeModal .modal-sheet-header{order:-1;position:sticky;top:-20px;z-index:6;isolation:isolate;margin:-20px -16px 18px;padding:14px 16px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0))}
+    #addModal .modal-sheet-header::before,#dateRangeModal .modal-sheet-header::before{content:'';position:absolute;inset:0;z-index:-1;opacity:0;mask-image:linear-gradient(to top,transparent,black);-webkit-mask-image:linear-gradient(to top,transparent,black);transition:opacity .35s ease}
+    #addModal .modal-card.scrolled .modal-sheet-header::before,#dateRangeModal .modal-card.scrolled .modal-sheet-header::before{opacity:1}
+    body:not(.light) #addModal .modal-sheet-header::before,body:not(.light) #dateRangeModal .modal-sheet-header::before{background:rgba(0,0,0,.45)}
+    body.light #addModal .modal-sheet-header,body.light #dateRangeModal .modal-sheet-header{background:linear-gradient(to bottom,rgba(255,255,255,.68),rgba(255,255,255,0))}
+    body.light #addModal .modal-sheet-header::before,body.light #dateRangeModal .modal-sheet-header::before{background:rgba(255,255,255,.68)}
+    #addModal .modal-sheet-header h2,#dateRangeModal .modal-sheet-header h2{margin:10px 0 0;font-size:16px}
+    #addModal .modal-actions,#dateRangeModal .modal-actions{order:initial;position:static;justify-content:space-between;margin:0;padding:0;background:none}
     #addModal .modal-actions .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center}
     #addModal .modal-actions .btn svg{display:block;width:19px;height:19px}
     #addModal .modal-actions .action-label{display:none}
@@ -668,11 +671,6 @@
     .date-range-card{width:100%;max-width:none;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));align-self:flex-end}
     #dateRangeModal{align-items:flex-end;padding:0}
     #dateRangeModal{overscroll-behavior:contain}
-    #dateRangeModal .modal-actions{order:-1;position:sticky;top:-20px;z-index:6;isolation:isolate;justify-content:space-between;margin:-20px -16px 18px;padding:14px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0))}
-    #dateRangeModal .modal-actions::before{content:'';position:absolute;inset:0;z-index:-1;mask-image:linear-gradient(to top,transparent,black);-webkit-mask-image:linear-gradient(to top,transparent,black)}
-    body:not(.light) #dateRangeModal .modal-actions::before{background:rgba(0,0,0,.45)}
-    body.light #dateRangeModal .modal-actions::before{background:rgba(255,255,255,.68)}
-    body.light #dateRangeModal .modal-actions{background:linear-gradient(to bottom,rgba(255,255,255,.68),rgba(255,255,255,0))}
     #dateRangeModal .modal-actions .btn{width:44px;min-height:42px;padding:0;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--surface-2);color:var(--ink)}
     #dateRangeModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     #dateRangeModal .modal-actions .btn svg{display:block;width:19px;height:19px}
@@ -998,11 +996,13 @@
   <div class="modal-card">
     <form id="addForm">
       <div class="form-error" id="addFormError" hidden></div>
-      <div class="modal-actions">
-        <button type="button" class="btn" id="cancelTxBtn" aria-label="Cancel" title="Cancel"><i data-lucide="x" aria-hidden="true"></i><span class="action-label">Cancel</span></button>
-        <button type="submit" class="btn primary" id="saveTxBtn" aria-label="Save transaction" title="Save transaction"><i data-lucide="check" aria-hidden="true"></i><span class="action-label">Save</span></button>
+      <div class="modal-sheet-header">
+        <div class="modal-actions">
+          <button type="button" class="btn" id="cancelTxBtn" aria-label="Cancel" title="Cancel"><i data-lucide="x" aria-hidden="true"></i><span class="action-label">Cancel</span></button>
+          <button type="submit" class="btn primary" id="saveTxBtn" aria-label="Save transaction" title="Save transaction"><i data-lucide="check" aria-hidden="true"></i><span class="action-label">Save</span></button>
+        </div>
+        <h2 id="txModalTitle">Add transaction</h2>
       </div>
-      <h2 id="txModalTitle">Add transaction</h2>
       <div class="field">
         <label>Type <span class="required-marker">*</span></label>
         <div class="seg" id="typeSeg"><span class="seg-indicator" aria-hidden="true"></span>
@@ -1127,8 +1127,14 @@
 <div class="modal-overlay" id="dateRangeModal" hidden>
   <div class="modal-card date-range-card">
     <form id="dateRangeForm">
+      <div class="modal-sheet-header">
+        <div class="modal-actions">
+          <button type="button" class="btn" id="cancelDateRangeBtn" aria-label="Cancel" title="Cancel"><i data-lucide="x" aria-hidden="true"></i><span class="action-label">Cancel</span></button>
+          <button type="submit" class="btn primary" id="applyDateRangeBtn" aria-label="Apply range" title="Apply range"><i data-lucide="check" aria-hidden="true"></i><span class="action-label">Apply</span></button>
+        </div>
+        <h2>Select date range</h2>
+      </div>
       <div class="form-error" id="dateRangeError" hidden></div>
-      <h2>Select date range</h2>
       <div class="date-range-presets" id="dateRangePresets">
         <button type="button" data-preset="7d">7d</button>
         <button type="button" data-preset="14d">14d</button>
@@ -1149,10 +1155,6 @@
       </div>
       <div class="range-calendar-weekdays" aria-hidden="true"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
       <div class="range-calendar-days" id="rangeCalendarDays" role="grid" aria-label="Select date range"></div>
-      <div class="modal-actions">
-        <button type="button" class="btn" id="cancelDateRangeBtn" aria-label="Cancel" title="Cancel"><i data-lucide="x" aria-hidden="true"></i><span class="action-label">Cancel</span></button>
-        <button type="submit" class="btn primary" id="applyDateRangeBtn" aria-label="Apply range" title="Apply range"><i data-lucide="check" aria-hidden="true"></i><span class="action-label">Apply</span></button>
-      </div>
     </form>
   </div>
 </div>
@@ -3046,7 +3048,7 @@ function openTransactionModal(t){
 
 function lockDesktopAddModalHeight(){
   var card = document.querySelector('#addModal .modal-card');
-  if (window.matchMedia('(max-width:720px)').matches){
+  if (window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches){
     card.style.minHeight = '';
     card.style.height = '';
     return;
@@ -3504,6 +3506,10 @@ function wire(){
   var addModalCard = document.querySelector('#addModal .modal-card');
   addModalCard.addEventListener('scroll', function(){
     addModalCard.classList.toggle('scrolled', addModalCard.scrollTop > 8);
+  });
+  var dateRangeCard = document.querySelector('#dateRangeModal .modal-card');
+  dateRangeCard.addEventListener('scroll', function(){
+    dateRangeCard.classList.toggle('scrolled', dateRangeCard.scrollTop > 8);
   });
   var mobileFilterSheet = document.querySelector('#mobileFilterOverlay .mobile-filter-sheet');
   mobileFilterSheet.addEventListener('scroll', function(){
