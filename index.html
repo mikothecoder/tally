@@ -614,7 +614,7 @@
     .page-actions .theme-toggle,.page-actions .add-tx-btn{width:52px;height:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none;transform:translateZ(0)}
     .page-actions .add-tx-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     .page-actions .period-btn{position:relative;width:fit-content;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 14px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-    .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0);transition:left .6s cubic-bezier(.22,.72,.22,1)}
+    .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0)}
     .page-actions .period-btn span{display:inline-block;max-width:none;margin-left:40px;opacity:1;overflow:hidden;text-overflow:clip;white-space:nowrap;transform:none;transition:opacity .18s ease}
     .page-actions.action-bar-compact{width:180px}
     .page-actions.action-bar-compact .period-btn{width:52px}
@@ -1668,28 +1668,12 @@ function syncMobileActionDockWidth(animate, fromSizes){
     labelMotion = label.animate([{ opacity:0 }, { opacity:1 }], { duration:420, easing:'ease-out', fill:'forwards' });
   }
   periodMotion.onfinish = function(){
-    // Commit the composited end values before removing the animation layer.
-    // Cancelling first made Safari briefly repaint the underlying CSS width.
-    var committed = false;
-    try {
-      if (periodMotion.commitStyles && dockMotion.commitStyles){
-        periodMotion.commitStyles();
-        dockMotion.commitStyles();
-        if (labelMotion && labelMotion.commitStyles) labelMotion.commitStyles();
-        committed = true;
-      }
-    } catch (e) {}
-    if (committed){
-      periodMotion.cancel();
-      dockMotion.cancel();
-      if (labelMotion) labelMotion.cancel();
-    } else {
-      // Older browsers keep the finished layer in place until the next dock
-      // transition, when it is replaced with the next measured animation.
-      period.style.width = targetPeriodWidth + 'px';
-      dock.style.width = targetDockWidth + 'px';
-      if (label) label.style.opacity = compact ? '0' : '1';
-    }
+    period.style.width = targetPeriodWidth + 'px';
+    dock.style.width = targetDockWidth + 'px';
+    if (label) label.style.opacity = compact ? '0' : '1';
+    periodMotion.cancel();
+    dockMotion.cancel();
+    if (labelMotion) labelMotion.cancel();
     period.style.transition = '';
     dock.style.transition = '';
     if (label) label.style.transition = '';
@@ -4062,28 +4046,17 @@ function wire(){
   var mobilePageNavTravel = 0;
   var actionBarFrame = null;
   var actionBarLockedUntil = 0;
-  var actionBarAnimating = false;
   function setActionBarCompact(compact){
     var dock = document.querySelector('.page-actions');
-    if (actionBarAnimating || dock.classList.contains('action-bar-compact') === compact) return;
+    if (dock.classList.contains('action-bar-compact') === compact) return;
     var period = dock.querySelector('.period-btn');
     var fromSizes = {
       dock: dock.getBoundingClientRect().width,
       period: period.getBoundingClientRect().width
     };
-    // Hold the live geometry before CSS sees the next state. Safari otherwise
-    // paints the target width for one scrolling frame before WAAPI takes over.
-    dock.style.transition = 'none';
-    period.style.transition = 'none';
-    dock.style.width = fromSizes.dock + 'px';
-    period.style.width = fromSizes.period + 'px';
-    void dock.offsetWidth;
-    actionBarAnimating = true;
     dock.classList.toggle('action-bar-compact', compact);
-    requestAnimationFrame(function(){ syncMobileActionDockWidth(true, fromSizes); });
-    actionBarTravel = 0;
-    actionBarLockedUntil = performance.now() + 680;
-    setTimeout(function(){ actionBarAnimating = false; }, 680);
+    syncMobileActionDockWidth(true, fromSizes);
+    actionBarLockedUntil = performance.now() + 620;
   }
   function setMobilePageNavHidden(hidden){
     var nav = document.getElementById('mobilePageNav');
@@ -4098,17 +4071,12 @@ function wire(){
       document.querySelector('.page-actions').classList.toggle('scrolled', y > 14);
       if (window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches){
         var delta = y - lastActionBarScrollY;
-        if (y <= 8 && !actionBarAnimating){
+        if (y <= 8){
           actionBarTravel = 0;
           mobilePageNavTravel = 0;
           setActionBarCompact(false);
           setMobilePageNavHidden(false);
         } else if (Math.abs(delta) >= 1){
-          if (actionBarAnimating){
-            actionBarTravel = 0;
-            lastActionBarScrollY = y;
-            return;
-          }
           actionBarTravel = (actionBarTravel && ((actionBarTravel > 0) !== (delta > 0))) ? delta : actionBarTravel + delta;
           mobilePageNavTravel = (mobilePageNavTravel && ((mobilePageNavTravel > 0) !== (delta > 0))) ? delta : mobilePageNavTravel + delta;
           if (performance.now() >= actionBarLockedUntil && actionBarTravel >= 14){
@@ -4189,11 +4157,7 @@ wire();
 requestAnimationFrame(function(){ updatePageNavIndicator(true); });
 window.addEventListener('resize', function(){
   updatePageNavIndicator(true);
-  // iOS emits resize events while its browser chrome settles after a scroll.
-  // The dock already has an explicit pixel width, so recalculating it here
-  // only creates a final visible correction. Desktop/orientation changes still
-  // clear the mobile inline dimensions normally.
-  if (!isMobileActionDock()) syncMobileActionDockWidth(false);
+  syncMobileActionDockWidth(false);
 });
 
 var linkError = parseAuthErrorFromUrl();
