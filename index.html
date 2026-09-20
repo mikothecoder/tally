@@ -163,7 +163,9 @@
   .settings-username-row{display:block}
   .settings-username-row .field{margin:10px 0 0}
   .settings-username-row .field label{font-weight:600;color:var(--ink)}
-  .settings-save-row{display:flex;justify-content:flex-end;margin-top:10px}
+  .settings-username-controls{display:flex;align-items:flex-start;gap:10px;margin-top:10px}
+  .settings-username-controls .field{flex:1;min-width:0;margin:0}
+  .settings-save-row{display:flex;flex:0 0 auto}
   .settings-panel.danger-panel{background:var(--bad-soft);border:1px solid rgba(239,68,68,.22)}
   .settings-panel.danger-panel .settings-panel-head h2{color:var(--bad)}
   .settings-panel.danger-panel .settings-row{border-top-color:rgba(239,68,68,.18)}
@@ -856,11 +858,13 @@
               <div class="settings-panel-head"><h2 id="accountSettingsTitle">Account</h2></div>
               <div class="settings-row settings-username-row">
                 <div class="settings-row-title">Username</div>
-                <div class="field">
-                  <input type="text" id="settingsUsername" autocomplete="off" aria-label="Username">
-                  <div class="field-hint" id="settingsUsernameHint"></div>
+                <div class="settings-username-controls">
+                  <div class="field">
+                    <input type="text" id="settingsUsername" autocomplete="off" aria-label="Username">
+                    <div class="field-hint" id="settingsUsernameHint"></div>
+                  </div>
+                  <div class="settings-save-row" id="settingsSaveRow" hidden><button class="btn primary" id="saveUsernameBtn" type="button">Save</button></div>
                 </div>
-                <div class="settings-save-row" id="settingsSaveRow" hidden><button class="btn primary" id="saveUsernameBtn" type="button">Save changes</button></div>
                 <div class="auth-msg" id="accountMsg" hidden></div>
               </div>
               <div class="settings-row">
@@ -2509,7 +2513,7 @@ function handleSaveUsername(){
     })
     .finally(function(){
       btn.disabled = false;
-      btn.textContent = 'Save changes';
+      btn.textContent = 'Save';
     });
 }
 
