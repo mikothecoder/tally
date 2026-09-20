@@ -360,10 +360,10 @@
   .date-range-presets button:hover{background:var(--accent-soft-hover);color:var(--accent);border-color:var(--accent)}
   .date-range-presets button.on{background:var(--accent-soft-selected);border-color:var(--accent);color:var(--accent);font-weight:400}
   .range-selected-dates{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:18px}
-  .range-selected-date{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;padding:10px 12px;text-align:left;cursor:pointer}
+  .range-selected-date{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:inherit;padding:10px 12px;text-align:left;cursor:text}
   .range-selected-date.active{border-color:var(--accent);background:var(--accent-soft)}
-  .range-selected-date span{font-size:11px;color:var(--muted)}
-  .range-selected-date input{width:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;outline:none}
+  .range-selected-date label{font-size:11px;color:var(--muted)}
+  .range-selected-date input{display:block;width:100%;min-width:0;height:20px;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;line-height:20px;text-align:left;outline:none;-webkit-appearance:none;appearance:none}
   .range-calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
   .range-calendar-head b{font-size:13px;font-weight:700}
   .range-calendar-nav{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;color:var(--ink);cursor:pointer}
@@ -613,7 +613,11 @@
     .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
     .page-actions .theme-toggle,.page-actions .add-tx-btn{width:52px;height:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none;transform:translateZ(0)}
     .page-actions .add-tx-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
-    .page-actions .period-btn{position:relative;width:136px;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1)}
+    .page-actions .period-btn{position:relative;width:136px;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    .page-actions.has-custom-period:not(.action-bar-compact){width:308px}
+    .page-actions.has-custom-period:not(.action-bar-compact) .period-btn{width:180px}
+    .page-actions.has-custom-period:not(.action-bar-compact) .period-btn svg{left:14px}
+    .page-actions.has-custom-period:not(.action-bar-compact) .period-btn span{max-width:128px;margin-left:39px;font-size:11.5px}
     .page-actions .period-btn svg{position:absolute;left:19px;width:14px;height:14px;transform:translateZ(0)}
     .page-actions .period-btn span{display:inline-block;max-width:84px;margin-left:44px;opacity:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:translate3d(0,0,0);transition:max-width .52s cubic-bezier(.22,.72,.22,1),opacity .34s ease,transform .52s cubic-bezier(.22,.72,.22,1)}
     .page-actions.action-bar-compact{width:180px}
@@ -1226,8 +1230,8 @@
         <button type="button" data-preset="all">All time</button>
       </div>
       <div class="range-selected-dates">
-        <label class="range-selected-date active" id="rangeStartTrigger"><span>Start date</span><input type="text" id="rangeStartText" placeholder="10 Sep 2026" autocomplete="off" inputmode="text"></label>
-        <label class="range-selected-date" id="rangeEndTrigger"><span>End date</span><input type="text" id="rangeEndText" placeholder="18 Sep 2026" autocomplete="off" inputmode="text"></label>
+        <div class="range-selected-date active" id="rangeStartTrigger"><label for="rangeStartText">Start date</label><input type="text" id="rangeStartText" placeholder="10 Sep 2026" autocomplete="off" inputmode="text"></div>
+        <div class="range-selected-date" id="rangeEndTrigger"><label for="rangeEndText">End date</label><input type="text" id="rangeEndText" placeholder="18 Sep 2026" autocomplete="off" inputmode="text"></div>
       </div>
       <input type="hidden" id="rangeStartDate">
       <input type="hidden" id="rangeEndDate">
@@ -1607,6 +1611,8 @@ function renderPeriods(){
   if (lbl){
     lbl.textContent = getPeriodLabel(state.period);
   }
+  var dock = document.querySelector('.page-actions');
+  if (dock) dock.classList.toggle('has-custom-period', String(state.period || '').indexOf('custom:') === 0);
 }
 
 function periodIsCurrent(){
