@@ -100,14 +100,13 @@
   .brand-trigger:hover,.profile-trigger:hover,.settings-trigger:hover{background:var(--surface-2)}
   .brand-trigger:hover{background:transparent}
   .page-actions-right > button{box-shadow:0 2px 6px rgba(0,0,0,.06)}
-  .page-nav{--page-nav-shadow:0 4px 12px rgba(0,0,0,.1);position:sticky;top:68px;z-index:35;display:flex;align-items:center;justify-content:center;gap:4px;width:max-content;max-width:calc(100vw - 32px);margin:-12px auto 24px;padding:5px;background:var(--surface);border-radius:var(--radius-pill);box-shadow:none;transition:padding .56s cubic-bezier(.22,.72,.22,1),box-shadow .52s cubic-bezier(.22,.72,.22,1)}
+  .page-nav{--page-nav-shadow:0 4px 12px rgba(0,0,0,.1);position:sticky;top:68px;z-index:35;display:flex;align-items:center;justify-content:center;gap:4px;width:min(390px,calc(100vw - 32px));margin:-12px auto 24px;padding:5px;background:var(--surface);border-radius:var(--radius-pill);box-shadow:none;transition:padding .56s cubic-bezier(.22,.72,.22,1),box-shadow .52s cubic-bezier(.22,.72,.22,1)}
   body:not(.light) .page-nav{--page-nav-shadow:0 4px 12px rgba(0,0,0,.18)}
-  .page-nav button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:102px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:700;padding:8px 6px;cursor:pointer;transition:color .28s ease}
+  .page-nav button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:700;padding:8px 10px;white-space:nowrap;cursor:pointer;transition:color .28s ease}
   .page-nav button:hover{color:var(--ink)}
   .page-nav-logo{width:16px;height:16px;border-radius:50%;object-fit:cover}
   .page-nav button.on{color:var(--surface)}
-  .page-nav-indicator{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:var(--page-nav-indicator-width,0px);border-radius:var(--radius-pill);background:var(--ink);transform:translate3d(var(--page-nav-indicator-x,0px),0,0);transition:transform .5s cubic-bezier(.22,.78,.2,1);will-change:transform}
-  .page-nav-indicator.no-transition{transition:none}
+  .page-nav-indicator{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:0;border-radius:var(--radius-pill);background:var(--ink);transform:translate3d(0,0,0);will-change:transform}
   .page-nav.scrolled{box-shadow:var(--page-nav-shadow)}
   .page-stage{position:relative;min-width:0;overflow:hidden}
   .page-stage > section{width:100%}
@@ -586,7 +585,7 @@
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
     .page-actions-left,.page-actions-right{gap:8px}
     .page-nav{top:12px;gap:4px;margin:12px auto 20px}
-    .page-nav button{width:100px;font-size:14px;padding:8px 5px}
+    .page-nav button{font-size:14px;padding:8px 7px}
     .page-nav.scrolled{padding:5px}
     .page-nav.scrolled button{padding:8px 11px}
     .toast{bottom:calc(98px + env(safe-area-inset-bottom))}
@@ -2749,18 +2748,35 @@ function setProfileIdentity(name, avatarUrl){
 
 var activePage = 'overview';
 var pageTransitionTimer = null;
+var pageNavIndicatorX = null;
 function updatePageNavIndicator(immediate){
   var nav = document.getElementById('pageNav');
   var indicator = nav && nav.querySelector('.page-nav-indicator');
   var active = nav && nav.querySelector('[data-page].on');
   if (!nav || !indicator || !active || !active.offsetWidth) return;
-  if (immediate) indicator.classList.add('no-transition');
-  nav.style.setProperty('--page-nav-indicator-x', active.offsetLeft + 'px');
-  nav.style.setProperty('--page-nav-indicator-width', active.offsetWidth + 'px');
-  if (immediate){
-    void indicator.offsetWidth;
-    indicator.classList.remove('no-transition');
+  var targetX = active.offsetLeft;
+  var targetWidth = active.offsetWidth;
+  indicator.getAnimations().forEach(function(animation){ animation.cancel(); });
+  if (immediate || pageNavIndicatorX == null || pageNavIndicatorX === targetX){
+    indicator.style.width = targetWidth + 'px';
+    indicator.style.transform = 'translate3d(' + targetX + 'px,0,0)';
+    pageNavIndicatorX = targetX;
+    return;
   }
+  var fromTransform = 'translate3d(' + pageNavIndicatorX + 'px,0,0)';
+  var toTransform = 'translate3d(' + targetX + 'px,0,0)';
+  indicator.style.width = targetWidth + 'px';
+  indicator.style.transform = fromTransform;
+  void indicator.offsetWidth;
+  var motion = indicator.animate([
+    { transform: fromTransform },
+    { transform: toTransform }
+  ], { duration: 360, easing: 'cubic-bezier(.22,.8,.2,1)', fill: 'forwards' });
+  pageNavIndicatorX = targetX;
+  motion.onfinish = function(){
+    indicator.style.transform = toTransform;
+    motion.cancel();
+  };
 }
 function openPage(page){
   var pages = { overview: 'dashboardPage', transactions: 'transactionsPage', settings: 'settingsPage' };
