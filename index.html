@@ -493,7 +493,7 @@
     @keyframes filter-drawer-in{from{opacity:0;transform:translateX(100%)}to{opacity:1;transform:translateX(0)}}
     @keyframes filter-drawer-out{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(100%)}}
     .mobile-filter-sheet{width:min(390px,100vw);max-width:none;height:100vh;max-height:none;display:flex;flex-direction:column;border:0;border-radius:0;padding:0 22px 20px;overflow:hidden;box-shadow:-18px 0 42px var(--menu-shadow)}
-    .mobile-filter-sheet-head{display:flex;align-items:center;flex:0 0 auto;min-height:68px;padding:0;border-bottom:1px solid var(--line)}
+    .mobile-filter-sheet-head{display:flex;align-items:center;flex:0 0 auto;min-height:68px;padding:0}
     .mobile-filter-sheet-head h2{font-size:17px;margin:0}
     .mobile-filter-sheet-head .mobile-filter-sheet-action{display:none}
     .mobile-filter-groups{display:flex;flex:1;min-height:0;flex-direction:column;gap:18px;overflow:auto;overflow-anchor:none;padding:14px 0;scrollbar-width:none}
@@ -1296,8 +1296,6 @@ function filterValues(key){
   var seen = {};
   if (!config) return [];
   periodTx().forEach(function(t){
-    if (key !== 'types' && !filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
-    if (key !== 'statuses' && key !== 'types' && t.a < 0 && !filterIncludes(state, 'statuses', (t.st || '').toLowerCase() === 'bad' ? 'Bad' : 'Normal')) return;
     var value = config.getValue(t);
     if (value) seen[value] = true;
   });
@@ -1999,8 +1997,6 @@ function renderMobileFilters(){
   mobileFilterRows().forEach(function(config){
     var counts = {};
     periodTx().forEach(function(t){
-      if (config.key !== 'types' && !filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
-      if (config.key !== 'statuses' && t.a < 0 && !filterIncludes(state, 'statuses', (t.st || '').toLowerCase() === 'bad' ? 'Bad' : 'Normal')) return;
       var value = config.getValue(t);
       if (value) counts[value] = (counts[value] || 0) + 1;
     });
@@ -2010,12 +2006,15 @@ function renderMobileFilters(){
     var values = Object.keys(counts).sort(function(a,b){ return a.localeCompare(b); });
     var filterTarget = mobileFilterDraft || state;
     var selectedCount = filterMode(filterTarget, config.key) === 'all' ? values.length : filterTarget[config.key].filter(function(value){ return values.indexOf(value) !== -1; }).length;
+    var selectionSummary = filterMode(filterTarget, config.key) === 'all'
+      ? 'All'
+      : (filterMode(filterTarget, config.key) === 'none' ? 'None' : selectedCount + ' selected');
     var head = document.createElement('div');
     head.className = 'mobile-filter-group-head';
     var toggle = document.createElement('button');
     toggle.type = 'button'; toggle.className = 'mobile-filter-group-toggle';
     toggle.setAttribute('aria-expanded', String(!!mobileFilterExpanded[config.key]));
-    toggle.innerHTML = '<h3>' + config.title + '</h3><span class="mobile-filter-group-summary">' + (selectedCount === values.length && values.length ? 'All' : selectedCount + ' selected') + '</span><span class="mobile-filter-group-symbol">' + (mobileFilterExpanded[config.key] ? '−' : '+') + '</span>';
+    toggle.innerHTML = '<h3>' + config.title + '</h3><span class="mobile-filter-group-summary">' + selectionSummary + '</span><span class="mobile-filter-group-symbol">' + (mobileFilterExpanded[config.key] ? '−' : '+') + '</span>';
     toggle.addEventListener('click', function(){ toggleMobileFilterGroup(config.key); });
     head.appendChild(toggle);
     group.appendChild(head);
