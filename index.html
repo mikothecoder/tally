@@ -519,15 +519,13 @@
     .mobile-filter-sheet-head h2{margin:0;font-size:17px}
     .mobile-filter-groups{display:flex;flex:1;min-height:0;flex-direction:column;gap:18px;overflow:auto;overflow-anchor:none;margin-right:-16px;padding:68px 18px 0 2px;scrollbar-width:none}
     .mobile-filter-groups::-webkit-scrollbar{display:none;width:0}
-    .mobile-filter-group{display:grid;grid-template-rows:auto 0fr;overflow-anchor:none;transition:grid-template-rows .22s linear}
-    .mobile-filter-group.is-expanded{grid-template-rows:auto 1fr}
+    .mobile-filter-group{overflow-anchor:none}
     .mobile-filter-group-head{min-height:46px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
     .mobile-filter-group-toggle{flex:1;min-width:0;min-height:46px;display:flex;align-items:center;gap:8px;background:transparent;border:0;border-radius:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .mobile-filter-group-toggle h3{font-size:13px;font-weight:600;margin:0}
     .mobile-filter-group-summary{margin-left:auto;color:var(--muted);font-size:11.5px}
     .mobile-filter-group-symbol{width:16px;color:var(--muted);font-size:19px;font-weight:400;line-height:1;text-align:center}
-    .mobile-filter-group-content{min-height:0;overflow:hidden;padding:0}
-    .mobile-filter-group.is-expanded .mobile-filter-group-content{padding:1px 0 14px}
+    .mobile-filter-group-content{height:0;box-sizing:border-box;overflow:hidden;padding:1px 0 14px;transition:height .24s cubic-bezier(.2,.8,.2,1)}
     .mobile-filter-group-actions{display:flex;align-items:center;justify-content:space-between;margin:0 0 5px}
     .mobile-filter-text-action{display:inline-flex;align-items:center;gap:4px;padding:7px 4px;background:transparent;border:0;color:var(--accent);font:inherit;font-size:12px;font-weight:400;cursor:pointer}
     .mobile-filter-text-action.danger{color:var(--bad)}
@@ -1864,20 +1862,28 @@ function mobileFilterRows(){
 function toggleMobileFilterGroup(key){
   var group = document.querySelector('.mobile-filter-group[data-filter-group="' + key + '"]');
   if (!group) return;
-  var list = document.getElementById('mobileFilterGroups');
   var toggle = group.querySelector('.mobile-filter-group-toggle');
-  var anchoredTop = toggle.getBoundingClientRect().top;
-  mobileFilterExpanded[key] = !mobileFilterExpanded[key];
-  group.classList.toggle('is-expanded', mobileFilterExpanded[key]);
-  toggle.setAttribute('aria-expanded', String(mobileFilterExpanded[key]));
-  toggle.querySelector('.mobile-filter-group-symbol').textContent = mobileFilterExpanded[key] ? '−' : '+';
-  var started = performance.now();
-  function keepHeadingStill(now){
-    var offset = toggle.getBoundingClientRect().top - anchoredTop;
-    if (Math.abs(offset) > 0.25) list.scrollTop += offset;
-    if (now - started < 240) requestAnimationFrame(keepHeadingStill);
+  var content = group.querySelector('.mobile-filter-group-content');
+  var opening = !mobileFilterExpanded[key];
+  mobileFilterExpanded[key] = opening;
+  toggle.setAttribute('aria-expanded', String(opening));
+  toggle.querySelector('.mobile-filter-group-symbol').textContent = opening ? '−' : '+';
+  if (opening){
+    group.classList.add('is-expanded');
+    content.style.height = '0px';
+    content.offsetHeight;
+    requestAnimationFrame(function(){ content.style.height = content.scrollHeight + 'px'; });
+  } else {
+    content.style.height = content.scrollHeight + 'px';
+    content.offsetHeight;
+    group.classList.remove('is-expanded');
+    requestAnimationFrame(function(){ content.style.height = '0px'; });
   }
-  requestAnimationFrame(keepHeadingStill);
+  content.addEventListener('transitionend', function onHeightEnd(e){
+    if (e.propertyName !== 'height') return;
+    content.removeEventListener('transitionend', onHeightEnd);
+    if (mobileFilterExpanded[key]) content.style.height = 'auto';
+  });
 }
 
 function renderMobileFilters(){
@@ -1912,6 +1918,7 @@ function renderMobileFilters(){
     group.appendChild(head);
     var content = document.createElement('div');
     content.className = 'mobile-filter-group-content';
+    content.style.height = mobileFilterExpanded[config.key] ? 'auto' : '0px';
     if (!values.length){
       var empty = document.createElement('div'); empty.className = 'mobile-filter-empty'; empty.textContent = config.empty;
     } else {
