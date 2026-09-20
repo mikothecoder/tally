@@ -1142,6 +1142,7 @@ var state = {
   people: [],
   types: [],
   statuses: [],
+  filterModes: { types: 'all', statuses: 'all', cats: 'all', accounts: 'all', people: 'all' },
   txType: 'all',
   sort: 'date',
   username: ''      // current profile display_name, for the settings form
@@ -1245,8 +1246,8 @@ function filterValues(key){
   var seen = {};
   if (!config) return [];
   periodTx().forEach(function(t){
-    if (key !== 'types' && state.types.indexOf(t.a >= 0 ? 'Income' : 'Expense') === -1) return;
-    if (key !== 'statuses' && key !== 'types' && t.a < 0 && state.statuses.indexOf((t.st || '').toLowerCase() === 'bad' ? 'Bad' : 'Normal') === -1) return;
+    if (key !== 'types' && !filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
+    if (key !== 'statuses' && key !== 'types' && t.a < 0 && !filterIncludes(state, 'statuses', (t.st || '').toLowerCase() === 'bad' ? 'Bad' : 'Normal')) return;
     var value = config.getValue(t);
     if (value) seen[value] = true;
   });
@@ -1262,16 +1263,42 @@ function selectAllFilters(target){
       if (value) seen[value] = true;
     });
     target[config.key] = Object.keys(seen).sort(function(a, b){ return a.localeCompare(b); });
+    target.filterModes[config.key] = 'all';
   });
 }
 
-function selectionIsAll(key, values, selection){
-  return values.length > 0 && values.every(function(value){ return selection.indexOf(value) !== -1; });
+function filterMode(target, key){ return (target.filterModes && target.filterModes[key]) || 'custom'; }
+function filterIncludes(target, key, value){
+  var mode = filterMode(target, key);
+  return mode === 'all' || (mode === 'custom' && target[key].indexOf(value) !== -1);
 }
-
-function filterSelectionLabel(key, values, selection){
-  return selectionIsAll(key, values, selection) ? 'All' : selection.length + ' selected';
+function selectionIsAll(key, values, selection, target){ return filterMode(target || state, key) === 'all'; }
+function filterSelectionLabel(key, values, selection, target){
+  var mode = filterMode(target || state, key);
+  return mode === 'all' ? 'All' : (mode === 'none' ? 'None' : selection.length + ' selected');
 }
+function setFilterValue(target, key, value, checked, values){
+  var mode = filterMode(target, key);
+  values = values || filterValues(key);
+  if (mode === 'all'){
+    if (checked) return;
+    target[key] = values.filter(function(item){ return item !== value; });
+    target.filterModes[key] = 'custom';
+    return;
+  }
+  if (mode === 'none'){
+    if (!checked) return;
+    target[key] = [value];
+    target.filterModes[key] = 'custom';
+    return;
+  }
+  if (checked && target[key].indexOf(value) === -1) target[key].push(value);
+  if (!checked) target[key] = target[key].filter(function(item){ return item !== value; });
+  if (!target[key].length) target.filterModes[key] = 'none';
+  else if (values.length && values.every(function(item){ return target[key].indexOf(item) !== -1; })) target.filterModes[key] = 'all';
+}
+function setFilterAll(target, key){ target.filterModes[key] = 'all'; }
+function clearFilter(target, key){ target[key] = []; target.filterModes[key] = 'none'; }
 
 function prevPeriodKey(){
   if (state.period === 'all') return null;
@@ -1722,8 +1749,8 @@ function setMobileFilterTrigger(id, icon, label, active){
 }
 
 function renderFilterTriggers(){
-  var typeLabel = selectionIsAll('types', ['Income', 'Expense'], state.types) ? 'All' : (state.types.length === 1 ? state.types[0] : state.types.length + ' selected');
-  setFilterTrigger('txnTypeFilter', 'circle-dollar-sign', typeLabel, !selectionIsAll('types', ['Income', 'Expense'], state.types));
+  var typeLabel = selectionIsAll('types', ['Income', 'Expense'], state.types, state) ? 'All' : (state.types.length === 1 ? state.types[0] : state.types.length + ' selected');
+  setFilterTrigger('txnTypeFilter', 'circle-dollar-sign', typeLabel, !selectionIsAll('types', ['Income', 'Expense'], state.types, state));
   setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(state.sort), state.sort !== 'date');
 }
 
@@ -1738,7 +1765,7 @@ function renderCategoryFilters(){
   var counts = {};
   var types = {};
   periodTx().forEach(function(t){
-    if (state.types.indexOf(t.a >= 0 ? 'Income' : 'Expense') === -1) return;
+    if (!filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
     var category = transactionCategory(t) || 'Uncategorised';
     counts[category] = (counts[category] || 0) + 1;
     types[category] = t.a >= 0 ? 'in' : 'out';
@@ -1754,10 +1781,9 @@ function renderCategoryFilters(){
       row.className = 'filter-row' + (types[category] === 'in' ? ' type-in' : ' type-out');
       var checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
-      checkbox.checked = state.cats.indexOf(category) !== -1;
+      checkbox.checked = filterIncludes(state, 'cats', category);
       checkbox.addEventListener('change', function(){
-        if (checkbox.checked) state.cats.push(category);
-        else state.cats = state.cats.filter(function(value){ return value !== category; });
+        setFilterValue(state, 'cats', category, checkbox.checked, categories);
         renderCategoryFilters(); renderTable();
       });
       var label = document.createElement('span');
@@ -1782,14 +1808,14 @@ function renderCategoryFilters(){
       menu.appendChild(row);
     });
   }
-  setFilterTrigger('categoryFilterButton', 'tag', filterSelectionLabel('cats', categories, state.cats), !selectionIsAll('cats', categories, state.cats));
+  setFilterTrigger('categoryFilterButton', 'tag', filterSelectionLabel('cats', categories, state.cats, state), !selectionIsAll('cats', categories, state.cats, state));
 }
 
 
 function renderAccountFilters(){
   var counts = {};
   periodTx().forEach(function(t){
-    if (state.types.indexOf(t.a >= 0 ? 'Income' : 'Expense') === -1) return;
+    if (!filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
     var account = t.acc || 'Unspecified';
     counts[account] = (counts[account] || 0) + 1;
   });
@@ -1804,10 +1830,9 @@ function renderAccountFilters(){
       row.className = 'filter-row';
       var checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
-      checkbox.checked = state.accounts.indexOf(account) !== -1;
+      checkbox.checked = filterIncludes(state, 'accounts', account);
       checkbox.addEventListener('change', function(){
-        if (checkbox.checked) state.accounts.push(account);
-        else state.accounts = state.accounts.filter(function(value){ return value !== account; });
+        setFilterValue(state, 'accounts', account, checkbox.checked, accounts);
         renderAccountFilters(); renderTable();
       });
       var label = document.createElement('span'); label.textContent = account;
@@ -1816,14 +1841,14 @@ function renderAccountFilters(){
       menu.appendChild(row);
     });
   }
-  setFilterTrigger('accountFilterButton', 'wallet-cards', filterSelectionLabel('accounts', accounts, state.accounts), !selectionIsAll('accounts', accounts, state.accounts));
+  setFilterTrigger('accountFilterButton', 'wallet-cards', filterSelectionLabel('accounts', accounts, state.accounts, state), !selectionIsAll('accounts', accounts, state.accounts, state));
 }
 
 
 function renderPeopleFilters(){
   var counts = {};
   periodTx().forEach(function(t){
-    if (state.types.indexOf(t.a >= 0 ? 'Income' : 'Expense') === -1) return;
+    if (!filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
     var person = t.p || 'Unspecified';
     counts[person] = (counts[person] || 0) + 1;
   });
@@ -1838,10 +1863,9 @@ function renderPeopleFilters(){
       row.className = 'filter-row';
       var checkbox = document.createElement('input');
       checkbox.type = 'checkbox';
-      checkbox.checked = state.people.indexOf(person) !== -1;
+      checkbox.checked = filterIncludes(state, 'people', person);
       checkbox.addEventListener('change', function(){
-        if (checkbox.checked) state.people.push(person);
-        else state.people = state.people.filter(function(value){ return value !== person; });
+        setFilterValue(state, 'people', person, checkbox.checked, people);
         renderPeopleFilters(); renderTable();
       });
       var label = document.createElement('span'); label.textContent = person;
@@ -1850,7 +1874,7 @@ function renderPeopleFilters(){
       menu.appendChild(row);
     });
   }
-  setFilterTrigger('peopleFilterButton', 'users-round', filterSelectionLabel('people', people, state.people), !selectionIsAll('people', people, state.people));
+  setFilterTrigger('peopleFilterButton', 'users-round', filterSelectionLabel('people', people, state.people, state), !selectionIsAll('people', people, state.people, state));
 }
 
 function renderStatusFilters(){
@@ -1860,16 +1884,15 @@ function renderStatusFilters(){
     var row = document.createElement('label');
     row.className = 'filter-row' + (status === 'Bad' ? ' type-out' : ' type-in');
     var checkbox = document.createElement('input');
-    checkbox.type = 'checkbox'; checkbox.checked = state.statuses.indexOf(status) !== -1;
+    checkbox.type = 'checkbox'; checkbox.checked = filterIncludes(state, 'statuses', status);
     checkbox.addEventListener('change', function(){
-      if (checkbox.checked) state.statuses.push(status);
-      else state.statuses = state.statuses.filter(function(value){ return value !== status; });
+      setFilterValue(state, 'statuses', status, checkbox.checked, ['Normal', 'Bad']);
       renderStatusFilters(); renderTable(); renderMobileFilters();
     });
     var label = document.createElement('span'); label.textContent = status;
     row.appendChild(checkbox); row.appendChild(label); menu.appendChild(row);
   });
-  setFilterTrigger('statusFilterButton', 'circle-check', filterSelectionLabel('statuses', ['Normal', 'Bad'], state.statuses), !selectionIsAll('statuses', ['Normal', 'Bad'], state.statuses));
+  setFilterTrigger('statusFilterButton', 'circle-check', filterSelectionLabel('statuses', ['Normal', 'Bad'], state.statuses, state), !selectionIsAll('statuses', ['Normal', 'Bad'], state.statuses, state));
 }
 
 function mobileFilterRows(){
@@ -1915,7 +1938,7 @@ function toggleMobileFilterGroup(key){
 
 function renderMobileFilters(){
   var activeCount = mobileFilterRows().reduce(function(total, config){
-    return total + filterValues(config.key).filter(function(value){ return state[config.key].indexOf(value) === -1; }).length;
+    return total + (filterMode(state, config.key) === 'all' ? 0 : 1);
   }, 0);
   setMobileFilterTrigger('mobileFiltersButton', 'list-filter', activeCount ? activeCount + ' filtered' : 'Filters', activeCount > 0);
   setMobileFilterTrigger('mobileSortFilter', 'arrow-down-up', sortLabel(state.sort), state.sort !== 'date');
@@ -1924,8 +1947,8 @@ function renderMobileFilters(){
   mobileFilterRows().forEach(function(config){
     var counts = {};
     periodTx().forEach(function(t){
-      if (config.key !== 'types' && state.types.indexOf(t.a >= 0 ? 'Income' : 'Expense') === -1) return;
-      if (config.key !== 'statuses' && t.a < 0 && state.statuses.indexOf((t.st || '').toLowerCase() === 'bad' ? 'Bad' : 'Normal') === -1) return;
+      if (config.key !== 'types' && !filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
+      if (config.key !== 'statuses' && t.a < 0 && !filterIncludes(state, 'statuses', (t.st || '').toLowerCase() === 'bad' ? 'Bad' : 'Normal')) return;
       var value = config.getValue(t);
       if (value) counts[value] = (counts[value] || 0) + 1;
     });
@@ -1933,7 +1956,8 @@ function renderMobileFilters(){
     group.className = 'mobile-filter-group' + (mobileFilterExpanded[config.key] ? ' is-expanded' : '');
     group.dataset.filterGroup = config.key;
     var values = Object.keys(counts).sort(function(a,b){ return a.localeCompare(b); });
-    var selectedCount = (mobileFilterDraft || state)[config.key].filter(function(value){ return values.indexOf(value) !== -1; }).length;
+    var filterTarget = mobileFilterDraft || state;
+    var selectedCount = filterMode(filterTarget, config.key) === 'all' ? values.length : filterTarget[config.key].filter(function(value){ return values.indexOf(value) !== -1; }).length;
     var head = document.createElement('div');
     head.className = 'mobile-filter-group-head';
     var toggle = document.createElement('button');
@@ -1956,19 +1980,17 @@ function renderMobileFilters(){
       var selectAll = document.createElement('button');
       selectAll.type = 'button'; selectAll.className = 'mobile-filter-text-action';
       selectAll.setAttribute('aria-label', 'Select all ' + config.title); selectAll.innerHTML = lucideIcon('check-check') + '<span>Select all</span>';
-      selectAll.addEventListener('click', function(){ mobileFilterDraft[config.key] = values.slice(); renderMobileFilters(); });
+      selectAll.addEventListener('click', function(){ setFilterAll(mobileFilterDraft, config.key); renderMobileFilters(); });
       var clear = document.createElement('button');
       clear.type = 'button'; clear.className = 'mobile-filter-text-action danger';
       clear.setAttribute('aria-label', 'Clear ' + config.title); clear.innerHTML = lucideIcon('x') + '<span>Clear</span>';
-      clear.addEventListener('click', function(){ mobileFilterDraft[config.key] = []; renderMobileFilters(); });
+      clear.addEventListener('click', function(){ clearFilter(mobileFilterDraft, config.key); renderMobileFilters(); });
       actions.appendChild(selectAll); actions.appendChild(clear); contentInner.appendChild(actions);
       values.forEach(function(value){
         var row = document.createElement('label'); row.className = 'mobile-filter-choice';
-        var checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = (mobileFilterDraft || state)[config.key].indexOf(value) !== -1;
+        var checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = filterIncludes(filterTarget, config.key, value);
         checkbox.addEventListener('change', function(){
-          var target = mobileFilterDraft || state;
-          if (checkbox.checked) target[config.key].push(value);
-          else target[config.key] = target[config.key].filter(function(item){ return item !== value; });
+          setFilterValue(filterTarget, config.key, value, checkbox.checked, values);
           renderMobileFilters();
         });
         var label = document.createElement('span'); label.textContent = value;
@@ -1987,11 +2009,11 @@ function renderMobileFilters(){
 function renderTable(){
   var q = state.q.trim().toLowerCase();
   var rows = periodTx().filter(function(t){
-    if (state.types.indexOf(t.a >= 0 ? 'Income' : 'Expense') === -1) return false;
-    if (t.a < 0 && state.statuses.indexOf((t.st || '').toLowerCase() === 'bad' ? 'Bad' : 'Normal') === -1) return false;
-    if (state.cats.indexOf(transactionCategory(t) || 'Uncategorised') === -1) return false;
-    if (state.accounts.indexOf(t.acc || 'Unspecified') === -1) return false;
-    if (state.people.indexOf(t.p || 'Unspecified') === -1) return false;
+    if (!filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return false;
+    if (t.a < 0 && !filterIncludes(state, 'statuses', (t.st || '').toLowerCase() === 'bad' ? 'Bad' : 'Normal')) return false;
+    if (!filterIncludes(state, 'cats', transactionCategory(t) || 'Uncategorised')) return false;
+    if (!filterIncludes(state, 'accounts', t.acc || 'Unspecified')) return false;
+    if (!filterIncludes(state, 'people', t.p || 'Unspecified')) return false;
     if (!q) return true;
     return (t.n + ' ' + (transactionCategory(t)||'') + ' ' + (t.acc||'') + ' ' + (t.st||'') + ' ' + (t.r||'') + ' ' + (t.p||'')).toLowerCase().indexOf(q) !== -1;
   });
@@ -3360,11 +3382,12 @@ function wire(){
   }
   function applyTransactionType(type){
     state.txType = type;
-    state.types = type === 'all' ? ['Income', 'Expense'] : [type === 'in' ? 'Income' : 'Expense'];
-    state.statuses = filterValues('statuses');
-    state.cats = filterValues('cats');
-    state.accounts = filterValues('accounts');
-    state.people = filterValues('people');
+    if (type === 'all') setFilterAll(state, 'types');
+    else {
+      state.types = [type === 'in' ? 'Income' : 'Expense'];
+      state.filterModes.types = 'custom';
+    }
+    ['statuses', 'cats', 'accounts', 'people'].forEach(function(key){ setFilterAll(state, key); });
     renderAll();
   }
   document.getElementById('txnTypeFilter').addEventListener('click', function(){ toggleFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); });
@@ -3389,7 +3412,10 @@ function wire(){
     option.addEventListener('click', function(){ applySort(option.dataset.mobileSort); closeMobileMenu('mobileSortFilter', 'mobileSortMenu'); });
   });
   function openMobileFilters(){
-    mobileFilterDraft = { types: state.types.slice(), statuses: state.statuses.slice(), cats: state.cats.slice(), accounts: state.accounts.slice(), people: state.people.slice() };
+    mobileFilterDraft = {
+      types: state.types.slice(), statuses: state.statuses.slice(), cats: state.cats.slice(), accounts: state.accounts.slice(), people: state.people.slice(),
+      filterModes: Object.assign({}, state.filterModes)
+    };
     document.querySelector('#mobileFilterOverlay .mobile-filter-sheet').classList.remove('scrolled');
     document.getElementById('mobileFilterOverlay').hidden = false;
     document.body.classList.add('mobile-filters-open');
@@ -3405,7 +3431,8 @@ function wire(){
     state.cats = mobileFilterDraft.cats.slice();
     state.accounts = mobileFilterDraft.accounts.slice();
     state.people = mobileFilterDraft.people.slice();
-    state.txType = selectionIsAll('types', ['Income', 'Expense'], state.types) ? 'all' : (state.types[0] === 'Income' ? 'in' : 'out');
+    state.filterModes = Object.assign({}, mobileFilterDraft.filterModes);
+    state.txType = filterMode(state, 'types') === 'all' ? 'all' : (state.types[0] === 'Income' ? 'in' : 'out');
     renderAll();
     closeMobileFilters();
   }
@@ -3417,7 +3444,7 @@ function wire(){
     renderMobileFilters();
   });
   document.getElementById('clearAllMobileFiltersBtn').addEventListener('click', function(){
-    mobileFilterRows().forEach(function(config){ mobileFilterDraft[config.key] = []; });
+    mobileFilterRows().forEach(function(config){ clearFilter(mobileFilterDraft, config.key); });
     renderMobileFilters();
   });
   document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeMobileFilters(); });
