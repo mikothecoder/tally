@@ -1614,23 +1614,35 @@ function isMobileActionDock(){
 }
 function syncMobileActionDockWidth(animate){
   var dock = document.querySelector('.page-actions');
-  if (!dock) return;
+  var period = dock && dock.querySelector('.period-btn');
+  if (!dock || !period) return;
   if (!isMobileActionDock()){
     dock.style.width = '';
+    period.style.width = '';
     return;
   }
-  var current = dock.getBoundingClientRect().width;
+  var currentDockWidth = dock.getBoundingClientRect().width;
+  var currentPeriodWidth = period.getBoundingClientRect().width;
   dock.style.transition = 'none';
+  period.style.transition = 'none';
   dock.style.width = '';
-  var target = dock.getBoundingClientRect().width;
-  dock.style.width = current + 'px';
+  period.style.width = '';
+  var targetPeriodWidth = period.getBoundingClientRect().width;
+  var targetDockWidth = dock.getBoundingClientRect().width;
+  period.style.width = currentPeriodWidth + 'px';
+  dock.style.width = currentDockWidth + 'px';
   void dock.offsetWidth;
   dock.style.transition = '';
-  if (!animate || Math.abs(target - current) < 1){
-    dock.style.width = target + 'px';
+  period.style.transition = '';
+  if (!animate || (Math.abs(targetDockWidth - currentDockWidth) < 1 && Math.abs(targetPeriodWidth - currentPeriodWidth) < 1)){
+    period.style.width = targetPeriodWidth + 'px';
+    dock.style.width = targetDockWidth + 'px';
     return;
   }
-  requestAnimationFrame(function(){ dock.style.width = target + 'px'; });
+  requestAnimationFrame(function(){
+    period.style.width = targetPeriodWidth + 'px';
+    dock.style.width = targetDockWidth + 'px';
+  });
 }
 
 function periodIsCurrent(){
