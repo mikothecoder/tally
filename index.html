@@ -108,6 +108,8 @@
   .page-nav button.on{color:var(--surface)}
   .page-nav-indicator{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:0;border-radius:var(--radius-pill);background:var(--ink);transform:translate3d(0,0,0);will-change:transform}
   .page-nav.scrolled{box-shadow:var(--page-nav-shadow)}
+  .desktop-page-nav{position:static;flex:0 1 390px;margin:0}
+  .mobile-page-nav{display:none}
   .page-stage{position:relative;min-width:0;overflow:hidden}
   .page-stage > section{width:100%}
   .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none;animation:page-fade-out .24s ease both}
@@ -584,7 +586,8 @@
     .settings-row{padding:14px 16px;align-items:flex-start}
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
     .page-actions-left,.page-actions-right{gap:8px}
-    .page-nav{top:12px;gap:4px;margin:12px auto 20px}
+    .desktop-page-nav{display:none}
+    .mobile-page-nav{display:flex;top:12px;gap:4px;margin:12px auto 20px}
     .page-nav button{font-size:14px;padding:8px 7px}
     .page-nav.scrolled{padding:5px}
     .page-nav.scrolled button{padding:8px 11px}
@@ -728,6 +731,12 @@
   <div class="main">
     <div class="content">
       <div class="page-actions">
+        <nav class="page-nav desktop-page-nav" id="pageNav" aria-label="Pages">
+          <span class="page-nav-indicator" aria-hidden="true"></span>
+          <button type="button" class="on" data-page="overview" aria-current="page"><img class="page-nav-logo" src="tally.png" alt="">Overview</button>
+          <button type="button" data-page="transactions">Transactions</button>
+          <button type="button" data-page="settings">Settings</button>
+        </nav>
         <div class="page-actions-right">
           <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
             <i data-lucide="calendar-days" aria-hidden="true"></i>
@@ -741,7 +750,7 @@
           <button class="btn primary add-tx-btn" id="addTxBtn" type="button" aria-label="Add transaction" title="Add transaction"><i data-lucide="plus" aria-hidden="true"></i></button>
         </div>
       </div>
-      <nav class="page-nav" id="pageNav" aria-label="Pages">
+      <nav class="page-nav mobile-page-nav" id="mobilePageNav" aria-label="Pages">
         <span class="page-nav-indicator" aria-hidden="true"></span>
         <button type="button" class="on" data-page="overview" aria-current="page"><img class="page-nav-logo" src="tally.png" alt="">Overview</button>
         <button type="button" data-page="transactions">Transactions</button>
@@ -2748,42 +2757,55 @@ function setProfileIdentity(name, avatarUrl){
 
 var activePage = 'overview';
 var pageTransitionTimer = null;
-var pageNavIndicatorX = null;
 function updatePageNavIndicator(immediate){
-  var nav = document.getElementById('pageNav');
-  var indicator = nav && nav.querySelector('.page-nav-indicator');
-  var active = nav && nav.querySelector('[data-page].on');
-  if (!nav || !indicator || !active || !active.offsetWidth) return;
-  var targetX = active.offsetLeft;
-  var targetWidth = active.offsetWidth;
-  indicator.getAnimations().forEach(function(animation){ animation.cancel(); });
-  if (immediate || pageNavIndicatorX == null || pageNavIndicatorX === targetX){
-    indicator.style.width = targetWidth + 'px';
-    indicator.style.transform = 'translate3d(' + targetX + 'px,0,0)';
-    pageNavIndicatorX = targetX;
-    return;
-  }
-  var fromTransform = 'translate3d(' + pageNavIndicatorX + 'px,0,0)';
-  var toTransform = 'translate3d(' + targetX + 'px,0,0)';
-  indicator.style.width = targetWidth + 'px';
-  indicator.style.transform = fromTransform;
-  void indicator.offsetWidth;
-  var motion = indicator.animate([
-    { transform: fromTransform },
-    { transform: toTransform }
-  ], { duration: 360, easing: 'cubic-bezier(.22,.8,.2,1)', fill: 'forwards' });
-  pageNavIndicatorX = targetX;
-  motion.onfinish = function(){
-    indicator.style.transform = toTransform;
-    motion.cancel();
-  };
+  document.querySelectorAll('.page-nav').forEach(function(nav){
+    var indicator = nav.querySelector('.page-nav-indicator');
+    var active = nav.querySelector('[data-page].on');
+    if (!indicator || !active || !active.offsetWidth) return;
+    var targetX = active.offsetLeft;
+    var targetWidth = active.offsetWidth;
+    var previousX = nav._indicatorX;
+    indicator.getAnimations().forEach(function(animation){ animation.cancel(); });
+    nav.querySelectorAll('.page-nav-indicator-exit').forEach(function(exit){ exit.remove(); });
+    if (immediate || previousX == null || previousX === targetX){
+      indicator.style.width = targetWidth + 'px';
+      indicator.style.transform = 'translate3d(' + targetX + 'px,0,0)';
+      indicator.style.opacity = '1';
+      nav._indicatorX = targetX;
+      return;
+    }
+    var isMobile = nav.id === 'mobilePageNav';
+    if (isMobile){
+      var outgoing = indicator.cloneNode(false);
+      outgoing.className = 'page-nav-indicator page-nav-indicator-exit';
+      outgoing.style.width = indicator.offsetWidth + 'px';
+      outgoing.style.transform = 'translate3d(' + previousX + 'px,0,0)';
+      outgoing.style.opacity = '1';
+      nav.appendChild(outgoing);
+      indicator.style.width = targetWidth + 'px';
+      indicator.style.transform = 'translate3d(' + targetX + 'px,0,0)';
+      indicator.style.opacity = '0';
+      outgoing.animate([{ opacity:1 }, { opacity:0 }], { duration:170, easing:'ease-out', fill:'forwards' }).onfinish = function(){ outgoing.remove(); };
+      var fadeIn = indicator.animate([{ opacity:0 }, { opacity:1 }], { duration:210, easing:'ease-in', fill:'forwards' });
+      fadeIn.onfinish = function(){ indicator.style.opacity = '1'; fadeIn.cancel(); };
+    } else {
+      var fromTransform = 'translate3d(' + previousX + 'px,0,0)';
+      var toTransform = 'translate3d(' + targetX + 'px,0,0)';
+      indicator.style.width = targetWidth + 'px';
+      indicator.style.transform = fromTransform;
+      void indicator.offsetWidth;
+      var motion = indicator.animate([{ transform:fromTransform }, { transform:toTransform }], { duration:360, easing:'cubic-bezier(.22,.8,.2,1)', fill:'forwards' });
+      motion.onfinish = function(){ indicator.style.transform = toTransform; motion.cancel(); };
+    }
+    nav._indicatorX = targetX;
+  });
 }
 function openPage(page){
   var pages = { overview: 'dashboardPage', transactions: 'transactionsPage', settings: 'settingsPage' };
   if (!pages[page] || pageTransitionTimer) return;
   var outgoing = document.getElementById(pages[activePage]);
   var incoming = document.getElementById(pages[page]);
-  document.querySelectorAll('#pageNav [data-page]').forEach(function(button){
+  document.querySelectorAll('.page-nav [data-page]').forEach(function(button){
     var active = button.dataset.page === page;
     button.classList.toggle('on', active);
     if (active) button.setAttribute('aria-current', 'page');
@@ -3880,7 +3902,7 @@ function wire(){
   document.getElementById('themeToggle').addEventListener('click', function(){
     applyTheme(document.body.classList.contains('light') ? 'dark' : 'light', true);
   });
-  document.querySelectorAll('#pageNav [data-page]').forEach(function(button){
+  document.querySelectorAll('.page-nav [data-page]').forEach(function(button){
     button.addEventListener('click', function(){
       if (button.dataset.page === 'overview') openDashboard();
       else openPage(button.dataset.page);
@@ -3901,7 +3923,7 @@ function wire(){
     actionBarFrame = requestAnimationFrame(function(){
       actionBarFrame = null;
       var y = window.scrollY;
-      document.getElementById('pageNav').classList.toggle('scrolled', y > 14);
+      document.querySelectorAll('.page-nav').forEach(function(nav){ nav.classList.toggle('scrolled', y > 14); });
       if (window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches){
         var delta = y - lastActionBarScrollY;
         if (y <= 8){
