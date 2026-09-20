@@ -587,7 +587,8 @@
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
     .page-actions-left,.page-actions-right{gap:8px}
     .desktop-page-nav{display:none}
-    .mobile-page-nav{display:flex;top:12px;gap:4px;margin:12px auto 20px}
+    .mobile-page-nav{display:flex;top:12px;gap:4px;margin:12px auto 20px;will-change:transform,opacity;transition:padding .56s cubic-bezier(.22,.72,.22,1),box-shadow .52s cubic-bezier(.22,.72,.22,1),transform .32s cubic-bezier(.22,.72,.22,1),opacity .2s ease}
+    .mobile-page-nav.page-nav-hidden{transform:translateY(calc(-100% - 18px));opacity:0;pointer-events:none}
     .mobile-page-nav button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .page-nav button{font-size:14px;padding:8px 7px}
     .page-nav.scrolled{padding:5px}
@@ -3895,6 +3896,7 @@ function wire(){
   });
   var lastActionBarScrollY = window.scrollY;
   var actionBarTravel = 0;
+  var mobilePageNavTravel = 0;
   var actionBarFrame = null;
   var actionBarLockedUntil = 0;
   function setActionBarCompact(compact){
@@ -3902,6 +3904,10 @@ function wire(){
     if (dock.classList.contains('action-bar-compact') === compact) return;
     dock.classList.toggle('action-bar-compact', compact);
     actionBarLockedUntil = performance.now() + 620;
+  }
+  function setMobilePageNavHidden(hidden){
+    var nav = document.getElementById('mobilePageNav');
+    if (nav) nav.classList.toggle('page-nav-hidden', hidden);
   }
   window.addEventListener('scroll', function(){
     if (actionBarFrame) return;
@@ -3913,15 +3919,25 @@ function wire(){
         var delta = y - lastActionBarScrollY;
         if (y <= 8){
           actionBarTravel = 0;
+          mobilePageNavTravel = 0;
           setActionBarCompact(false);
+          setMobilePageNavHidden(false);
         } else if (Math.abs(delta) >= 1){
           actionBarTravel = (actionBarTravel && ((actionBarTravel > 0) !== (delta > 0))) ? delta : actionBarTravel + delta;
+          mobilePageNavTravel = (mobilePageNavTravel && ((mobilePageNavTravel > 0) !== (delta > 0))) ? delta : mobilePageNavTravel + delta;
           if (performance.now() >= actionBarLockedUntil && actionBarTravel >= 14){
             setActionBarCompact(true);
             actionBarTravel = 0;
           } else if (performance.now() >= actionBarLockedUntil && actionBarTravel <= -14){
             setActionBarCompact(false);
             actionBarTravel = 0;
+          }
+          if (mobilePageNavTravel >= 18){
+            setMobilePageNavHidden(true);
+            mobilePageNavTravel = 0;
+          } else if (mobilePageNavTravel <= -8){
+            setMobilePageNavHidden(false);
+            mobilePageNavTravel = 0;
           }
         }
       }
