@@ -612,13 +612,15 @@
     .page-actions-left,.page-actions-right{flex:0 0 auto;gap:6px}
     .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
     .page-actions .theme-toggle,.page-actions .add-tx-btn{width:52px;height:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none;transform:translateZ(0)}
+    .page-actions .theme-toggle{order:-1}
     .page-actions .add-tx-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     .page-actions .period-btn{position:relative;width:fit-content;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 14px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-    .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0)}
-    .page-actions .period-btn span{display:inline-block;max-width:calc(100vw - 184px);margin-left:40px;opacity:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:translate3d(0,0,0);transition:max-width .52s cubic-bezier(.22,.72,.22,1),opacity .34s ease,transform .52s cubic-bezier(.22,.72,.22,1)}
+    .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0);transition:left .6s cubic-bezier(.22,.72,.22,1)}
+    .page-actions .period-btn span{display:inline-block;max-width:none;margin-left:40px;opacity:1;overflow:hidden;text-overflow:clip;white-space:nowrap;transform:none;transition:opacity .18s ease}
     .page-actions.action-bar-compact{width:180px}
     .page-actions.action-bar-compact .period-btn{width:52px}
-    .page-actions.action-bar-compact .period-btn span{max-width:0;opacity:0;transform:translate3d(8px,0,0)}
+    .page-actions.action-bar-compact .period-btn svg{left:19px}
+    .page-actions.action-bar-compact .period-btn span{max-width:none;opacity:0;transform:none}
     #dashboardPage > .section-heading:first-child,#transactionsPage > .section-heading:first-child,#settingsPage .page-title,#settingsPage .settings-intro{display:none}
     .period-btn{width:36px;height:36px;padding:0;justify-content:center}
     .period-btn span{display:none}
