@@ -581,19 +581,21 @@
 
     /* Mobile action dock: contextual controls stay above the safe area. */
     .content{padding-bottom:132px}
-    .page-actions{position:fixed;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;z-index:45;width:max-content;margin:0;padding:6px;transform:translateX(-50%);background:rgba(114,114,121,.42);border:1px solid rgba(255,255,255,.14);border-radius:var(--radius-pill);box-shadow:0 12px 30px var(--menu-shadow);backdrop-filter:blur(20px) saturate(125%);-webkit-backdrop-filter:blur(20px) saturate(125%)}
-    body.light .page-actions{background:rgba(190,190,196,.64);border-color:rgba(255,255,255,.6)}
-    .page-actions-left,.page-actions-right{gap:6px}
+    .page-actions{position:fixed;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;z-index:45;width:340px;margin:0;padding:6px;overflow:hidden;transform:translate3d(-50%,0,0);background:rgba(114,114,121,.24);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-pill);box-shadow:0 10px 24px var(--menu-shadow);backdrop-filter:blur(9px) saturate(112%);-webkit-backdrop-filter:blur(9px) saturate(112%);will-change:width,transform;transition:width .34s cubic-bezier(.22,1,.36,1)}
+    body.light .page-actions{background:rgba(190,190,196,.38);border-color:rgba(255,255,255,.48)}
+    .page-actions-left,.page-actions-right{flex:0 0 auto;gap:6px}
     .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
-    .page-actions .brand-trigger,.page-actions .theme-toggle,.page-actions .add-tx-btn{width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none}
+    .page-actions .brand-trigger,.page-actions .theme-toggle,.page-actions .add-tx-btn{width:52px;height:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none;transform:translateZ(0)}
     .page-actions .brand-trigger{display:inline-flex}
     .page-actions .brand-trigger:hover{background:var(--surface)}
     .page-actions .brand-trigger img{width:30px;height:30px}
     .page-actions .add-tx-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
-    .page-actions .period-btn{width:152px;min-width:152px;height:52px;min-height:52px;flex:0 0 152px;justify-content:center;gap:8px;padding:0 14px;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width,flex-basis;transition:width .32s cubic-bezier(.22,1,.36,1),min-width .32s cubic-bezier(.22,1,.36,1),flex-basis .32s cubic-bezier(.22,1,.36,1),padding .32s cubic-bezier(.22,1,.36,1),gap .32s cubic-bezier(.22,1,.36,1)}
-    .page-actions .period-btn span{display:inline-block;max-width:112px;opacity:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:translateX(0);transition:max-width .26s cubic-bezier(.22,1,.36,1),opacity .18s ease,transform .26s cubic-bezier(.22,1,.36,1)}
-    .page-actions.action-bar-compact .period-btn{width:52px;min-width:52px;flex-basis:52px;padding:0;gap:0}
-    .page-actions.action-bar-compact .period-btn span{max-width:0;opacity:0;transform:translateX(8px)}
+    .page-actions .period-btn{width:152px;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .34s cubic-bezier(.22,1,.36,1)}
+    .page-actions .period-btn svg{position:absolute;left:19px;width:14px;height:14px;transform:translateZ(0)}
+    .page-actions .period-btn span{display:inline-block;max-width:92px;margin-left:52px;opacity:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:translate3d(0,0,0);transition:max-width .25s cubic-bezier(.22,1,.36,1),opacity .16s ease,transform .25s cubic-bezier(.22,1,.36,1)}
+    .page-actions.action-bar-compact{width:240px}
+    .page-actions.action-bar-compact .period-btn{width:52px}
+    .page-actions.action-bar-compact .period-btn span{max-width:0;opacity:0;transform:translate3d(8px,0,0)}
     #dashboardPage > .section-heading:first-child,#transactionsPage > .section-heading:first-child,#settingsPage .page-title,#settingsPage .settings-intro{display:none}
     .period-btn{width:36px;height:36px;padding:0;justify-content:center}
     .period-btn span{display:none}
@@ -3828,6 +3830,13 @@ function wire(){
   var lastActionBarScrollY = window.scrollY;
   var actionBarTravel = 0;
   var actionBarFrame = null;
+  var actionBarLockedUntil = 0;
+  function setActionBarCompact(compact){
+    var dock = document.querySelector('.page-actions');
+    if (dock.classList.contains('action-bar-compact') === compact) return;
+    dock.classList.toggle('action-bar-compact', compact);
+    actionBarLockedUntil = performance.now() + 350;
+  }
   window.addEventListener('scroll', function(){
     if (actionBarFrame) return;
     actionBarFrame = requestAnimationFrame(function(){
@@ -3838,14 +3847,14 @@ function wire(){
         var delta = y - lastActionBarScrollY;
         if (y <= 8){
           actionBarTravel = 0;
-          document.querySelector('.page-actions').classList.remove('action-bar-compact');
+          setActionBarCompact(false);
         } else if (Math.abs(delta) >= 1){
           actionBarTravel = (actionBarTravel && ((actionBarTravel > 0) !== (delta > 0))) ? delta : actionBarTravel + delta;
-          if (actionBarTravel >= 14){
-            document.querySelector('.page-actions').classList.add('action-bar-compact');
+          if (performance.now() >= actionBarLockedUntil && actionBarTravel >= 14){
+            setActionBarCompact(true);
             actionBarTravel = 0;
-          } else if (actionBarTravel <= -14){
-            document.querySelector('.page-actions').classList.remove('action-bar-compact');
+          } else if (performance.now() >= actionBarLockedUntil && actionBarTravel <= -14){
+            setActionBarCompact(false);
             actionBarTravel = 0;
           }
         }
