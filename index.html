@@ -288,6 +288,7 @@
   #dateRangeForm{display:flex;flex-direction:column}
   #dateRangeModal .modal-actions{order:10}
   @media (min-width:721px){
+    #addModal #txCategoryStatusRow{min-height:78px}
     #addModal .modal-actions{justify-content:flex-end;margin-top:20px}
     #addModal .modal-actions .btn{width:auto;min-height:0;padding:8px 15px;border:1px solid var(--accent);border-radius:var(--radius-pill);background:transparent;color:var(--accent);box-shadow:none}
     #addModal .modal-actions .btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));border-color:transparent;color:var(--accent-ink)}
@@ -707,7 +708,7 @@
           <div class="transaction-tools">
             <div class="search">
               <i data-lucide="search" aria-hidden="true"></i>
-              <input type="search" id="searchBox" placeholder="Search transactions" aria-label="Search transactions">
+              <input type="search" id="searchBox" placeholder="Search" aria-label="Search transactions">
             </div>
             <div class="txn-filters">
             <div class="txn-filter">
