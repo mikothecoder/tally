@@ -218,7 +218,6 @@
   .transaction-tools .search{height:36px;flex:1 1 220px;min-width:120px;margin:0;padding:0 12px}
   .txn-filters{display:flex;flex:0 1 auto;justify-content:flex-end;gap:7px;flex-wrap:nowrap;margin:0;padding:0;background:transparent;border:0}
   .txn-filter{position:relative}
-  .filter-panel-launcher .filter-trigger::after{display:none}
   .filter-drawer-actions{display:none}
   .mobile-filter-bar{display:none}
   .txn-filter select,.filter-trigger{height:36px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12.5px;padding:0 11px;cursor:pointer}
@@ -516,12 +515,13 @@
     .mobile-filter-choice input{accent-color:var(--accent)}
     .mobile-filter-choice .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
     .mobile-filter-empty{font-size:12.5px;color:var(--muted);padding:8px 4px}
-    .mobile-filter-global-actions{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;padding:10px 2px;border-top:1px solid var(--line)}
+    .mobile-filter-global-actions{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;padding:10px 2px;border-bottom:1px solid var(--line)}
     .mobile-filter-global-action{display:inline-flex;align-items:center;gap:5px;padding:8px 4px;background:transparent;border:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
     .mobile-filter-global-action.danger{color:var(--bad)}
     .mobile-filter-global-action svg{width:15px;height:15px}
     .filter-drawer-actions{display:flex;justify-content:flex-end;gap:9px;flex:0 0 auto;padding-top:12px;border-top:1px solid var(--line)}
     .filter-drawer-actions .btn{min-height:38px}
+    @media (hover:hover){.mobile-filter-choice:hover{background:var(--accent-soft-hover);border-radius:8px}}
   }
 
   @media (max-width:1000px){
@@ -565,7 +565,7 @@
     .mobile-filter-sheet-head{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:linear-gradient(to bottom,rgba(0,0,0,.45),rgba(0,0,0,0))}
     body.light .mobile-filter-sheet-head{background:linear-gradient(to bottom,rgba(255,255,255,.68),rgba(255,255,255,0))}
     .mobile-filter-sheet-head h2{margin:0;font-size:17px}
-    .mobile-filter-groups{display:flex;flex:1;min-height:0;flex-direction:column;gap:18px;overflow:auto;overflow-anchor:none;margin-right:-16px;padding:68px 18px 12px 2px;scrollbar-width:none}
+    .mobile-filter-groups{display:flex;flex:1;min-height:0;flex-direction:column;gap:18px;overflow:auto;overflow-anchor:none;margin-right:-16px;padding:110px 18px 12px 2px;scrollbar-width:none}
     .mobile-filter-groups::-webkit-scrollbar{display:none;width:0}
     .mobile-filter-group{overflow-anchor:none}
     .mobile-filter-group-head{min-height:46px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
@@ -584,7 +584,8 @@
     .mobile-filter-choice input{accent-color:var(--accent)}
     .mobile-filter-choice .count{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
     .mobile-filter-empty{font-size:12.5px;color:var(--muted);padding:8px 4px}
-    .mobile-filter-global-actions{display:flex;align-items:center;justify-content:space-between;flex:0 0 auto;padding:10px 2px 0;background:var(--surface)}
+    .mobile-filter-global-actions{position:absolute;top:54px;left:16px;right:16px;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:4px 2px 8px;background:linear-gradient(to bottom,rgba(0,0,0,.28),rgba(0,0,0,0))}
+    body.light .mobile-filter-global-actions{background:linear-gradient(to bottom,rgba(255,255,255,.4),rgba(255,255,255,0))}
     .mobile-filter-global-action{display:inline-flex;align-items:center;gap:5px;padding:8px 4px;background:transparent;border:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
     .mobile-filter-global-action.danger{color:var(--bad)}
     .mobile-filter-global-action svg{width:15px;height:15px}
@@ -763,7 +764,7 @@
             </div>
             <div class="txn-filters">
             <div class="txn-filter filter-panel-launcher">
-              <button type="button" class="filter-trigger" id="desktopFiltersButton"><span class="filter-icon"><i data-lucide="list-filter" aria-hidden="true"></i></span><span>Filters</span></button>
+              <button type="button" class="filter-trigger" id="desktopFiltersButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="list-filter" aria-hidden="true"></i></span><span>Filters</span></button>
             </div>
             <div class="txn-filter">
               <button type="button" class="filter-trigger" id="txnTypeFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="circle-dollar-sign" aria-hidden="true"></i></span><span>All</span></button>
@@ -956,11 +957,11 @@
       <h2 id="mobileFilterTitle">Filters</h2>
       <button type="button" class="btn primary mobile-filter-sheet-action" id="applyMobileFiltersBtn" aria-label="Apply filters" title="Apply"><i data-lucide="check" aria-hidden="true"></i></button>
     </div>
-    <div class="mobile-filter-groups" id="mobileFilterGroups"></div>
     <div class="mobile-filter-global-actions" aria-label="All filters">
       <button type="button" class="mobile-filter-global-action" id="selectAllMobileFiltersBtn"><i data-lucide="check-check" aria-hidden="true"></i><span>Select all</span></button>
       <button type="button" class="mobile-filter-global-action danger" id="clearAllMobileFiltersBtn"><i data-lucide="x" aria-hidden="true"></i><span>Clear all</span></button>
     </div>
+    <div class="mobile-filter-groups" id="mobileFilterGroups"></div>
     <div class="filter-drawer-actions">
       <button type="button" class="btn" id="cancelDesktopFiltersBtn">Cancel</button>
       <button type="button" class="btn primary" id="applyDesktopFiltersBtn">Apply</button>
@@ -3366,11 +3367,14 @@ function wire(){
       var maxScroll = el.scrollHeight - el.clientHeight;
       if (maxScroll <= 0) return;
       var rect = el.getBoundingClientRect();
+      var scrollbarRect = el.id === 'mobileFilterGroups'
+        ? el.closest('.mobile-filter-sheet').getBoundingClientRect()
+        : rect;
       var height = Math.max(22, rect.height * (el.clientHeight / el.scrollHeight));
       var top = rect.top + (rect.height - height) * (el.scrollTop / maxScroll);
       scrollFadeThumb.style.height = height + 'px';
       scrollFadeThumb.style.top = top + 'px';
-      scrollFadeThumb.style.left = (rect.right - 6) + 'px';
+      scrollFadeThumb.style.left = (scrollbarRect.right - 6) + 'px';
       scrollFadeThumb.classList.add('show');
       clearTimeout(scrollFadeTimer);
       scrollFadeTimer = setTimeout(function(){ scrollFadeThumb.classList.remove('show'); }, 650);
@@ -3469,11 +3473,13 @@ function wire(){
     };
     document.querySelector('#mobileFilterOverlay .mobile-filter-sheet').classList.remove('scrolled');
     document.getElementById('mobileFilterOverlay').hidden = false;
+    document.getElementById('desktopFiltersButton').setAttribute('aria-expanded', 'true');
     document.body.classList.add('mobile-filters-open');
     renderMobileFilters();
   }
   function closeMobileFilters(){
     mobileFilterDraft = null;
+    document.getElementById('desktopFiltersButton').setAttribute('aria-expanded', 'false');
     closeModalAnimated('mobileFilterOverlay', function(){ document.body.classList.remove('mobile-filters-open'); });
   }
   function applyMobileFilters(){
