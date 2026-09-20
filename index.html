@@ -1668,12 +1668,28 @@ function syncMobileActionDockWidth(animate, fromSizes){
     labelMotion = label.animate([{ opacity:0 }, { opacity:1 }], { duration:420, easing:'ease-out', fill:'forwards' });
   }
   periodMotion.onfinish = function(){
-    period.style.width = targetPeriodWidth + 'px';
-    dock.style.width = targetDockWidth + 'px';
-    if (label) label.style.opacity = compact ? '0' : '1';
-    periodMotion.cancel();
-    dockMotion.cancel();
-    if (labelMotion) labelMotion.cancel();
+    // Commit the composited end values before removing the animation layer.
+    // Cancelling first made Safari briefly repaint the underlying CSS width.
+    var committed = false;
+    try {
+      if (periodMotion.commitStyles && dockMotion.commitStyles){
+        periodMotion.commitStyles();
+        dockMotion.commitStyles();
+        if (labelMotion && labelMotion.commitStyles) labelMotion.commitStyles();
+        committed = true;
+      }
+    } catch (e) {}
+    if (committed){
+      periodMotion.cancel();
+      dockMotion.cancel();
+      if (labelMotion) labelMotion.cancel();
+    } else {
+      // Older browsers keep the finished layer in place until the next dock
+      // transition, when it is replaced with the next measured animation.
+      period.style.width = targetPeriodWidth + 'px';
+      dock.style.width = targetDockWidth + 'px';
+      if (label) label.style.opacity = compact ? '0' : '1';
+    }
     period.style.transition = '';
     dock.style.transition = '';
     if (label) label.style.transition = '';
