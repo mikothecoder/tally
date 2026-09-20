@@ -581,16 +581,19 @@
 
     /* Mobile action dock: contextual controls stay above the safe area. */
     .content{padding-bottom:132px}
-    .page-actions{position:fixed;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;z-index:45;width:max-content;margin:0;padding:6px;transform:translateX(-50%);background:color-mix(in srgb,var(--surface-2) 90%,transparent);border:1px solid var(--line);border-radius:var(--radius-pill);box-shadow:0 12px 30px var(--menu-shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:padding .24s ease}
+    .page-actions{position:fixed;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;z-index:45;width:max-content;margin:0;padding:6px;transform:translateX(-50%);background:rgba(114,114,121,.42);border:1px solid rgba(255,255,255,.14);border-radius:var(--radius-pill);box-shadow:0 12px 30px var(--menu-shadow);backdrop-filter:blur(20px) saturate(125%);-webkit-backdrop-filter:blur(20px) saturate(125%)}
+    body.light .page-actions{background:rgba(190,190,196,.64);border-color:rgba(255,255,255,.6)}
     .page-actions-left,.page-actions-right{gap:6px}
     .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
-    .page-actions .brand-trigger,.page-actions .theme-toggle,.page-actions .period-btn,.page-actions .add-tx-btn{width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none}
+    .page-actions .brand-trigger,.page-actions .theme-toggle,.page-actions .add-tx-btn{width:52px;height:52px;min-height:52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none}
     .page-actions .brand-trigger{display:inline-flex}
+    .page-actions .brand-trigger:hover{background:var(--surface)}
     .page-actions .brand-trigger img{width:30px;height:30px}
-    .page-actions .period-btn{width:auto;gap:8px;padding:0 17px;overflow:hidden;transition:width .24s ease,padding .24s ease,gap .24s ease}
-    .page-actions .period-btn span{display:inline-block;max-width:140px;opacity:1;overflow:hidden;white-space:nowrap;transition:max-width .2s ease,opacity .16s ease}
-    .page-actions.action-bar-compact .period-btn{width:52px;padding:0;gap:0}
-    .page-actions.action-bar-compact .period-btn span{max-width:0;opacity:0}
+    .page-actions .add-tx-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
+    .page-actions .period-btn{width:152px;min-width:152px;height:52px;min-height:52px;flex:0 0 152px;justify-content:center;gap:8px;padding:0 14px;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width,flex-basis;transition:width .32s cubic-bezier(.22,1,.36,1),min-width .32s cubic-bezier(.22,1,.36,1),flex-basis .32s cubic-bezier(.22,1,.36,1),padding .32s cubic-bezier(.22,1,.36,1),gap .32s cubic-bezier(.22,1,.36,1)}
+    .page-actions .period-btn span{display:inline-block;max-width:112px;opacity:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:translateX(0);transition:max-width .26s cubic-bezier(.22,1,.36,1),opacity .18s ease,transform .26s cubic-bezier(.22,1,.36,1)}
+    .page-actions.action-bar-compact .period-btn{width:52px;min-width:52px;flex-basis:52px;padding:0;gap:0}
+    .page-actions.action-bar-compact .period-btn span{max-width:0;opacity:0;transform:translateX(8px)}
     #dashboardPage > .section-heading:first-child,#transactionsPage > .section-heading:first-child,#settingsPage .page-title,#settingsPage .settings-intro{display:none}
     .period-btn{width:36px;height:36px;padding:0;justify-content:center}
     .period-btn span{display:none}
@@ -3823,15 +3826,32 @@ function wire(){
     button.addEventListener('click', function(){ openPage(button.dataset.page); });
   });
   var lastActionBarScrollY = window.scrollY;
+  var actionBarTravel = 0;
+  var actionBarFrame = null;
   window.addEventListener('scroll', function(){
-    var y = window.scrollY;
-    document.getElementById('pageNav').classList.toggle('scrolled', y > 14);
-    if (window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches){
-      if (y <= 8) document.querySelector('.page-actions').classList.remove('action-bar-compact');
-      else if (y > lastActionBarScrollY) document.querySelector('.page-actions').classList.add('action-bar-compact');
-      else if (y < lastActionBarScrollY) document.querySelector('.page-actions').classList.remove('action-bar-compact');
-    }
-    lastActionBarScrollY = y;
+    if (actionBarFrame) return;
+    actionBarFrame = requestAnimationFrame(function(){
+      actionBarFrame = null;
+      var y = window.scrollY;
+      document.getElementById('pageNav').classList.toggle('scrolled', y > 14);
+      if (window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches){
+        var delta = y - lastActionBarScrollY;
+        if (y <= 8){
+          actionBarTravel = 0;
+          document.querySelector('.page-actions').classList.remove('action-bar-compact');
+        } else if (Math.abs(delta) >= 1){
+          actionBarTravel = (actionBarTravel && ((actionBarTravel > 0) !== (delta > 0))) ? delta : actionBarTravel + delta;
+          if (actionBarTravel >= 14){
+            document.querySelector('.page-actions').classList.add('action-bar-compact');
+            actionBarTravel = 0;
+          } else if (actionBarTravel <= -14){
+            document.querySelector('.page-actions').classList.remove('action-bar-compact');
+            actionBarTravel = 0;
+          }
+        }
+      }
+      lastActionBarScrollY = y;
+    });
   }, { passive: true });
   document.getElementById('profileTrigger').addEventListener('click', openSettings);
   document.getElementById('settingsTrigger').addEventListener('click', openSettings);
