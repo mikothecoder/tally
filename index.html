@@ -113,7 +113,8 @@
   .page-nav.scrolled{box-shadow:var(--page-nav-shadow)}
   .desktop-page-nav{position:absolute;top:50%;left:50%;flex:0 0 390px;width:390px;margin:0;transform:translate(-50%,-50%)}
   .page-actions-right{margin-left:auto}
-  .page-actions-right > .theme-toggle,.page-actions-right > .settings-trigger,.page-actions-right > .profile-trigger,.page-actions-right > .add-tx-btn{width:48px;height:48px}
+  .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
+  .page-actions-right > .theme-toggle,.page-actions-right > .add-tx-btn{width:48px;height:48px}
   .page-actions-right > .period-btn{height:48px;padding:0 18px}
   .page-actions-right .profile-avatar{width:48px;height:48px}
   .page-actions-right .theme-toggle svg,.page-actions-right .settings-trigger svg{width:20px;height:20px}
@@ -751,7 +752,7 @@
         <div class="page-actions-right">
           <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
             <i data-lucide="calendar-days" aria-hidden="true"></i>
-            <span id="periodLabel">This month</span>
+            <span id="periodLabel">Month</span>
           </button>
           <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">
             <i data-lucide="sun" aria-hidden="true"></i>
@@ -1220,8 +1221,8 @@
         <button type="button" data-preset="7d">7d</button>
         <button type="button" data-preset="14d">14d</button>
         <button type="button" data-preset="30d">30d</button>
-        <button type="button" data-preset="thisMonth">This month</button>
-        <button type="button" data-preset="thisYear">This year</button>
+        <button type="button" data-preset="thisMonth">Month</button>
+        <button type="button" data-preset="thisYear">Year</button>
         <button type="button" data-preset="all">All time</button>
       </div>
       <div class="range-selected-dates">
@@ -1581,9 +1582,9 @@ function balanceThrough(dateStr){
 
 /* ---------- rendering: header / periods ---------- */
 function getPeriodLabel(periodKey){
-  if (!periodKey || periodKey === currentYM()) return 'This month';
+  if (!periodKey || periodKey === currentYM()) return 'Month';
   if (periodKey === 'all') return 'All time';
-  if (periodKey.indexOf('y-') === 0) return periodKey.slice(2) === String(new Date().getFullYear()) ? 'This year' : periodKey.slice(2);
+  if (periodKey.indexOf('y-') === 0) return periodKey.slice(2) === String(new Date().getFullYear()) ? 'Year' : periodKey.slice(2);
   if (periodKey.indexOf('custom:') === 0){
     var parts = periodKey.split(':');
     var s = parts[1], e = parts[2];
