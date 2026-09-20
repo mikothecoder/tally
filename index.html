@@ -149,6 +149,24 @@
   .section-heading:first-child{margin-top:0}
   .page-title{font-size:20px;font-weight:800;letter-spacing:-.01em;margin-bottom:20px}
   .stack > * + *{margin-top:18px}
+  .settings-shell{width:100%;max-width:640px}
+  .settings-intro{color:var(--muted);font-size:13px;margin:-12px 0 24px}
+  .settings-stack{display:flex;flex-direction:column;gap:16px}
+  .settings-panel{padding:0;overflow:hidden}
+  .settings-panel-head{padding:18px 20px 12px}
+  .settings-panel-head h2{font-size:14.5px;font-weight:700}
+  .settings-panel-head p{margin:4px 0 0;color:var(--muted);font-size:12px}
+  .settings-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 20px;border-top:1px solid var(--line)}
+  .settings-row-copy{min-width:0}
+  .settings-row-title{font-size:13px;font-weight:600}
+  .settings-row-detail{margin-top:3px;color:var(--muted);font-size:12px;word-break:break-word}
+  .settings-username-row{display:block}
+  .settings-username-row .field{margin:10px 0 0}
+  .settings-username-row .field label{font-weight:600;color:var(--ink)}
+  .settings-save-row{display:flex;justify-content:flex-end;margin-top:10px}
+  .settings-panel.danger-panel{background:var(--bad-soft);border:1px solid rgba(239,68,68,.22)}
+  .settings-panel.danger-panel .settings-panel-head h2{color:var(--bad)}
+  .settings-panel.danger-panel .settings-row{border-top-color:rgba(239,68,68,.18)}
 
   .btn{
     background:transparent;border:1px solid var(--accent);color:var(--accent);
@@ -536,6 +554,9 @@
     body.date-range-open,body.mobile-filters-open{overflow:hidden;overscroll-behavior:none}
     .stat-cards{grid-template-columns:1fr}
     .content{padding:20px 16px 48px}
+    .settings-intro{margin-bottom:20px}
+    .settings-panel-head{padding:16px}
+    .settings-row{padding:14px 16px;align-items:flex-start}
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
     .page-actions-left,.page-actions-right{gap:8px}
     .period-btn{width:36px;height:36px;padding:0;justify-content:center}
@@ -827,51 +848,45 @@
       </section>
 
       <section id="settingsPage" hidden>
-        <h1 class="page-title">Settings</h1>
-        <div class="stack">
-          <div class="card">
-            <h3>Account</h3>
-            <div class="field">
-              <label for="settingsEmail">Email</label>
-              <input type="email" id="settingsEmail" disabled>
-            </div>
-            <div class="field">
-              <label for="settingsUsername">Username</label>
-              <input type="text" id="settingsUsername" autocomplete="off">
-              <div class="field-hint" id="settingsUsernameHint"></div>
-            </div>
-            <button class="btn primary" id="saveUsernameBtn" type="button">Save username</button>
-            <div class="auth-msg" id="accountMsg" hidden></div>
-          </div>
-
-          <div class="card">
-            <h3>Change password</h3>
-            <div class="field">
-              <label for="settingsNewPassword">New password</label>
-              <div class="pw-field">
-                <input type="password" id="settingsNewPassword" minlength="6">
-                <button type="button" class="pw-toggle" id="settingsNewPasswordToggle" aria-label="Show password"></button>
+        <div class="settings-shell">
+          <h1 class="page-title">Settings</h1>
+          <p class="settings-intro">Manage your account and security.</p>
+          <div class="settings-stack">
+            <section class="card settings-panel" aria-labelledby="accountSettingsTitle">
+              <div class="settings-panel-head"><h2 id="accountSettingsTitle">Account</h2></div>
+              <div class="settings-row settings-username-row">
+                <div class="settings-row-title">Username</div>
+                <div class="field">
+                  <input type="text" id="settingsUsername" autocomplete="off" aria-label="Username">
+                  <div class="field-hint" id="settingsUsernameHint"></div>
+                </div>
+                <div class="settings-save-row" id="settingsSaveRow" hidden><button class="btn primary" id="saveUsernameBtn" type="button">Save changes</button></div>
+                <div class="auth-msg" id="accountMsg" hidden></div>
               </div>
-            </div>
-            <div class="field">
-              <label for="settingsNewPasswordConfirm">Confirm new password</label>
-              <div class="pw-field">
-                <input type="password" id="settingsNewPasswordConfirm" minlength="6">
-                <button type="button" class="pw-toggle" id="settingsNewPasswordConfirmToggle" aria-label="Show password"></button>
+              <div class="settings-row">
+                <div class="settings-row-copy"><div class="settings-row-title">Email</div><div class="settings-row-detail" id="settingsEmail"></div></div>
               </div>
-            </div>
-            <button class="btn primary" id="updatePasswordBtn" type="button">Update password</button>
-            <div class="auth-msg" id="passwordMsg" hidden></div>
-          </div>
+              <div class="settings-row">
+                <div class="settings-row-copy"><div class="settings-row-title">Sign out</div><div class="settings-row-detail">End this session on this device.</div></div>
+                <button class="btn" id="signOutBtn" type="button">Sign out</button>
+              </div>
+            </section>
 
-          <div class="card">
-            <button class="btn" id="signOutBtn" type="button">Sign out</button>
-          </div>
+            <section class="card settings-panel" aria-labelledby="securitySettingsTitle">
+              <div class="settings-panel-head"><h2 id="securitySettingsTitle">Security</h2></div>
+              <div class="settings-row">
+                <div class="settings-row-copy"><div class="settings-row-title">Password</div><div class="settings-row-detail">Change your password to keep your account secure.</div></div>
+                <button class="btn" id="openPasswordModalBtn" type="button">Change</button>
+              </div>
+            </section>
 
-          <div class="card">
-            <h3>Danger zone</h3>
-            <p class="sub">Deleting your account permanently removes your transactions and profile. This can't be undone.</p>
-            <button class="btn danger" id="deleteAccountBtn" type="button">Delete account</button>
+            <section class="card settings-panel danger-panel" aria-labelledby="dangerSettingsTitle">
+              <div class="settings-panel-head"><h2 id="dangerSettingsTitle">Danger zone</h2></div>
+              <div class="settings-row">
+                <div class="settings-row-copy"><div class="settings-row-title">Delete account</div><div class="settings-row-detail">Permanently delete your profile and transactions.</div></div>
+                <button class="btn danger" id="deleteAccountBtn" type="button">Delete</button>
+              </div>
+            </section>
           </div>
         </div>
       </section>
@@ -1068,6 +1083,34 @@
       <button class="btn" id="cancelDeleteCategoryBtn" type="button">Cancel</button>
       <button class="btn danger" id="confirmDeleteCategoryBtn" type="button">Delete</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="passwordModal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
+    <h2 id="passwordModalTitle">Change password</h2>
+    <p class="sub">Choose a new password for your account.</p>
+    <form id="passwordForm">
+      <div class="field">
+        <label for="settingsNewPassword">New password</label>
+        <div class="pw-field">
+          <input type="password" id="settingsNewPassword" minlength="6" required>
+          <button type="button" class="pw-toggle" id="settingsNewPasswordToggle" aria-label="Show password"></button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="settingsNewPasswordConfirm">Confirm new password</label>
+        <div class="pw-field">
+          <input type="password" id="settingsNewPasswordConfirm" minlength="6" required>
+          <button type="button" class="pw-toggle" id="settingsNewPasswordConfirmToggle" aria-label="Show password"></button>
+        </div>
+      </div>
+      <div class="auth-msg" id="passwordMsg" hidden></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="cancelPasswordBtn">Cancel</button>
+        <button type="submit" class="btn primary" id="updatePasswordBtn">Save</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -2456,6 +2499,7 @@ function handleSaveUsername(){
       state.username = newUsername;
       var profileName = document.getElementById('profileName');
       if (profileName) profileName.textContent = newUsername;
+      updateUsernameSaveState();
       showCardMsg('accountMsg', 'Username updated.', false);
     })
     .catch(function(err){
@@ -2465,11 +2509,26 @@ function handleSaveUsername(){
     })
     .finally(function(){
       btn.disabled = false;
-      btn.textContent = 'Save username';
+      btn.textContent = 'Save changes';
     });
 }
 
-function handleUpdatePassword(){
+function updateUsernameSaveState(){
+  var row = document.getElementById('settingsSaveRow');
+  var username = document.getElementById('settingsUsername').value.trim();
+  row.hidden = !username || username === state.username;
+}
+
+function openPasswordModal(){
+  document.getElementById('passwordForm').reset();
+  document.getElementById('passwordMsg').hidden = true;
+  document.getElementById('passwordModal').hidden = false;
+  document.getElementById('settingsNewPassword').focus();
+}
+function closePasswordModal(){ closeModalAnimated('passwordModal'); }
+
+function handleUpdatePassword(e){
+  if (e) e.preventDefault();
   var password = document.getElementById('settingsNewPassword').value;
   var confirmPassword = document.getElementById('settingsNewPasswordConfirm').value;
   if (password.length < 6){ showCardMsg('passwordMsg', 'Password must be at least 6 characters.', true); return; }
@@ -2483,14 +2542,15 @@ function handleUpdatePassword(){
       if (res.error) throw res.error;
       document.getElementById('settingsNewPassword').value = '';
       document.getElementById('settingsNewPasswordConfirm').value = '';
-      showCardMsg('passwordMsg', 'Password updated.', false);
+      closePasswordModal();
+      toast('Password updated', true);
     })
     .catch(function(err){
       showCardMsg('passwordMsg', (err && err.message) || 'Could not update password.', true);
     })
     .finally(function(){
       btn.disabled = false;
-      btn.textContent = 'Update password';
+      btn.textContent = 'Save';
     });
 }
 
@@ -2619,8 +2679,9 @@ function loadProfile(){
         identityData.avatar_url || identityData.picture || identityData.avatar || '';
       state.username = profile.display_name || '';
       setProfileIdentity(name || 'Account', avatarUrl);
-      document.getElementById('settingsEmail').value = currentUser.email || '';
+      document.getElementById('settingsEmail').textContent = currentUser.email || '';
       document.getElementById('settingsUsername').value = profile.display_name || '';
+      updateUsernameSaveState();
     });
 }
 
@@ -3409,6 +3470,7 @@ function wire(){
   });
   document.getElementById('settingsUsername').addEventListener('input', function(){
     checkUsernameAvailability('settingsUsername', 'settingsUsernameHint', state.username);
+    updateUsernameSaveState();
   });
   document.getElementById('settingsUsername').addEventListener('blur', function(){
     clearUsernameHint('settingsUsernameHint');
@@ -3422,7 +3484,10 @@ function wire(){
   wirePasswordToggle('settingsNewPasswordConfirmToggle', 'settingsNewPasswordConfirm');
 
   document.getElementById('saveUsernameBtn').addEventListener('click', handleSaveUsername);
-  document.getElementById('updatePasswordBtn').addEventListener('click', handleUpdatePassword);
+  document.getElementById('openPasswordModalBtn').addEventListener('click', openPasswordModal);
+  document.getElementById('cancelPasswordBtn').addEventListener('click', closePasswordModal);
+  document.getElementById('passwordForm').addEventListener('submit', handleUpdatePassword);
+  document.getElementById('passwordModal').addEventListener('click', function(e){ if (e.target === e.currentTarget) closePasswordModal(); });
   document.getElementById('deleteAccountBtn').addEventListener('click', openDeleteConfirmModal);
   document.getElementById('deleteCancelBtn').addEventListener('click', closeDeleteConfirmModal);
   document.getElementById('deleteConfirmBtn').addEventListener('click', handleDeleteConfirm);
@@ -3670,6 +3735,7 @@ function wire(){
     if (!document.getElementById('addModal').hidden) closeAddModal();
     if (!document.getElementById('deleteTxModal').hidden) closeDeleteTransactionModal();
     if (!document.getElementById('deleteCategoryModal').hidden) closeDeleteCategoryModal();
+    if (!document.getElementById('passwordModal').hidden) closePasswordModal();
     if (!document.getElementById('dateRangeModal').hidden) closeDateRangeModal();
     if (!document.getElementById('deleteConfirmModal').hidden) closeDeleteConfirmModal();
     if (!document.getElementById('mobileFilterOverlay').hidden) closeMobileFilters();
