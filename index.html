@@ -710,8 +710,9 @@
     .txns-card tbody{display:table-row-group}
     .txns-card tbody tr{display:table-row;background:transparent;border:0;border-radius:0;padding:0;cursor:pointer}
     .txns-card tbody tr:hover{background:var(--row-hover)}
+    .txns-card tbody tr.transaction-group-row:hover,.txns-card tbody tr.transaction-group-row:active{background:transparent}
     .txns-card tbody td{display:table-cell;padding:10px 8px;border-bottom:1px solid var(--line);min-width:0}
-    .txns-card tbody tr.transaction-group-row td{display:table-cell;padding:11px 0 5px;border-bottom:0}
+    .txns-card tbody tr.transaction-group-row td{display:table-cell;padding:11px 0 5px;border-bottom:0;-webkit-tap-highlight-color:transparent}
     .txns-card .transaction-group-toggle{padding:8px}
     .txns-card .transaction-group-summary{gap:4px;font-size:10.5px}
     .txns-card .transaction-group-pill{padding:3px 6px}
