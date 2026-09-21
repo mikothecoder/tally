@@ -481,7 +481,10 @@
   .transaction-group-chevron{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:0 0 16px}
   .transaction-group-chevron svg{width:15px;height:15px}
   .transaction-group-name{font-size:12.5px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .transaction-group-summary{margin-left:auto;color:var(--muted);font-size:11.5px;white-space:nowrap}
+  .transaction-group-summary{display:flex;align-items:center;gap:5px;margin-left:auto;color:var(--muted);font-size:11.5px;white-space:nowrap}
+  .transaction-group-pill{display:inline-flex;align-items:center;padding:3px 7px;border:1px solid var(--line);border-radius:var(--radius-pill);background:transparent}
+  .transaction-group-pill.total-positive{color:var(--accent);border-color:var(--accent-fill)}
+  .transaction-group-pill.total-negative{color:var(--bad);border-color:rgba(239,68,68,.35)}
   td.date{color:var(--muted);white-space:nowrap;width:70px}
   td.name b{font-weight:500;display:block}
   .txn-details{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:5px;color:var(--muted);font-size:11.5px}
@@ -707,7 +710,8 @@
     .txns-card tbody td{display:table-cell;padding:10px 8px;border-bottom:1px solid var(--line);min-width:0}
     .txns-card tbody tr.transaction-group-row td{display:table-cell;padding:11px 0 5px;border-bottom:0}
     .txns-card .transaction-group-toggle{padding:8px}
-    .txns-card .transaction-group-summary{font-size:10.5px}
+    .txns-card .transaction-group-summary{gap:4px;font-size:10.5px}
+    .txns-card .transaction-group-pill{padding:3px 6px}
     .txns-card tbody td.name{width:auto}
     .txns-card tbody td.amt{width:96px;font-size:13px;vertical-align:middle}
     .txns-card tbody tr.inrow td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
@@ -2461,10 +2465,13 @@ function renderTable(){
       toggle.type = 'button';
       toggle.className = 'transaction-group-toggle';
       toggle.setAttribute('aria-expanded', String(!isCollapsed));
-      toggle.innerHTML = '<span class="transaction-group-chevron">' + lucideIcon(isCollapsed ? 'chevron-right' : 'chevron-down') + '</span><span class="transaction-group-name"></span><span class="transaction-group-summary num"></span>';
+      toggle.innerHTML = '<span class="transaction-group-chevron">' + lucideIcon(isCollapsed ? 'chevron-right' : 'chevron-down') + '</span><span class="transaction-group-name"></span><span class="transaction-group-summary num"><span class="transaction-group-pill group-count"></span><span class="transaction-group-pill group-total"></span></span>';
       toggle.querySelector('.transaction-group-name').textContent = key;
       var sign = group.total >= 0 ? '+' : '−';
-      toggle.querySelector('.transaction-group-summary').textContent = group.rows.length + ' item' + (group.rows.length === 1 ? '' : 's') + ' · ' + sign + rp(Math.abs(group.total));
+      toggle.querySelector('.group-count').textContent = group.rows.length + ' item' + (group.rows.length === 1 ? '' : 's');
+      var totalPill = toggle.querySelector('.group-total');
+      totalPill.textContent = sign + rp(Math.abs(group.total));
+      totalPill.classList.add(group.total >= 0 ? 'total-positive' : 'total-negative');
       toggle.addEventListener('click', function(){
         state.collapsedGroups[key] = !isCollapsed;
         renderTable();
