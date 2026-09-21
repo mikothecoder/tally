@@ -278,6 +278,9 @@
   .filter-trigger::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none}
   .filter-trigger[aria-expanded="true"]::after{transform:translateY(-30%) rotate(225deg)}
   .filter-menu{position:absolute;left:0;top:calc(100% + 5px);z-index:10;width:290px;max-height:280px;overflow:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px var(--menu-shadow)}
+  /* Toolbar menus grow to their longest option and stay inside the card's right edge. */
+  .txn-filter .filter-menu{left:auto;right:0;width:max-content;min-width:100%;max-width:min(320px,calc(100vw - 48px))}
+  .txn-filter .filter-menu .category-option,.txn-filter .filter-menu .filter-row{white-space:nowrap}
   .filter-menu[hidden]{display:none}
   .filter-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:var(--radius-pill);font-size:12.5px}
   .filter-row:hover{background:var(--accent-soft-filter)}
