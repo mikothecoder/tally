@@ -393,7 +393,8 @@
 
   /* ---------- stat cards ---------- */
   .stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
-  .stat-card .stat-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .stat-card{padding:16px 18px}
+  .stat-card .stat-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
   .stat-heading{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-size:12.5px;font-weight:800}
   .stat-heading-icon{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--surface-2)}
   .stat-heading-icon svg{width:16px;height:16px;color:var(--ink);stroke-width:1.9}
@@ -401,7 +402,8 @@
   .stat-value{font-size:21px;font-weight:800;letter-spacing:-.01em}
   .stat-value.net-pos{color:var(--accent)}
   .stat-value.net-neg{color:var(--bad)}
-  .stat-trend{display:flex;align-items:center;gap:5px;min-height:20px;margin-top:7px;font-size:11px;color:var(--muted)}
+  .stat-trend{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:11px;color:var(--muted)}
+  .stat-trend:empty{display:none}
   .trend-change{display:inline-flex;align-items:center;gap:4px;font-weight:700}
   .trend-icon{width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:currentColor}
   .trend-icon svg{width:12px;height:12px;display:block;fill:none;stroke:var(--surface);stroke-width:2.15;stroke-linecap:round;stroke-linejoin:round}
@@ -416,11 +418,12 @@
   .grid-main{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px}
   .grid-even{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
   .chart-box{position:relative;height:230px}
+  .daily-chart-box{height:248px;margin:16px -4px 0;padding:8px 4px 0;border-top:1px solid var(--line)}
   .chart-box canvas{max-width:100%}
   .legend{display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--muted)}
   .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
   .no-chart{color:var(--muted);font-size:13px;padding:20px 0}
-  .burn{border-left:3px solid var(--accent);padding:6px 12px;font-size:13px;color:var(--muted);margin-top:14px}
+  .burn{border-left:3px solid var(--accent);padding:4px 0 4px 11px;font-size:12.5px;line-height:1.55;color:var(--muted);margin-top:9px}
   .burn b{color:var(--ink)}
 
   /* ---------- reckoning (bad spending) card ---------- */
@@ -814,10 +817,9 @@
         <div class="grid-main">
           <div class="card panel-card">
             <h3>Daily spending</h3>
-            <p class="sub">Normal vs flagged-bad, per day</p>
-            <div class="chart-box"><canvas id="heroDailyChart" aria-label="Daily spending"></canvas></div>
-            <div class="legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
             <div class="burn" id="burnLine"></div>
+            <div class="chart-box daily-chart-box"><canvas id="heroDailyChart" aria-label="Daily spending"></canvas></div>
+            <div class="legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
           </div>
           <div class="card reck-card">
             <div class="reck-head">
@@ -1571,6 +1573,30 @@ function periodEndDate(periodKey){
   if (inPeriod.length) return inPeriod[inPeriod.length - 1].date;
   return state.balanceSeries.length ? state.balanceSeries[state.balanceSeries.length - 1].date : null;
 }
+function localISO(date){
+  return date.getFullYear() + '-' + ('0' + (date.getMonth() + 1)).slice(-2) + '-' + ('0' + date.getDate()).slice(-2);
+}
+function chartDateRange(periodKey){
+  var key = periodKey || state.period;
+  var today = new Date(); today.setHours(0,0,0,0);
+  var start, end;
+  if (key.indexOf('custom:') === 0){
+    var custom = key.split(':'); start = new Date(custom[1] + 'T00:00:00'); end = new Date(custom[2] + 'T00:00:00');
+  } else if (key === 'all'){
+    var earliest = state.daily.length ? state.daily.map(function(r){ return r.date; }).sort()[0] : localISO(today);
+    start = new Date(earliest + 'T00:00:00'); end = today;
+  } else if (key.indexOf('y-') === 0){
+    var year = Number(key.slice(2)); start = new Date(year, 0, 1); end = new Date(year, 11, 31);
+  } else {
+    var parts = key.split('-'); var y = Number(parts[0]), m = Number(parts[1]) - 1;
+    start = new Date(y, m, 1); end = new Date(y, m + 1, 0);
+  }
+  if (end > today && key.indexOf('custom:') !== 0) end = today;
+  if (end < start) return [];
+  var dates = [], cursor = new Date(start);
+  while (cursor <= end){ dates.push(localISO(cursor)); cursor.setDate(cursor.getDate() + 1); }
+  return dates;
+}
 function balanceThrough(dateStr){
   if (!dateStr) return 0;
   var val = 0;
@@ -1730,22 +1756,19 @@ function renderHero(){
   setTrend('outflowTrend', t.outflow, prevT.outflow, false);
   setTrend('netTrend', t.net, prevT.net, true);
 
-  var daysInPeriod = state.daily.filter(function(row){ return periodMatch(row.date); });
-
   var burnEl = document.getElementById('burnLine');
-  var outDays = daysInPeriod.filter(function(row){ return (row.normal + row.bad) > 0; }).map(function(row){ return row.date; }).sort();
+  var chartDays = chartDateRange();
   var showBalance = periodIsCurrent();
-  if (!outDays.length){
+  if (!t.outflow || !chartDays.length){
     burnEl.textContent = 'No spending in this period.';
   } else {
-    var first = outDays[0], last = outDays[outDays.length - 1];
-    var span = Math.round((new Date(last) - new Date(first)) / 86400000) + 1;
+    var span = chartDays.length;
     var perDay = t.outflow / span;
     var isMonthly = state.period !== 'all' && state.period.indexOf('y-') !== 0;
     var html = 'Spending <b>' + rp(Math.round(perDay)) + '</b>/day over ' + span + ' day' + (span === 1 ? '' : 's') + '.';
     if (isMonthly && showBalance && state.overall.balance > 0 && perDay > 0){
       var runway = state.overall.balance / perDay;
-      var lastDate = state.balanceSeries.length ? state.balanceSeries[state.balanceSeries.length - 1].date : last;
+      var lastDate = localISO(new Date());
       var empty = new Date(lastDate);
       empty.setDate(empty.getDate() + Math.ceil(runway));
       html += ' At this pace the balance runs out in <b>~' + Math.max(1, Math.round(runway)) + ' day' + (Math.round(runway) === 1 ? '' : 's') + '</b> (around ' + empty.toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + ').';
@@ -1835,7 +1858,7 @@ var stackLabels = {
     for (var i = 0; i < n; i++){
       var rearHeight = Number(chart.data.datasets[0].data[i]) || 0;
       var frontHeight = Number(chart.data.datasets[1].data[i]) || 0;
-      var total = rearHeight || frontHeight;
+      var total = rearHeight + frontHeight;
       var topY = Infinity, x = null;
       chart.data.datasets.forEach(function(dataset, d){
         var el = chart.getDatasetMeta(d).data[i];
@@ -1866,46 +1889,46 @@ function renderCharts(){
   var normC = themeColor('--normal');
 
   // ----- hero: daily spending with amount labels -----
-  var dailyInPeriod = state.daily.filter(function(row){ return periodMatch(row.date) && (row.normal + row.bad) > 0; });
-  var days = dailyInPeriod.map(function(row){ return row.date; }).sort();
+  var dailyInPeriod = state.daily.filter(function(row){ return periodMatch(row.date); });
+  var days = chartDateRange();
   var byDay = {};
   dailyInPeriod.forEach(function(row){ byDay[row.date] = row; });
-  charts.hero = new Chart(document.getElementById('heroDailyChart'), {
+  days.forEach(function(day){ if (!byDay[day]) byDay[day] = { date: day, normal: 0, bad: 0 }; });
+  var heroCanvas = document.getElementById('heroDailyChart');
+  var heroContext = heroCanvas.getContext('2d');
+  var normalGradient = heroContext.createLinearGradient(0, 0, 0, 248);
+  normalGradient.addColorStop(0, themeColor('--accent-2'));
+  normalGradient.addColorStop(1, normC);
+  var badGradient = heroContext.createLinearGradient(0, 0, 0, 248);
+  badGradient.addColorStop(0, themeColor('--bad-strong'));
+  badGradient.addColorStop(1, badC);
+  charts.hero = new Chart(heroCanvas, {
     type: 'bar',
     data: {
       labels: days.map(dayLabel),
       datasets: [
         {
           label: 'Bad',
-          data: days.map(function(d){ return byDay[d].bad > 0 ? byDay[d].normal + byDay[d].bad : null; }),
-          backgroundColor: badC,
-          borderRadius: function(context){
-            var row = byDay[days[context.dataIndex]];
-            return row.bad > 0
-              ? { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 }
-              : 0;
-          },
+          data: days.map(function(d){ return byDay[d].bad; }),
+          backgroundColor: badGradient,
+          borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
-          barThickness: 30,
-          grouped: false,
-          order: 2
+          maxBarThickness: 26, stack: 'spending', order: 2
         },
         {
           label: 'Normal',
           data: days.map(function(d){ return byDay[d].normal; }),
-          backgroundColor: normC,
-          borderRadius: { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 },
+          backgroundColor: normalGradient,
+          borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
-          barThickness: 30,
-          grouped: false,
-          order: 1
+          maxBarThickness: 26, stack: 'spending', order: 1
         }
       ]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
       datasets: {
-        bar: { barThickness: 30 }
+        bar: { categoryPercentage: .72, barPercentage: .86 }
       },
       plugins: {
         legend: { display: false },
@@ -1927,8 +1950,8 @@ function renderCharts(){
         }
       },
       scales: {
-        x: { grid: { display: false } },
-        y: { grace: '18%', ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } }
+        x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
+        y: { stacked: true, beginAtZero: true, grace: '22%', ticks: { callback: function(v){ return rpc(v); }, maxTicksLimit: 5 }, grid: { drawTicks: false, color: themeColor('--line') } }
       }
     },
     plugins: [stackLabels]
@@ -2969,6 +2992,20 @@ function loadProfile(){
 function initApp(){
   loadProfile();
   fetchData(false);
+  scheduleCalendarRefresh();
+}
+
+// Keep the chart's calendar axis and daily pace current even on days
+// where no transaction is added while the dashboard remains open.
+var calendarRefreshTimer = null;
+function scheduleCalendarRefresh(){
+  if (calendarRefreshTimer) clearTimeout(calendarRefreshTimer);
+  var now = new Date();
+  var nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  calendarRefreshTimer = setTimeout(function(){
+    if (state.data.length){ renderHero(); renderCharts(); }
+    scheduleCalendarRefresh();
+  }, nextMidnight.getTime() - now.getTime() + 1000);
 }
 
 function parseAuthErrorFromUrl(){
