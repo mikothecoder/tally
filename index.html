@@ -473,23 +473,24 @@
   .detail{color:var(--muted);font-size:11.5px;white-space:nowrap}
   .detail strong{color:var(--ink);font-weight:500}
   tbody tr.badrow{box-shadow:inset 3px 0 0 var(--bad)}
+  .transaction-group-row:hover{background:transparent}
   .transaction-group-row td{padding:12px 10px 6px;border-bottom:0}
-  .transaction-group-toggle{display:flex;align-items:center;width:100%;gap:8px;padding:8px 10px;background:var(--surface-2);border:0;border-radius:10px;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-  .transaction-group-toggle:hover{background:var(--control-hover)}
+  .transaction-group-toggle{display:flex;align-items:center;width:100%;gap:8px;padding:8px 10px;background:var(--surface-2);border:0;border-radius:10px;color:var(--ink);font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  @media (hover:hover){.transaction-group-toggle:hover{background:var(--control-hover)}}
+  .transaction-group-toggle:active{background:var(--surface-2)}
   .transaction-group-chevron{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:0 0 16px}
   .transaction-group-chevron svg{width:15px;height:15px}
   .transaction-group-name{font-size:12.5px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .transaction-group-summary{margin-left:auto;color:var(--muted);font-size:11.5px;white-space:nowrap}
   td.date{color:var(--muted);white-space:nowrap;width:70px}
   td.name b{font-weight:500;display:block}
-  .txn-details{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:3px;color:var(--muted);font-size:11.5px}
-  .txn-detail{display:inline-flex;align-items:center;gap:4px;min-width:0}
+  .txn-details{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:5px;color:var(--muted);font-size:11.5px}
+  .txn-detail,.txn-category{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:190px;padding:3px 7px;border:1px solid var(--line);border-radius:var(--radius-pill);background:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .txn-detail svg{width:12px;height:12px;flex:0 0 12px;opacity:.85}
-  .txn-category{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:400;white-space:nowrap}
+  .txn-category{font-size:11.5px;font-weight:500}
   .txn-category svg{width:12px;height:12px;flex:0 0 12px}
-  .txn-category.income{color:var(--accent)}
-  .txn-category.bad{color:var(--bad)}
-  .txn-category.normal{color:var(--muted)}
+  .txn-category.income,.txn-category.normal{color:var(--accent);border-color:var(--accent-fill)}
+  .txn-category.bad{color:var(--bad);border-color:rgba(239,68,68,.35)}
   td.cat span{
     border:1px solid var(--line);border-radius:999px;padding:2px 9px;
     font-size:11px;color:var(--muted);white-space:nowrap;
@@ -711,7 +712,7 @@
     .txns-card tbody td.amt{width:96px;font-size:13px;vertical-align:middle}
     .txns-card tbody tr.inrow td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
     .txns-card tbody tr.badrow td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
-    .txns-card .txn-details{gap:3px 7px;margin-top:4px}
+    .txns-card .txn-details{gap:5px;margin-top:5px}
     .txns-card .txn-detail,.txns-card .txn-category{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
     /* Add/edit transaction becomes a touch-friendly bottom sheet. */
