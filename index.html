@@ -593,10 +593,11 @@
   }
   @media (max-width:720px), (max-height:500px) and (orientation:landscape){
     body.date-range-open,body.mobile-filters-open{overflow:hidden;overscroll-behavior:none}
-    /* A compact, swipeable card rail is easier to scan than four full-width rows. */
-    .stat-cards{display:flex;gap:12px;overflow-x:auto;margin-right:-16px;padding:0 16px 6px 0;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-    .stat-cards::-webkit-scrollbar{display:none}
-    .stat-cards .stat-card{flex:0 0 min(82vw,280px);min-width:0;scroll-snap-align:start}
+    /* Two compact columns keep all four summaries visible without horizontal scrolling. */
+    .stat-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .stat-cards .stat-card{min-width:0}
+    .stat-card{padding:14px}
+    .stat-value{font-size:18px}
     .content{padding:20px 16px 48px}
     .settings-intro{margin-bottom:20px}
     .settings-panel-head{padding:16px}
