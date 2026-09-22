@@ -441,13 +441,17 @@
   .grid-main{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px}
   .grid-even{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
   .chart-box{position:relative;height:230px}
-  .daily-chart-box{height:248px;margin:16px -4px 0;padding:8px 4px 0;border-top:1px solid var(--line)}
+  .daily-chart-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .daily-chart-head h3{margin:0}
+  .daily-chart-head .legend{margin:0;gap:18px;font-size:12px;white-space:nowrap}
+  .daily-chart-head .legend i{width:12px;height:12px;margin-right:5px;border-radius:50%;vertical-align:-2px}
+  .daily-chart-box{height:244px;margin:30px 0 0;padding:0}
   .chart-box canvas{max-width:100%}
   .legend{display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--muted)}
   .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
   .no-chart{color:var(--muted);font-size:13px;padding:20px 0}
-  .burn{border-left:3px solid var(--accent);padding:4px 0 4px 11px;font-size:12.5px;line-height:1.55;color:var(--muted);margin-top:9px}
-  .burn b{color:var(--ink)}
+  .burn{padding:0;border:0;font-size:12.5px;line-height:1.55;color:var(--muted);margin-top:6px}
+  .burn b{color:var(--bad);font-weight:700}
 
   /* ---------- reckoning (bad spending) card ---------- */
   .reck-card{display:flex;flex-direction:column}
@@ -861,10 +865,9 @@
 
         <div class="grid-main">
           <div class="card panel-card">
-            <h3>Daily spending</h3>
+            <div class="daily-chart-head"><h3>Daily spending</h3><div class="legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div></div>
             <div class="burn" id="burnLine"></div>
             <div class="chart-box daily-chart-box"><canvas id="heroDailyChart" aria-label="Daily spending"></canvas></div>
-            <div class="legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
           </div>
           <div class="card reck-card">
             <div class="reck-head">
@@ -1848,24 +1851,12 @@ function renderHero(){
 
   var burnEl = document.getElementById('burnLine');
   var chartDays = chartDateRange();
-  var showBalance = periodIsCurrent();
   if (!t.outflow || !chartDays.length){
     burnEl.textContent = 'No spending in this period.';
   } else {
     var span = chartDays.length;
     var perDay = t.outflow / span;
-    var isMonthly = state.period !== 'all' && state.period.indexOf('y-') !== 0;
-    var html = 'Spending <b>' + rp(Math.round(perDay)) + '</b>/day over ' + span + ' day' + (span === 1 ? '' : 's') + '.';
-    if (isMonthly && showBalance && state.overall.balance > 0 && perDay > 0){
-      var runway = state.overall.balance / perDay;
-      var lastDate = localISO(new Date());
-      var empty = new Date(lastDate);
-      empty.setDate(empty.getDate() + Math.ceil(runway));
-      html += ' At this pace the balance runs out in <b>~' + Math.max(1, Math.round(runway)) + ' day' + (Math.round(runway) === 1 ? '' : 's') + '</b> (around ' + empty.toLocaleDateString('en-GB', { day:'numeric', month:'short' }) + ').';
-    } else if (isMonthly && showBalance && state.overall.balance <= 0){
-      html += ' Balance is already at or below zero.';
-    }
-    burnEl.innerHTML = html;
+    burnEl.innerHTML = '<b>−' + rp(Math.round(perDay)) + '/day</b> over ' + span + ' day' + (span === 1 ? '' : 's') + '.';
   }
 }
 
@@ -1984,41 +1975,33 @@ function renderCharts(){
   var byDay = {};
   dailyInPeriod.forEach(function(row){ byDay[row.date] = row; });
   days.forEach(function(day){ if (!byDay[day]) byDay[day] = { date: day, normal: 0, bad: 0 }; });
-  var heroCanvas = document.getElementById('heroDailyChart');
-  var heroContext = heroCanvas.getContext('2d');
-  var normalGradient = heroContext.createLinearGradient(0, 0, 0, 248);
-  normalGradient.addColorStop(0, themeColor('--accent-2'));
-  normalGradient.addColorStop(1, normC);
-  var badGradient = heroContext.createLinearGradient(0, 0, 0, 248);
-  badGradient.addColorStop(0, themeColor('--bad-strong'));
-  badGradient.addColorStop(1, badC);
-  charts.hero = new Chart(heroCanvas, {
+  charts.hero = new Chart(document.getElementById('heroDailyChart'), {
     type: 'bar',
     data: {
       labels: days.map(dayLabel),
       datasets: [
         {
           label: 'Bad',
-          data: days.map(function(d){ return byDay[d].bad; }),
-          backgroundColor: badGradient,
-          borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
+          data: days.map(function(d){ return byDay[d].normal + byDay[d].bad; }),
+          backgroundColor: badC,
+          borderRadius: { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
-          maxBarThickness: 26, stack: 'spending', order: 2
+          barThickness: 40, grouped: false, order: 2
         },
         {
           label: 'Normal',
           data: days.map(function(d){ return byDay[d].normal; }),
-          backgroundColor: normalGradient,
-          borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
+          backgroundColor: normC,
+          borderRadius: { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
-          maxBarThickness: 26, stack: 'spending', order: 1
+          barThickness: 40, grouped: false, order: 1
         }
       ]
     },
     options: {
       responsive: true, maintainAspectRatio: false,
       datasets: {
-        bar: { categoryPercentage: .72, barPercentage: .86 }
+        bar: { barThickness: 40 }
       },
       plugins: {
         legend: { display: false },
@@ -2040,11 +2023,11 @@ function renderCharts(){
         }
       },
       scales: {
-        x: { stacked: true, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
-        y: { stacked: true, beginAtZero: true, grace: '22%', ticks: { callback: function(v){ return rpc(v); }, maxTicksLimit: 5 }, grid: { drawTicks: false, color: themeColor('--line') } }
+        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
+        y: { beginAtZero: true, grace: '8%', ticks: { callback: function(v){ return fmtCompact.format(v).replace(/\s/g, ''); }, maxTicksLimit: 5 }, grid: { drawTicks: false, color: themeColor('--line'), borderDash: [5, 5] } }
       }
     },
-    plugins: [stackLabels]
+    plugins: []
   });
 
   // ----- category stacked bars -----
