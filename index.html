@@ -2005,19 +2005,25 @@ function seriesBuckets(days, byDay, granularity){
   var buckets = [], index = {};
   days.forEach(function(day){
     var date = new Date(day + 'T00:00:00');
-    var key = day, label = dayLabel(day);
+    var key = day, label = dayLabel(day), start = day, end = day;
     if (granularity === 'week'){
-      var monday = new Date(date); monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-      key = localISO(monday);
-      label = 'Wk ' + (Math.floor((date.getDate() - 1) / 7) + 1) + ' ' + date.toLocaleDateString('en-GB', { month: 'short' });
+      var week = Math.floor((date.getDate() - 1) / 7) + 1;
+      var weekStart = new Date(date.getFullYear(), date.getMonth(), (week - 1) * 7 + 1);
+      var weekEnd = new Date(date.getFullYear(), date.getMonth(), Math.min(week * 7, new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()));
+      key = day.slice(0, 7) + '-w' + week;
+      label = 'Wk ' + week + ' ' + date.toLocaleDateString('en-GB', { month: 'short' });
+      start = localISO(weekStart); end = localISO(weekEnd);
     } else if (granularity === 'month'){
       key = day.slice(0, 7);
       label = date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+      start = key + '-01';
+      end = localISO(new Date(date.getFullYear(), date.getMonth() + 1, 0));
     } else if (granularity === 'year'){
       key = day.slice(0, 4); label = key;
+      start = key + '-01-01'; end = key + '-12-31';
     }
     if (!index[key]){
-      index[key] = { key: key, label: label, days: [], normal: 0, bad: 0, live: false };
+      index[key] = { key: key, label: label, start: start, end: end, days: [], normal: 0, bad: 0, live: false };
       buckets.push(index[key]);
     }
     var row = byDay[day] || { normal: 0, bad: 0 };
@@ -2043,6 +2049,33 @@ function syncDailySeriesAvailability(days){
     option.classList.toggle('selected', option.dataset.dailySeries === active);
     option.title = available ? '' : 'Choose a longer date range';
   });
+}
+
+function applyDailyBarRange(chart, index){
+  var bucket = (chart.$dailySeries || [])[index];
+  if (!bucket || !bucket.start || !bucket.end) return;
+  state.period = 'custom:' + bucket.start + ':' + bucket.end;
+  renderAll();
+  toast('Showing ' + getPeriodLabel(state.period));
+}
+
+function handleDailyBarClick(event, elements, chart){
+  if (!elements || !elements.length) return;
+  var index = elements[0].index;
+  var nativeEvent = event && event.native;
+  var isTouch = (nativeEvent && nativeEvent.pointerType === 'touch') || window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  if (!isTouch){
+    applyDailyBarRange(chart, index);
+    return;
+  }
+  var now = Date.now();
+  if (chart.$dailyTapIndex === index && now - chart.$dailyTapTime < 1000){
+    chart.$dailyTapIndex = null;
+    applyDailyBarRange(chart, index);
+  } else {
+    chart.$dailyTapIndex = index;
+    chart.$dailyTapTime = now;
+  }
 }
 
 var heroDateLabels = {
@@ -2245,6 +2278,8 @@ function renderCharts(){
     options: {
       responsive: true, maintainAspectRatio: false,
       animation: false,
+      onClick: handleDailyBarClick,
+      interaction: { mode: 'index', intersect: false, axis: 'x' },
       layout: { padding: { top: 8, left: 4, right: 12, bottom: 26 } },
       datasets: {
         bar: { barThickness: 40 }
