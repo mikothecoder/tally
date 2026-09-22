@@ -1850,7 +1850,7 @@ function setTrend(elId, cur, prev, goodDirectionUp){
   el.setAttribute('role', 'button');
   var trendWord = unchanged ? 'unchanged' : (isUp ? 'increase' : 'decrease');
   el.setAttribute('aria-label', Math.abs(pct) + ' percent ' + trendWord + ' versus last period. Last period: ' + rp(prev));
-  el.innerHTML = '<span class="trend-toggle"><span class="trend-face trend-percent"><span class="trend-change"><span class="trend-icon">' + lucideIcon(unchanged ? 'minus' : (isUp ? 'trending-up' : 'trending-down')) + '</span>' + Math.abs(pct) + '%</span><span class="trend-context">vs last period</span></span><span class="trend-face trend-last"><span class="trend-last-label">Last period:</span><b class="trend-last-amount' + amountClass + '">' + rp(prev) + '</b></span></span>';
+  el.innerHTML = '<span class="trend-toggle"><span class="trend-face trend-percent"><span class="trend-change"><span class="trend-icon">' + lucideIcon(unchanged ? 'minus' : (isUp ? 'trending-up' : 'trending-down')) + '</span>' + (unchanged ? '' : Math.abs(pct) + '%') + '</span><span class="trend-context">vs last period</span></span><span class="trend-face trend-last"><span class="trend-last-label">Last period:</span><b class="trend-last-amount' + amountClass + '">' + rp(prev) + '</b></span></span>';
   var showLast = function(show){ el.classList.toggle('show-last', show); };
   el.onpointerenter = function(){ if (window.matchMedia('(hover:hover)').matches) showLast(true); };
   el.onpointerleave = function(){ if (window.matchMedia('(hover:hover)').matches) showLast(false); };
