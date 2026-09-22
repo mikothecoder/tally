@@ -123,9 +123,9 @@
   .mobile-page-nav{display:none}
   .page-stage{position:relative;min-width:0;overflow:hidden}
   .page-stage > section{width:100%}
-  .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none;animation:page-fade-out .24s ease both}
+  .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none;animation:page-fade-out .45s cubic-bezier(.22,.8,.2,1) both}
   .page-stage > section.page-entering{position:relative;z-index:2;background:var(--bg)}
-  .page-stage > section.page-entering > *{animation:page-content-in .3s ease both}
+  .page-stage > section.page-entering > *{animation:page-content-in .45s cubic-bezier(.22,.8,.2,1) both}
   @keyframes page-content-in{from{opacity:0}to{opacity:1}}
   @keyframes page-fade-out{from{opacity:1}to{opacity:0}}
 
@@ -3094,7 +3094,7 @@ function openPage(page){
     stage.style.minHeight = '';
     pageTransitionTimer = null;
     if (page === 'overview') renderCharts();
-  }, 430);
+  }, 470);
 }
 
 function openSettings(){ openPage('settings'); }
