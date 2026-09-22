@@ -1869,7 +1869,7 @@ function renderHero(){
   } else {
     var span = chartDays.length;
     var perDay = t.outflow / span;
-    burnEl.innerHTML = '<b>−' + rp(Math.round(perDay)) + '/day</b> over ' + span + ' day' + (span === 1 ? '' : 's') + '.';
+    burnEl.innerHTML = '<b>−' + rp(Math.round(perDay)) + '/day</b> across ' + span + ' day' + (span === 1 ? '' : 's') + '.';
   }
 }
 
@@ -2062,7 +2062,7 @@ function updateDailyVisibleScale(){
   var max = dailyScaleMaximum(largest);
   if (chart.options.scales.y.max !== max){
     chart.options.scales.y.max = max;
-    chart.update('none');
+    chart.update();
   }
   renderFrozenDailyYAxis(chart);
 }
@@ -2148,6 +2148,7 @@ function renderCharts(){
     },
     options: {
       responsive: true, maintainAspectRatio: false,
+      animation: { duration: 300, easing: 'easeOutCubic' },
       layout: { padding: { top: 8, left: 4, right: 12, bottom: 26 } },
       datasets: {
         bar: { barThickness: 40 }
