@@ -445,8 +445,10 @@
   .daily-spending-card{padding:28px 30px 24px}
   .daily-chart-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
   .daily-chart-head h3{margin:0}
-  .daily-chart-head .legend{margin:0;gap:18px;font-size:12px;white-space:nowrap}
-  .daily-chart-head .legend i{width:12px;height:12px;margin-right:5px;border-radius:50%;vertical-align:-2px}
+  .daily-series-control{position:relative;flex:0 0 auto}
+  .daily-series-control .filter-menu{left:auto;right:0;width:max-content;min-width:100%}
+  .daily-chart-legend{margin:7px 0 0;gap:14px;font-size:11.5px;white-space:nowrap}
+  .daily-chart-legend i{width:8px;height:8px;margin-right:4px;border-radius:50%;vertical-align:0}
   .daily-chart-box{height:244px;margin:30px 0 0;padding:0}
   .daily-chart-frame{height:calc(100% - 12px);display:flex;min-width:0}
   .daily-y-axis{position:relative;flex:0 0 44px;height:100%;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
@@ -648,6 +650,10 @@
     .stat-card{padding:14px}
     .stat-value{font-size:18px}
     .daily-spending-card{padding:22px 20px 20px}
+    .daily-series-trigger{width:36px;height:36px;justify-content:center;padding:0}
+    .daily-series-trigger > span:last-child{display:none}
+    .daily-series-trigger::after{display:none}
+    .daily-series-control .filter-menu{max-width:calc(100vw - 40px)}
     .content{padding:20px 16px 48px}
     .settings-intro{margin-bottom:20px}
     .settings-panel-head{padding:16px}
@@ -878,8 +884,9 @@
 
         <div class="grid-main">
           <div class="card panel-card daily-spending-card">
-            <div class="daily-chart-head"><h3>Daily spending</h3><div class="legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div></div>
+            <div class="daily-chart-head"><h3>Daily spending</h3><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="dailySeriesButton" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><span id="dailySeriesLabel">Day</span></button><div class="filter-menu" id="dailySeriesMenu" role="listbox" hidden><button type="button" class="category-option" data-daily-series="day">Day</button><button type="button" class="category-option" data-daily-series="week">Week</button><button type="button" class="category-option" data-daily-series="month">Month</button><button type="button" class="category-option" data-daily-series="year">Year</button></div></div></div>
             <div class="burn" id="burnLine"></div>
+            <div class="legend daily-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
             <div class="chart-box daily-chart-box"><div class="daily-chart-frame"><div class="daily-y-axis" id="dailyChartYAxis" aria-hidden="true"></div><div class="daily-chart-scroll" id="dailyChartScroll"><div class="daily-chart-inner" id="dailyChartInner"><canvas id="heroDailyChart" aria-label="Daily spending"></canvas></div></div></div><div class="daily-chart-scrollbar" id="dailyChartScrollbar" aria-hidden="true"><i></i></div></div>
           </div>
           <div class="card reck-card">
@@ -1419,6 +1426,7 @@ var state = {
   txType: 'all',
   sort: 'date',
   groupBy: 'none',
+  dailySeries: 'day',
   collapsedGroups: {},
   username: ''      // current profile display_name, for the settings form
 };
@@ -1990,21 +1998,47 @@ var heroDashedGrid = {
   }
 };
 
+function seriesBuckets(days, byDay, granularity){
+  var buckets = [], index = {};
+  days.forEach(function(day){
+    var date = new Date(day + 'T00:00:00');
+    var key = day, label = dayLabel(day);
+    if (granularity === 'week'){
+      var monday = new Date(date); monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+      key = localISO(monday); label = 'Week of ' + dayLabel(key);
+    } else if (granularity === 'month'){
+      key = day.slice(0, 7);
+      label = date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+    } else if (granularity === 'year'){
+      key = day.slice(0, 4); label = key;
+    }
+    if (!index[key]){
+      index[key] = { key: key, label: label, days: [], normal: 0, bad: 0, live: false };
+      buckets.push(index[key]);
+    }
+    var row = byDay[day];
+    index[key].days.push(day);
+    index[key].normal += row.normal;
+    index[key].bad += row.bad;
+    if (day === localISO(new Date())) index[key].live = true;
+  });
+  return buckets;
+}
+
 var heroDateLabels = {
   id: 'heroDateLabels',
   afterDraw: function(chart){
-    var days = chart.options.plugins.heroDateLabels.days || [];
+    var entries = chart.options.plugins.heroDateLabels.entries || [];
     var x = chart.scales.x, area = chart.chartArea;
-    if (!x || !days.length) return;
+    if (!x || !entries.length) return;
     var ctx = chart.ctx;
-    var today = localISO(new Date());
     ctx.save();
     ctx.font = '11px Inter, system-ui, sans-serif';
     ctx.textBaseline = 'middle';
-    days.forEach(function(day, index){
-      var label = dayLabel(day);
+    entries.forEach(function(entry, index){
+      var label = entry.label;
       var xPos = x.getPixelForTick(index);
-      var isToday = day === today;
+      var isToday = entry.live;
       var yPos = area.bottom + 15;
       ctx.fillStyle = isToday ? themeColor('--bad') : themeColor('--muted');
       if (isToday){
@@ -2154,18 +2188,21 @@ function renderCharts(){
   var byDay = {};
   dailyInPeriod.forEach(function(row){ byDay[row.date] = row; });
   days.forEach(function(day){ if (!byDay[day]) byDay[day] = { date: day, normal: 0, bad: 0 }; });
+  var series = seriesBuckets(days, byDay, state.dailySeries);
+  var bySeries = {};
+  series.forEach(function(bucket){ bySeries[bucket.key] = bucket; });
   var heroScroll = document.getElementById('dailyChartScroll');
   var heroInner = document.getElementById('dailyChartInner');
-  heroInner.style.width = Math.max(heroScroll.clientWidth, 80 + days.length * 68) + 'px';
+  heroInner.style.width = Math.max(heroScroll.clientWidth, 80 + series.length * 68) + 'px';
   wireDailyChartScroll();
   charts.hero = new Chart(document.getElementById('heroDailyChart'), {
     type: 'bar',
     data: {
-      labels: days.map(dayLabel),
+      labels: series.map(function(bucket){ return bucket.label; }),
       datasets: [
         {
           label: 'Bad',
-          data: days.map(function(d){ return byDay[d].normal + byDay[d].bad; }),
+          data: series.map(function(bucket){ return bucket.normal + bucket.bad; }),
           backgroundColor: badC,
           borderRadius: { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
@@ -2173,7 +2210,7 @@ function renderCharts(){
         },
         {
           label: 'Normal',
-          data: days.map(function(d){ return byDay[d].normal; }),
+          data: series.map(function(bucket){ return bucket.normal; }),
           backgroundColor: normC,
           borderRadius: { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
@@ -2190,19 +2227,19 @@ function renderCharts(){
       },
       plugins: {
         legend: { display: false },
-        heroDateLabels: { days: days },
+        heroDateLabels: { entries: series },
         tooltip: {
           mode: 'index',
           intersect: false,
           callbacks: {
             label: function(c){
-              var row = byDay[days[c.dataIndex]];
+              var row = series[c.dataIndex];
               var amount = c.dataset.label === 'Bad' ? row.bad : row.normal;
               return c.dataset.label + ' ' + rp(amount);
             },
             footer: function(items){
               if (!items.length) return '';
-              var row = byDay[days[items[0].dataIndex]];
+              var row = series[items[0].dataIndex];
               return 'Total ' + rp(row.normal + row.bad);
             }
           }
@@ -2215,8 +2252,8 @@ function renderCharts(){
     },
     plugins: [heroDashedGrid, heroDateLabels]
   });
-  charts.hero.$dailyRows = byDay;
-  charts.hero.$dailyDays = days;
+  charts.hero.$dailyRows = bySeries;
+  charts.hero.$dailyDays = series.map(function(bucket){ return bucket.key; });
   requestAnimationFrame(function(){
     heroScroll.scrollLeft = Math.max(0, heroScroll.scrollWidth - heroScroll.clientWidth);
     updateDailyVisibleScale();
@@ -4179,6 +4216,11 @@ function wire(){
     state.collapsedGroups = {};
     renderAll();
   }
+  function applyDailySeries(series){
+    state.dailySeries = series;
+    document.getElementById('dailySeriesLabel').textContent = series.charAt(0).toUpperCase() + series.slice(1);
+    renderCharts();
+  }
   function applyTransactionType(type){
     state.txType = type;
     if (type === 'all') setFilterAll(state, 'types');
@@ -4200,6 +4242,10 @@ function wire(){
   document.getElementById('groupFilter').addEventListener('click', function(){ toggleFilterMenu('groupFilter', 'groupFilterMenu'); });
   document.querySelectorAll('#groupFilterMenu [data-group]').forEach(function(option){
     option.addEventListener('click', function(){ applyGroup(option.dataset.group); closeFilterMenu('groupFilter', 'groupFilterMenu'); });
+  });
+  document.getElementById('dailySeriesButton').addEventListener('click', function(){ toggleFilterMenu('dailySeriesButton', 'dailySeriesMenu'); });
+  document.querySelectorAll('#dailySeriesMenu [data-daily-series]').forEach(function(option){
+    option.addEventListener('click', function(){ applyDailySeries(option.dataset.dailySeries); closeFilterMenu('dailySeriesButton', 'dailySeriesMenu'); });
   });
   document.getElementById('desktopExportBtn').addEventListener('click', exportTransactions);
   document.getElementById('mobileExportBtn').addEventListener('click', exportTransactions);
@@ -4267,7 +4313,7 @@ function wire(){
   });
   document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeMobileFilters('cancelled'); });
   document.addEventListener('click', function(e){
-    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['groupFilter', 'groupFilterMenu']].forEach(function(pair){
+    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['groupFilter', 'groupFilterMenu'], ['dailySeriesButton', 'dailySeriesMenu']].forEach(function(pair){
       if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeFilterMenu(pair[0], pair[1]);
     });
     [['mobileSortFilter', 'mobileSortMenu'], ['mobileGroupFilter', 'mobileGroupMenu']].forEach(function(pair){
