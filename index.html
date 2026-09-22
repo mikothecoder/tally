@@ -2064,7 +2064,7 @@ function animateDailyScale(chart, target){
   }
   if (Math.abs(current - target) < 1) return;
   var startTime = performance.now();
-  var duration = 520;
+  var duration = 760;
   function step(now){
     var progress = Math.min(1, (now - startTime) / duration);
     var eased = 1 - Math.pow(1 - progress, 3);
