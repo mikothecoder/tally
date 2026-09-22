@@ -409,6 +409,17 @@
   .stat-value.net-neg{color:var(--bad)}
   .stat-trend{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:11px;color:var(--muted)}
   .stat-trend:empty{display:none}
+  .stat-trend.interactive{cursor:pointer;outline:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .trend-toggle{position:relative;display:grid;align-items:center;min-height:16px}
+  .trend-face{grid-area:1 / 1;display:flex;align-items:center;gap:5px;white-space:nowrap;transition:opacity .2s ease,transform .2s cubic-bezier(.22,.8,.2,1)}
+  .trend-last{opacity:0;transform:translateY(5px);pointer-events:none}
+  .stat-trend.show-last .trend-percent{opacity:0;transform:translateY(-5px);pointer-events:none}
+  .stat-trend.show-last .trend-last{opacity:1;transform:translateY(0);pointer-events:auto}
+  .trend-last-label{color:var(--muted)}
+  .trend-last-amount{font-weight:700}
+  .trend-last-amount.amount-in{color:var(--accent-2)}
+  .trend-last-amount.amount-out{color:var(--bad-strong)}
+  @media (prefers-reduced-motion:reduce){.trend-face{transition:none}}
   .trend-change{display:inline-flex;align-items:center;gap:4px;font-weight:700}
   .trend-icon{width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center}
   .trend-icon svg{width:14px;height:14px;display:block;fill:none;stroke:currentColor;stroke-width:2.15;stroke-linecap:round;stroke-linejoin:round}
@@ -1776,14 +1787,33 @@ function animateNumber(el, target){
   el.textContent = rp(target);
 }
 
-function setTrend(elId, cur, prev, goodDirectionUp){
+function setTrend(elId, cur, prev, goodDirectionUp, kind){
   var el = document.getElementById(elId);
-  if (prev === 0 || prev == null){ el.textContent = ''; el.className = 'stat-trend'; return; }
+  if (prev === 0 || prev == null){
+    el.className = 'stat-trend unavailable';
+    el.textContent = '— vs last period';
+    el.tabIndex = -1;
+    el.removeAttribute('role');
+    el.onpointerenter = el.onpointerleave = el.onfocus = el.onblur = el.onclick = el.onkeydown = null;
+    el.setAttribute('aria-label', 'No previous-period comparison available');
+    return;
+  }
   var pct = Math.round(((cur - prev) / prev) * 100);
   var isUp = pct >= 0;
   var positive = goodDirectionUp !== false ? isUp : !isUp;
-  el.className = 'stat-trend ' + (positive ? 'up' : 'down');
-  el.innerHTML = '<span class="trend-change"><span class="trend-icon">' + lucideIcon(isUp ? 'trending-up' : 'trending-down') + '</span>' + Math.abs(pct) + '%</span><span class="trend-context">vs last period</span>';
+  var amountClass = kind === 'outflow' || (kind === 'net' && prev < 0) ? ' amount-out' : (kind === 'balance' ? '' : ' amount-in');
+  el.className = 'stat-trend interactive ' + (positive ? 'up' : 'down');
+  el.tabIndex = 0;
+  el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', Math.abs(pct) + ' percent ' + (isUp ? 'increase' : 'decrease') + ' versus last period. Last period: ' + rp(prev));
+  el.innerHTML = '<span class="trend-toggle"><span class="trend-face trend-percent"><span class="trend-change"><span class="trend-icon">' + lucideIcon(isUp ? 'trending-up' : 'trending-down') + '</span>' + Math.abs(pct) + '%</span><span class="trend-context">vs last period</span></span><span class="trend-face trend-last"><span class="trend-last-label">Last period:</span><b class="trend-last-amount' + amountClass + '">' + rp(prev) + '</b></span></span>';
+  var showLast = function(show){ el.classList.toggle('show-last', show); };
+  el.onpointerenter = function(){ if (window.matchMedia('(hover:hover)').matches) showLast(true); };
+  el.onpointerleave = function(){ if (window.matchMedia('(hover:hover)').matches) showLast(false); };
+  el.onfocus = function(){ if (window.matchMedia('(hover:hover)').matches) showLast(true); };
+  el.onblur = function(){ if (window.matchMedia('(hover:hover)').matches) showLast(false); };
+  el.onclick = function(){ if (!window.matchMedia('(hover:hover)').matches) showLast(!el.classList.contains('show-last')); };
+  el.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); showLast(!el.classList.contains('show-last')); } };
   refreshIcons();
 }
 
@@ -1801,10 +1831,10 @@ function renderHero(){
   var balance = balanceThrough(periodEndDate());
   animateNumber(document.getElementById('balanceNum'), balance);
 
-  setTrend('balanceTrend', balance, prevKey ? balanceThrough(periodEndDate(prevKey)) : null, true);
-  setTrend('inflowTrend', t.inflow, prevT.inflow, true);
-  setTrend('outflowTrend', t.outflow, prevT.outflow, false);
-  setTrend('netTrend', t.net, prevT.net, true);
+  setTrend('balanceTrend', balance, prevKey ? balanceThrough(periodEndDate(prevKey)) : null, true, 'balance');
+  setTrend('inflowTrend', t.inflow, prevT.inflow, true, 'inflow');
+  setTrend('outflowTrend', t.outflow, prevT.outflow, false, 'outflow');
+  setTrend('netTrend', t.net, prevT.net, true, 'net');
 
   var burnEl = document.getElementById('burnLine');
   var chartDays = chartDateRange();
