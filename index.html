@@ -2083,7 +2083,7 @@ function renderCharts(){
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
-        tooltip: { callbacks: { label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.x); } } }
+        tooltip: { mode: 'index', intersect: false, callbacks: { label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.x); } } }
       },
       scales: {
         x: { stacked: true, ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } },
