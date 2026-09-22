@@ -411,11 +411,11 @@
   .stat-trend:empty{display:none}
   .stat-trend.interactive{cursor:pointer;outline:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   .trend-toggle{position:relative;display:grid;align-items:center;min-height:16px;perspective:180px;transform-style:preserve-3d}
-  .trend-face{grid-area:1 / 1;display:flex;align-items:center;gap:5px;white-space:nowrap;backface-visibility:hidden;transition:opacity .52s ease,transform .52s cubic-bezier(.22,.8,.2,1)}
-  .trend-percent{transform-origin:50% 100%;transform:rotateX(0)}
-  .trend-last{opacity:0;transform:rotateX(-90deg);transform-origin:50% 0%;pointer-events:none}
-  .stat-trend.show-last .trend-percent{opacity:0;transform:rotateX(90deg);pointer-events:none}
-  .stat-trend.show-last .trend-last{opacity:1;transform:rotateX(0);pointer-events:auto}
+  .trend-face{grid-area:1 / 1;display:flex;align-items:center;gap:5px;white-space:nowrap;backface-visibility:hidden;transform-origin:50% 50%;transition:opacity .56s ease,transform .56s cubic-bezier(.22,.8,.2,1)}
+  .trend-percent{transform:rotateY(0)}
+  .trend-last{opacity:0;transform:rotateY(-90deg);pointer-events:none}
+  .stat-trend.show-last .trend-percent{opacity:0;transform:rotateY(90deg);pointer-events:none}
+  .stat-trend.show-last .trend-last{opacity:1;transform:rotateY(0);pointer-events:auto}
   .trend-last-label{color:var(--muted)}
   .trend-last-amount{font-weight:700}
   .trend-last-amount.amount-in{color:var(--accent-2)}
