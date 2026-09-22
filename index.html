@@ -448,6 +448,7 @@
   .daily-series-control{position:relative;flex:0 0 auto}
   .daily-series-control .filter-menu{left:auto;right:0;width:max-content;min-width:100%}
   .daily-series-control .category-option.selected{width:100%;margin:0;border-radius:0;background:transparent;font-weight:400}
+  .txn-filter .category-option.selected{width:100%;margin:0;border-radius:0;background:transparent;font-weight:400}
   .daily-chart-legend{margin:7px 0 0;gap:14px;font-size:11.5px;white-space:nowrap}
   .daily-chart-legend i{width:8px;height:8px;margin-right:4px;border-radius:50%;vertical-align:0}
   .daily-chart-box{height:244px;margin:30px 0 0;padding:0}
@@ -935,7 +936,7 @@
             <div class="txn-filter">
               <button type="button" class="filter-trigger" id="txnTypeFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="circle-dollar-sign" aria-hidden="true"></i></span><span>All</span></button>
               <div class="filter-menu" id="txnTypeFilterMenu" role="listbox" hidden>
-                <button type="button" class="category-option" data-txn-type="all">All</button>
+                <button type="button" class="category-option selected" data-txn-type="all">All</button>
                 <button type="button" class="category-option" data-txn-type="in">Income</button>
                 <button type="button" class="category-option" data-txn-type="out">Expense</button>
               </div>
@@ -959,7 +960,7 @@
             <div class="txn-filter sort-control">
               <button type="button" class="filter-trigger" id="sortFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="arrow-down-up" aria-hidden="true"></i></span><span>Newest</span></button>
               <div class="filter-menu" id="sortFilterMenu" role="listbox" hidden>
-                <button type="button" class="category-option" data-sort="date">Newest</button>
+                <button type="button" class="category-option selected" data-sort="date">Newest</button>
                 <button type="button" class="category-option" data-sort="date-oldest">Oldest</button>
                 <button type="button" class="category-option" data-sort="amount">Highest</button>
                 <button type="button" class="category-option" data-sort="amount-lowest">Lowest</button>
@@ -968,7 +969,7 @@
             <div class="txn-filter grouping-control">
               <button type="button" class="filter-trigger" id="groupFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="layers-3" aria-hidden="true"></i></span><span>None</span></button>
               <div class="filter-menu" id="groupFilterMenu" role="listbox" hidden>
-                <button type="button" class="category-option" data-group="none">None</button>
+                <button type="button" class="category-option selected" data-group="none">None</button>
                 <button type="button" class="category-option" data-group="types">Transaction type</button>
                 <button type="button" class="category-option" data-group="statuses">Status</button>
                 <button type="button" class="category-option" data-group="cats">Category</button>
@@ -2185,11 +2186,14 @@ function renderCharts(){
   var normC = themeColor('--normal');
 
   // ----- hero: daily spending with amount labels -----
-  var dailyInPeriod = state.daily.filter(function(row){ return periodMatch(row.date); });
   var days = chartDateRange();
   var byDay = {};
-  dailyInPeriod.forEach(function(row){ byDay[row.date] = { date: row.date, normal: Number(row.normal) || 0, bad: Number(row.bad) || 0 }; });
   days.forEach(function(day){ if (!byDay[day]) byDay[day] = { date: day, normal: 0, bad: 0 }; });
+  state.data.forEach(function(transaction){
+    if (transaction.a >= 0 || !periodMatch(transaction.d) || !byDay[transaction.d]) return;
+    if ((transaction.st || '').toLowerCase() === 'bad') byDay[transaction.d].bad += -transaction.a;
+    else byDay[transaction.d].normal += -transaction.a;
+  });
   var series = seriesBuckets(days, byDay, state.dailySeries);
   var bySeries = {};
   series.forEach(function(bucket){ bySeries[bucket.key] = bucket; });
@@ -2235,13 +2239,13 @@ function renderCharts(){
           intersect: false,
           callbacks: {
             label: function(c){
-              var row = series[c.dataIndex] || { normal: 0, bad: 0 };
+              var row = (c.chart.$dailySeries || [])[c.dataIndex] || { normal: 0, bad: 0 };
               var amount = c.dataset.label === 'Bad' ? (Number(row.bad) || 0) : (Number(row.normal) || 0);
               return c.dataset.label + ' ' + rp(amount);
             },
             footer: function(items){
               if (!items.length) return '';
-              var row = series[items[0].dataIndex] || { normal: 0, bad: 0 };
+              var row = (items[0].chart.$dailySeries || [])[items[0].dataIndex] || { normal: 0, bad: 0 };
               return 'Total ' + rp((Number(row.normal) || 0) + (Number(row.bad) || 0));
             }
           }
@@ -2256,6 +2260,7 @@ function renderCharts(){
   });
   charts.hero.$dailyRows = bySeries;
   charts.hero.$dailyDays = series.map(function(bucket){ return bucket.key; });
+  charts.hero.$dailySeries = series;
   requestAnimationFrame(function(){
     heroScroll.scrollLeft = Math.max(0, heroScroll.scrollWidth - heroScroll.clientWidth);
     updateDailyVisibleScale();
@@ -4211,11 +4216,13 @@ function wire(){
   }
   function applySort(sort){
     state.sort = sort; setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(sort), sort !== 'date');
+    document.querySelectorAll('#sortFilterMenu [data-sort]').forEach(function(option){ option.classList.toggle('selected', option.dataset.sort === sort); });
     renderAll();
   }
   function applyGroup(groupBy){
     state.groupBy = groupBy;
     state.collapsedGroups = {};
+    document.querySelectorAll('#groupFilterMenu [data-group]').forEach(function(option){ option.classList.toggle('selected', option.dataset.group === groupBy); });
     renderAll();
   }
   function applyDailySeries(series){
@@ -4234,6 +4241,7 @@ function wire(){
       state.filterModes.types = 'custom';
     }
     ['statuses', 'cats', 'accounts', 'people'].forEach(function(key){ setFilterAll(state, key); });
+    document.querySelectorAll('#txnTypeFilterMenu [data-txn-type]').forEach(function(option){ option.classList.toggle('selected', option.dataset.txnType === type); });
     renderAll();
   }
   document.getElementById('txnTypeFilter').addEventListener('click', function(){ toggleFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); });
