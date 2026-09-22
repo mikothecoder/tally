@@ -447,6 +447,7 @@
   .daily-chart-head h3{margin:0}
   .daily-series-control{position:relative;flex:0 0 auto}
   .daily-series-control .filter-menu{left:auto;right:0;width:max-content;min-width:100%}
+  .daily-series-control .category-option.selected{width:100%;margin:0;border-radius:0;background:transparent;font-weight:400}
   .daily-chart-legend{margin:7px 0 0;gap:14px;font-size:11.5px;white-space:nowrap}
   .daily-chart-legend i{width:8px;height:8px;margin-right:4px;border-radius:50%;vertical-align:0}
   .daily-chart-box{height:244px;margin:30px 0 0;padding:0}
@@ -2017,10 +2018,10 @@ function seriesBuckets(days, byDay, granularity){
       index[key] = { key: key, label: label, days: [], normal: 0, bad: 0, live: false };
       buckets.push(index[key]);
     }
-    var row = byDay[day];
+    var row = byDay[day] || { normal: 0, bad: 0 };
     index[key].days.push(day);
-    index[key].normal += row.normal;
-    index[key].bad += row.bad;
+    index[key].normal += Number(row.normal) || 0;
+    index[key].bad += Number(row.bad) || 0;
     if (day === localISO(new Date())) index[key].live = true;
   });
   return buckets;
@@ -2058,7 +2059,7 @@ var heroDateLabels = {
 function renderFrozenDailyYAxis(chart){
   var axis = document.getElementById('dailyChartYAxis');
   var y = chart && chart.scales.y;
-  if (!axis || !y) return;
+  if (!axis || !y || !isFinite(y.max)) return;
   var labels = axis.querySelectorAll('.daily-y-tick');
   if (labels.length !== 5){
     axis.innerHTML = '';
@@ -2187,7 +2188,7 @@ function renderCharts(){
   var dailyInPeriod = state.daily.filter(function(row){ return periodMatch(row.date); });
   var days = chartDateRange();
   var byDay = {};
-  dailyInPeriod.forEach(function(row){ byDay[row.date] = row; });
+  dailyInPeriod.forEach(function(row){ byDay[row.date] = { date: row.date, normal: Number(row.normal) || 0, bad: Number(row.bad) || 0 }; });
   days.forEach(function(day){ if (!byDay[day]) byDay[day] = { date: day, normal: 0, bad: 0 }; });
   var series = seriesBuckets(days, byDay, state.dailySeries);
   var bySeries = {};
@@ -2203,7 +2204,7 @@ function renderCharts(){
       datasets: [
         {
           label: 'Bad',
-          data: series.map(function(bucket){ return bucket.normal + bucket.bad; }),
+          data: series.map(function(bucket){ return (Number(bucket.normal) || 0) + (Number(bucket.bad) || 0); }),
           backgroundColor: badC,
           borderRadius: { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
@@ -2211,7 +2212,7 @@ function renderCharts(){
         },
         {
           label: 'Normal',
-          data: series.map(function(bucket){ return bucket.normal; }),
+          data: series.map(function(bucket){ return Number(bucket.normal) || 0; }),
           backgroundColor: normC,
           borderRadius: { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 },
           borderSkipped: false,
@@ -2235,13 +2236,13 @@ function renderCharts(){
           callbacks: {
             label: function(c){
               var row = series[c.dataIndex] || { normal: 0, bad: 0 };
-              var amount = c.dataset.label === 'Bad' ? row.bad : row.normal;
+              var amount = c.dataset.label === 'Bad' ? (Number(row.bad) || 0) : (Number(row.normal) || 0);
               return c.dataset.label + ' ' + rp(amount);
             },
             footer: function(items){
               if (!items.length) return '';
               var row = series[items[0].dataIndex] || { normal: 0, bad: 0 };
-              return 'Total ' + rp(row.normal + row.bad);
+              return 'Total ' + rp((Number(row.normal) || 0) + (Number(row.bad) || 0));
             }
           }
         }
