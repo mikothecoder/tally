@@ -123,9 +123,9 @@
   .mobile-page-nav{display:none}
   .page-stage{position:relative;min-width:0;overflow:hidden}
   .page-stage > section{width:100%}
-  .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none;animation:page-fade-out .7s ease-in-out both}
+  .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none;animation:page-fade-out .7s linear both}
   .page-stage > section.page-entering{position:relative;z-index:2;background:var(--bg)}
-  .page-stage > section.page-entering > *{animation:page-content-in .7s ease-in-out both}
+  .page-stage > section.page-entering > *{animation:page-content-in .7s linear both}
   @keyframes page-content-in{from{opacity:0}to{opacity:1}}
   @keyframes page-fade-out{from{opacity:1}to{opacity:0}}
 
@@ -2083,7 +2083,7 @@ function renderCharts(){
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
-        tooltip: { mode: 'index', intersect: false, callbacks: { label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.x); } } }
+        tooltip: { mode: 'index', intersect: false, axis: 'y', callbacks: { label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.x); } } }
       },
       scales: {
         x: { stacked: true, ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } },
