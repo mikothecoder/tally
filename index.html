@@ -448,7 +448,10 @@
   .daily-chart-head .legend{margin:0;gap:18px;font-size:12px;white-space:nowrap}
   .daily-chart-head .legend i{width:12px;height:12px;margin-right:5px;border-radius:50%;vertical-align:-2px}
   .daily-chart-box{height:244px;margin:30px 0 0;padding:0}
-  .daily-chart-scroll{height:calc(100% - 12px);min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .daily-chart-frame{height:calc(100% - 12px);display:flex;min-width:0}
+  .daily-y-axis{position:relative;flex:0 0 44px;height:100%;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;pointer-events:none}
+  .daily-y-tick{position:absolute;right:7px;transform:translateY(-50%);white-space:nowrap}
+  .daily-chart-scroll{height:100%;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .daily-chart-scroll::-webkit-scrollbar{display:none}
   .daily-chart-inner{height:100%;min-width:100%}
   .daily-chart-inner canvas{display:block;max-width:none!important}
@@ -877,7 +880,7 @@
           <div class="card panel-card daily-spending-card">
             <div class="daily-chart-head"><h3>Daily spending</h3><div class="legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div></div>
             <div class="burn" id="burnLine"></div>
-            <div class="chart-box daily-chart-box"><div class="daily-chart-scroll" id="dailyChartScroll"><div class="daily-chart-inner" id="dailyChartInner"><canvas id="heroDailyChart" aria-label="Daily spending"></canvas></div></div><div class="daily-chart-scrollbar" id="dailyChartScrollbar" aria-hidden="true"><i></i></div></div>
+            <div class="chart-box daily-chart-box"><div class="daily-chart-frame"><div class="daily-y-axis" id="dailyChartYAxis" aria-hidden="true"></div><div class="daily-chart-scroll" id="dailyChartScroll"><div class="daily-chart-inner" id="dailyChartInner"><canvas id="heroDailyChart" aria-label="Daily spending"></canvas></div></div></div><div class="daily-chart-scrollbar" id="dailyChartScrollbar" aria-hidden="true"><i></i></div></div>
           </div>
           <div class="card reck-card">
             <div class="reck-head">
@@ -1989,6 +1992,86 @@ var heroDashedGrid = {
   }
 };
 
+var heroDateLabels = {
+  id: 'heroDateLabels',
+  afterDraw: function(chart){
+    var days = chart.options.plugins.heroDateLabels.days || [];
+    var x = chart.scales.x, area = chart.chartArea;
+    if (!x || !days.length) return;
+    var ctx = chart.ctx;
+    var today = localISO(new Date());
+    ctx.save();
+    ctx.font = '11px Inter, system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    days.forEach(function(day, index){
+      var label = dayLabel(day);
+      var xPos = x.getPixelForTick(index);
+      var isToday = day === today;
+      var yPos = area.bottom + 15;
+      ctx.fillStyle = isToday ? themeColor('--bad') : themeColor('--muted');
+      if (isToday){
+        var labelWidth = ctx.measureText(label).width;
+        ctx.beginPath();
+        ctx.arc(xPos - labelWidth / 2 - 7, yPos, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.textAlign = 'center';
+      ctx.fillText(label, xPos, yPos);
+    });
+    ctx.restore();
+  }
+};
+
+function renderFrozenDailyYAxis(chart){
+  var axis = document.getElementById('dailyChartYAxis');
+  var y = chart && chart.scales.y;
+  if (!axis || !y) return;
+  axis.innerHTML = '';
+  y.ticks.forEach(function(tick){
+    var label = document.createElement('span');
+    label.className = 'daily-y-tick num';
+    label.textContent = fmtCompact.format(tick.value).replace(/\s/g, '');
+    label.style.top = y.getPixelForValue(tick.value) + 'px';
+    axis.appendChild(label);
+  });
+}
+
+function dailyScaleMaximum(value){
+  if (value <= 0) return 1000;
+  var padded = value * 1.1;
+  var power = Math.pow(10, Math.floor(Math.log10(padded)));
+  var normalised = padded / power;
+  var increment = normalised <= 2 ? 0.5 : normalised <= 5 ? 1 : 2;
+  return Math.ceil(normalised / increment) * increment * power;
+}
+
+var dailyChartScaleFrame = null;
+function updateDailyVisibleScale(){
+  dailyChartScaleFrame = null;
+  var chart = charts.hero;
+  var scroll = document.getElementById('dailyChartScroll');
+  if (!chart || !scroll || !chart.$dailyRows || !chart.$dailyDays) return;
+  var bars = chart.getDatasetMeta(0).data;
+  var left = scroll.scrollLeft, right = left + scroll.clientWidth;
+  var largest = 0;
+  bars.forEach(function(bar, index){
+    if (bar.x + 22 < left || bar.x - 22 > right) return;
+    var row = chart.$dailyRows[chart.$dailyDays[index]];
+    largest = Math.max(largest, row.normal + row.bad);
+  });
+  var max = dailyScaleMaximum(largest);
+  if (chart.options.scales.y.max !== max){
+    chart.options.scales.y.max = max;
+    chart.update('none');
+  }
+  renderFrozenDailyYAxis(chart);
+}
+
+function scheduleDailyVisibleScale(){
+  if (dailyChartScaleFrame) return;
+  dailyChartScaleFrame = requestAnimationFrame(updateDailyVisibleScale);
+}
+
 var dailyChartScrollTimer = null;
 function syncDailyChartScrollbar(show){
   var scroll = document.getElementById('dailyChartScroll');
@@ -2012,7 +2095,10 @@ function wireDailyChartScroll(){
   var scroll = document.getElementById('dailyChartScroll');
   if (!scroll || scroll.dataset.wired) return;
   scroll.dataset.wired = 'true';
-  scroll.addEventListener('scroll', function(){ syncDailyChartScrollbar(true); }, { passive: true });
+  scroll.addEventListener('scroll', function(){
+    syncDailyChartScrollbar(true);
+    scheduleDailyVisibleScale();
+  }, { passive: true });
 }
 
 function renderCharts(){
@@ -2062,12 +2148,13 @@ function renderCharts(){
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      layout: { padding: { top: 8, left: 8, right: 12 } },
+      layout: { padding: { top: 8, left: 4, right: 12, bottom: 26 } },
       datasets: {
         bar: { barThickness: 40 }
       },
       plugins: {
         legend: { display: false },
+        heroDateLabels: { days: days },
         tooltip: {
           mode: 'index',
           intersect: false,
@@ -2086,13 +2173,19 @@ function renderCharts(){
         }
       },
       scales: {
-        x: { border: { display: false }, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
-        y: { beginAtZero: true, grace: '8%', border: { display: false }, ticks: { callback: function(v){ return fmtCompact.format(v).replace(/\s/g, ''); }, maxTicksLimit: 5 }, grid: { drawOnChartArea: false, drawTicks: false } }
+        x: { border: { display: false }, grid: { display: false }, ticks: { display: false, autoSkip: false } },
+        y: { beginAtZero: true, border: { display: false }, ticks: { display: false, maxTicksLimit: 5 }, grid: { drawOnChartArea: false, drawTicks: false } }
       }
     },
-    plugins: [heroDashedGrid]
+    plugins: [heroDashedGrid, heroDateLabels]
   });
-  requestAnimationFrame(function(){ syncDailyChartScrollbar(true); });
+  charts.hero.$dailyRows = byDay;
+  charts.hero.$dailyDays = days;
+  requestAnimationFrame(function(){
+    heroScroll.scrollLeft = Math.max(0, heroScroll.scrollWidth - heroScroll.clientWidth);
+    updateDailyVisibleScale();
+    syncDailyChartScrollbar(true);
+  });
 
   // ----- category stacked bars -----
   var byCat = {};
