@@ -441,11 +441,19 @@
   .grid-main{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px}
   .grid-even{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
   .chart-box{position:relative;height:230px}
+  .daily-spending-card{padding:28px 30px 24px}
   .daily-chart-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
   .daily-chart-head h3{margin:0}
   .daily-chart-head .legend{margin:0;gap:18px;font-size:12px;white-space:nowrap}
   .daily-chart-head .legend i{width:12px;height:12px;margin-right:5px;border-radius:50%;vertical-align:-2px}
   .daily-chart-box{height:244px;margin:30px 0 0;padding:0}
+  .daily-chart-scroll{height:calc(100% - 10px);overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .daily-chart-scroll::-webkit-scrollbar{display:none}
+  .daily-chart-inner{height:100%;min-width:100%}
+  .daily-chart-inner canvas{display:block;max-width:none!important}
+  .daily-chart-scrollbar{position:absolute;left:8px;right:8px;bottom:0;height:4px;opacity:0;pointer-events:none;transition:opacity .24s ease}
+  .daily-chart-scrollbar.show{opacity:.8}
+  .daily-chart-scrollbar i{position:absolute;top:0;left:0;height:4px;border-radius:999px;background:var(--scroll-thumb);transform:translateX(0);transition:transform .08s linear,width .16s ease}
   .chart-box canvas{max-width:100%}
   .legend{display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--muted)}
   .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
@@ -635,6 +643,7 @@
     .stat-cards .stat-card{min-width:0}
     .stat-card{padding:14px}
     .stat-value{font-size:18px}
+    .daily-spending-card{padding:22px 20px 20px}
     .content{padding:20px 16px 48px}
     .settings-intro{margin-bottom:20px}
     .settings-panel-head{padding:16px}
@@ -864,10 +873,10 @@
         </div>
 
         <div class="grid-main">
-          <div class="card panel-card">
+          <div class="card panel-card daily-spending-card">
             <div class="daily-chart-head"><h3>Daily spending</h3><div class="legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div></div>
             <div class="burn" id="burnLine"></div>
-            <div class="chart-box daily-chart-box"><canvas id="heroDailyChart" aria-label="Daily spending"></canvas></div>
+            <div class="chart-box daily-chart-box"><div class="daily-chart-scroll" id="dailyChartScroll"><div class="daily-chart-inner" id="dailyChartInner"><canvas id="heroDailyChart" aria-label="Daily spending"></canvas></div></div><div class="daily-chart-scrollbar" id="dailyChartScrollbar" aria-hidden="true"><i></i></div></div>
           </div>
           <div class="card reck-card">
             <div class="reck-head">
@@ -1957,6 +1966,54 @@ var stackLabels = {
   }
 };
 
+var heroDashedGrid = {
+  id: 'heroDashedGrid',
+  beforeDatasetsDraw: function(chart){
+    var y = chart.scales.y;
+    if (!y) return;
+    var area = chart.chartArea;
+    var ctx = chart.ctx;
+    ctx.save();
+    ctx.strokeStyle = themeColor('--line');
+    ctx.lineWidth = 1;
+    ctx.setLineDash([9, 6]);
+    y.ticks.forEach(function(tick){
+      var yPos = y.getPixelForValue(tick.value);
+      ctx.beginPath();
+      ctx.moveTo(area.left, yPos);
+      ctx.lineTo(area.right, yPos);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+};
+
+var dailyChartScrollTimer = null;
+function syncDailyChartScrollbar(show){
+  var scroll = document.getElementById('dailyChartScroll');
+  var bar = document.getElementById('dailyChartScrollbar');
+  if (!scroll || !bar) return;
+  var thumb = bar.querySelector('i');
+  var maxScroll = scroll.scrollWidth - scroll.clientWidth;
+  if (maxScroll <= 1){ bar.classList.remove('show'); return; }
+  var trackWidth = bar.clientWidth;
+  var thumbWidth = Math.max(30, trackWidth * (scroll.clientWidth / scroll.scrollWidth));
+  var travel = Math.max(0, trackWidth - thumbWidth);
+  thumb.style.width = thumbWidth + 'px';
+  thumb.style.transform = 'translateX(' + (travel * (scroll.scrollLeft / maxScroll)) + 'px)';
+  if (show){
+    bar.classList.add('show');
+    clearTimeout(dailyChartScrollTimer);
+    dailyChartScrollTimer = setTimeout(function(){ bar.classList.remove('show'); }, 750);
+  }
+}
+function wireDailyChartScroll(){
+  var scroll = document.getElementById('dailyChartScroll');
+  if (!scroll || scroll.dataset.wired) return;
+  scroll.dataset.wired = 'true';
+  scroll.addEventListener('scroll', function(){ syncDailyChartScrollbar(true); }, { passive: true });
+}
+
 function renderCharts(){
   if (!window.Chart){
     document.querySelectorAll('.chart-box').forEach(function(box){
@@ -1975,6 +2032,10 @@ function renderCharts(){
   var byDay = {};
   dailyInPeriod.forEach(function(row){ byDay[row.date] = row; });
   days.forEach(function(day){ if (!byDay[day]) byDay[day] = { date: day, normal: 0, bad: 0 }; });
+  var heroScroll = document.getElementById('dailyChartScroll');
+  var heroInner = document.getElementById('dailyChartInner');
+  heroInner.style.width = Math.max(heroScroll.clientWidth, 80 + days.length * 68) + 'px';
+  wireDailyChartScroll();
   charts.hero = new Chart(document.getElementById('heroDailyChart'), {
     type: 'bar',
     data: {
@@ -2000,6 +2061,7 @@ function renderCharts(){
     },
     options: {
       responsive: true, maintainAspectRatio: false,
+      layout: { padding: { top: 8, left: 8, right: 12 } },
       datasets: {
         bar: { barThickness: 40 }
       },
@@ -2023,12 +2085,13 @@ function renderCharts(){
         }
       },
       scales: {
-        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
-        y: { beginAtZero: true, grace: '8%', ticks: { callback: function(v){ return fmtCompact.format(v).replace(/\s/g, ''); }, maxTicksLimit: 5 }, grid: { drawTicks: false, color: themeColor('--line'), borderDash: [5, 5] } }
+        x: { border: { display: false }, grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7 } },
+        y: { beginAtZero: true, grace: '8%', border: { display: false }, ticks: { callback: function(v){ return fmtCompact.format(v).replace(/\s/g, ''); }, maxTicksLimit: 5 }, grid: { drawOnChartArea: false, drawTicks: false } }
       }
     },
-    plugins: []
+    plugins: [heroDashedGrid]
   });
+  requestAnimationFrame(function(){ syncDailyChartScrollbar(true); });
 
   // ----- category stacked bars -----
   var byCat = {};
