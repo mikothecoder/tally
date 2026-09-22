@@ -448,6 +448,7 @@
   .daily-series-control{position:relative;flex:0 0 auto}
   .daily-series-control .filter-menu{left:auto;right:0;width:max-content;min-width:100%}
   .daily-series-control .category-option.selected{width:100%;margin:0;border-radius:0;background:transparent;font-weight:400}
+  .daily-series-control .category-option:disabled{background:transparent;color:var(--muted);opacity:.42;cursor:not-allowed}
   .txn-filter .category-option.selected{width:100%;margin:0;border-radius:0;background:transparent;font-weight:400}
   .daily-chart-legend{margin:7px 0 0;gap:14px;font-size:11.5px;white-space:nowrap}
   .daily-chart-legend i{width:8px;height:8px;margin-right:4px;border-radius:50%;vertical-align:0}
@@ -2028,6 +2029,22 @@ function seriesBuckets(days, byDay, granularity){
   return buckets;
 }
 
+function syncDailySeriesAvailability(days){
+  var count = days.length;
+  var allowed = count <= 7 ? ['day'] : count <= 30 ? ['day', 'week'] : count <= 365 ? ['day', 'week', 'month'] : ['day', 'week', 'month', 'year'];
+  if (allowed.indexOf(state.dailySeries) === -1) state.dailySeries = 'day';
+  var active = state.dailySeries;
+  var button = document.getElementById('dailySeriesButton');
+  document.getElementById('dailySeriesLabel').textContent = active.charAt(0).toUpperCase() + active.slice(1);
+  button.classList.toggle('has-filter', active !== 'day');
+  document.querySelectorAll('#dailySeriesMenu [data-daily-series]').forEach(function(option){
+    var available = allowed.indexOf(option.dataset.dailySeries) !== -1;
+    option.disabled = !available;
+    option.classList.toggle('selected', option.dataset.dailySeries === active);
+    option.title = available ? '' : 'Choose a longer date range';
+  });
+}
+
 var heroDateLabels = {
   id: 'heroDateLabels',
   afterDraw: function(chart){
@@ -2187,6 +2204,7 @@ function renderCharts(){
 
   // ----- hero: daily spending with amount labels -----
   var days = chartDateRange();
+  syncDailySeriesAvailability(days);
   var byDay = {};
   days.forEach(function(day){ if (!byDay[day]) byDay[day] = { date: day, normal: 0, bad: 0 }; });
   state.data.forEach(function(transaction){
