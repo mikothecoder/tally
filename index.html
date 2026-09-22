@@ -273,10 +273,10 @@
   .mobile-filter-bar{display:none}
   .export-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
   .export-btn svg{width:16px;height:16px;stroke-width:2.2}
-  .txn-filter select,.filter-trigger{height:36px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12.5px;padding:0 11px;cursor:pointer}
+  .txn-filter select,.filter-trigger{height:36px;background:transparent;border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12.5px;padding:0 11px;cursor:pointer}
   .filter-trigger{position:relative;display:inline-flex;align-items:center;gap:6px;min-width:0;padding:0 29px 0 10px;text-align:left}
-  .filter-trigger:hover{background:var(--control-hover);border-color:var(--line)}
-  .filter-trigger.has-filter{background:var(--accent-soft-selected);border-color:var(--accent-fill);color:var(--accent);font-weight:400}
+  .filter-trigger:hover{background:transparent;border-color:var(--muted)}
+  .filter-trigger.has-filter{background:transparent;border-color:var(--accent);color:var(--accent);font-weight:400}
   .filter-trigger.has-filter::after{border-color:var(--accent)}
   .filter-icon{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px;color:var(--muted)}
   .filter-icon svg{width:13px;height:13px}
@@ -695,11 +695,11 @@
     .mobile-filter-bar{display:flex;flex:0 0 auto;gap:7px;margin:0;overflow:visible}
     .mobile-filter-bar::-webkit-scrollbar{display:none}
     .mobile-filter-control{position:relative;flex:0 0 auto;min-width:0}
-    .mobile-filter-trigger{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12px;padding:0;text-align:left;white-space:nowrap;position:relative;cursor:pointer}
+    .mobile-filter-trigger{width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font:inherit;font-size:12px;padding:0;text-align:left;white-space:nowrap;position:relative;cursor:pointer}
     .mobile-filter-trigger > span:not(.mobile-filter-icon){display:none}
     .mobile-filter-icon{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
     .mobile-filter-icon svg{width:14px;height:14px}
-    .mobile-filter-trigger.has-filter{background:var(--accent-soft-selected);border-color:var(--accent-fill);color:var(--accent);font-weight:400}
+    .mobile-filter-trigger.has-filter{background:transparent;border-color:var(--accent);color:var(--accent);font-weight:400}
     .mobile-filter-trigger.has-filter::after{border-color:var(--accent)}
     .mobile-filter-trigger.has-filter .mobile-filter-icon{color:var(--accent)}
     .mobile-filter-trigger::after{display:none}
@@ -884,7 +884,7 @@
 
         <div class="grid-main">
           <div class="card panel-card daily-spending-card">
-            <div class="daily-chart-head"><h3>Daily spending</h3><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="dailySeriesButton" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><span id="dailySeriesLabel">Day</span></button><div class="filter-menu" id="dailySeriesMenu" role="listbox" hidden><button type="button" class="category-option" data-daily-series="day">Day</button><button type="button" class="category-option" data-daily-series="week">Week</button><button type="button" class="category-option" data-daily-series="month">Month</button><button type="button" class="category-option" data-daily-series="year">Year</button></div></div></div>
+            <div class="daily-chart-head"><h3>Daily spending</h3><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="dailySeriesButton" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><span id="dailySeriesLabel">Day</span></button><div class="filter-menu" id="dailySeriesMenu" role="listbox" hidden><button type="button" class="category-option selected" data-daily-series="day">Day</button><button type="button" class="category-option" data-daily-series="week">Week</button><button type="button" class="category-option" data-daily-series="month">Month</button><button type="button" class="category-option" data-daily-series="year">Year</button></div></div></div>
             <div class="burn" id="burnLine"></div>
             <div class="legend daily-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
             <div class="chart-box daily-chart-box"><div class="daily-chart-frame"><div class="daily-y-axis" id="dailyChartYAxis" aria-hidden="true"></div><div class="daily-chart-scroll" id="dailyChartScroll"><div class="daily-chart-inner" id="dailyChartInner"><canvas id="heroDailyChart" aria-label="Daily spending"></canvas></div></div></div><div class="daily-chart-scrollbar" id="dailyChartScrollbar" aria-hidden="true"><i></i></div></div>
@@ -2005,7 +2005,8 @@ function seriesBuckets(days, byDay, granularity){
     var key = day, label = dayLabel(day);
     if (granularity === 'week'){
       var monday = new Date(date); monday.setDate(date.getDate() - ((date.getDay() + 6) % 7));
-      key = localISO(monday); label = 'Week of ' + dayLabel(key);
+      key = localISO(monday);
+      label = 'Wk ' + (Math.floor((date.getDate() - 1) / 7) + 1) + ' ' + date.toLocaleDateString('en-GB', { month: 'short' });
     } else if (granularity === 'month'){
       key = day.slice(0, 7);
       label = date.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
@@ -2124,7 +2125,7 @@ function updateDailyVisibleScale(){
   bars.forEach(function(bar, index){
     if (bar.x + 22 < left || bar.x - 22 > right) return;
     var row = chart.$dailyRows[chart.$dailyDays[index]];
-    largest = Math.max(largest, row.normal + row.bad);
+    largest = Math.max(largest, row ? (Number(row.normal) || 0) + (Number(row.bad) || 0) : 0);
   });
   var max = dailyScaleMaximum(largest);
   if (chart.options.scales.y.max !== max){
@@ -2233,13 +2234,13 @@ function renderCharts(){
           intersect: false,
           callbacks: {
             label: function(c){
-              var row = series[c.dataIndex];
+              var row = series[c.dataIndex] || { normal: 0, bad: 0 };
               var amount = c.dataset.label === 'Bad' ? row.bad : row.normal;
               return c.dataset.label + ' ' + rp(amount);
             },
             footer: function(items){
               if (!items.length) return '';
-              var row = series[items[0].dataIndex];
+              var row = series[items[0].dataIndex] || { normal: 0, bad: 0 };
               return 'Total ' + rp(row.normal + row.bad);
             }
           }
@@ -4218,7 +4219,10 @@ function wire(){
   }
   function applyDailySeries(series){
     state.dailySeries = series;
+    var button = document.getElementById('dailySeriesButton');
     document.getElementById('dailySeriesLabel').textContent = series.charAt(0).toUpperCase() + series.slice(1);
+    button.classList.toggle('has-filter', series !== 'day');
+    document.querySelectorAll('#dailySeriesMenu [data-daily-series]').forEach(function(option){ option.classList.toggle('selected', option.dataset.dailySeries === series); });
     renderCharts();
   }
   function applyTransactionType(type){
