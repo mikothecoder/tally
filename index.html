@@ -2046,6 +2046,7 @@ function dailyScaleMaximum(value){
 }
 
 var dailyChartScaleFrame = null;
+var dailyChartScaleTimer = null;
 function updateDailyVisibleScale(){
   dailyChartScaleFrame = null;
   var chart = charts.hero;
@@ -2068,8 +2069,11 @@ function updateDailyVisibleScale(){
 }
 
 function scheduleDailyVisibleScale(){
-  if (dailyChartScaleFrame) return;
-  dailyChartScaleFrame = requestAnimationFrame(updateDailyVisibleScale);
+  clearTimeout(dailyChartScaleTimer);
+  dailyChartScaleTimer = setTimeout(function(){
+    if (dailyChartScaleFrame) return;
+    dailyChartScaleFrame = requestAnimationFrame(updateDailyVisibleScale);
+  }, 160);
 }
 
 var dailyChartScrollTimer = null;
@@ -2148,7 +2152,7 @@ function renderCharts(){
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      animation: { duration: 300, easing: 'easeOutCubic' },
+      animation: { duration: 450, easing: 'easeOutCubic' },
       layout: { padding: { top: 8, left: 4, right: 12, bottom: 26 } },
       datasets: {
         bar: { barThickness: 40 }
