@@ -110,6 +110,7 @@
   .page-nav-logo{width:16px;height:16px;border-radius:50%;object-fit:cover}
   .page-nav button.on{color:var(--surface);font-weight:700}
   .page-nav button.page-nav-leaving{color:var(--muted);transition:none}
+  .page-nav button.page-nav-entering{color:var(--surface);transition:none}
   .page-nav-indicator{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:0;border-radius:var(--radius-pill);background:var(--ink);transform:translate3d(0,0,0);will-change:transform}
   .page-nav.scrolled{box-shadow:var(--page-nav-shadow)}
   .desktop-page-nav{position:absolute;top:50%;left:50%;flex:0 0 390px;width:390px;margin:0;transform:translate(-50%,-50%)}
@@ -3060,13 +3061,18 @@ function openPage(page){
   document.querySelectorAll('.page-nav [data-page]').forEach(function(button){
     var active = button.dataset.page === page;
     var leaving = button.classList.contains('on') && !active;
+    var entering = active && !button.classList.contains('on');
     if (leaving) button.classList.add('page-nav-leaving');
+    if (entering) button.classList.add('page-nav-entering');
     button.classList.toggle('on', active);
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
-    if (leaving){
+    if (leaving || entering){
       void button.offsetWidth;
-      requestAnimationFrame(function(){ button.classList.remove('page-nav-leaving'); });
+      requestAnimationFrame(function(){
+        button.classList.remove('page-nav-leaving');
+        button.classList.remove('page-nav-entering');
+      });
     }
   });
   updatePageNavIndicator();
