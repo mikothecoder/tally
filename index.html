@@ -936,7 +936,7 @@
             <div class="txn-filter">
               <button type="button" class="filter-trigger" id="txnTypeFilter" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="circle-dollar-sign" aria-hidden="true"></i></span><span>All</span></button>
               <div class="filter-menu" id="txnTypeFilterMenu" role="listbox" hidden>
-                <button type="button" class="category-option selected" data-txn-type="all">All</button>
+                <button type="button" class="category-option" data-txn-type="all">All</button>
                 <button type="button" class="category-option" data-txn-type="in">Income</button>
                 <button type="button" class="category-option" data-txn-type="out">Expense</button>
               </div>
@@ -4241,7 +4241,6 @@ function wire(){
       state.filterModes.types = 'custom';
     }
     ['statuses', 'cats', 'accounts', 'people'].forEach(function(key){ setFilterAll(state, key); });
-    document.querySelectorAll('#txnTypeFilterMenu [data-txn-type]').forEach(function(option){ option.classList.toggle('selected', option.dataset.txnType === type); });
     renderAll();
   }
   document.getElementById('txnTypeFilter').addEventListener('click', function(){ toggleFilterMenu('txnTypeFilter', 'txnTypeFilterMenu'); });
