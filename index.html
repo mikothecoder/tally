@@ -123,9 +123,9 @@
   .mobile-page-nav{display:none}
   .page-stage{position:relative;min-width:0;overflow:hidden}
   .page-stage > section{width:100%}
-  .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none;animation:page-fade-out .5s linear both}
+  .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none;animation:page-fade-out .3s linear both}
   .page-stage > section.page-entering{position:relative;z-index:2;background:var(--bg)}
-  .page-stage > section.page-entering > *{animation:page-content-in .5s linear both}
+  .page-stage > section.page-entering > *{animation:page-content-in .3s linear both}
   @keyframes page-content-in{from{opacity:0}to{opacity:1}}
   @keyframes page-fade-out{from{opacity:1}to{opacity:0}}
 
@@ -3055,7 +3055,17 @@ function updatePageNavIndicator(immediate){
 function openPage(page){
   var pages = { overview: 'dashboardPage', transactions: 'transactionsPage', settings: 'settingsPage' };
   var pageTitles = { overview: 'Overview', transactions: 'Transactions', settings: 'Settings' };
-  if (!pages[page] || pageTransitionTimer) return;
+  if (!pages[page]) return;
+  if (pageTransitionTimer){
+    clearTimeout(pageTransitionTimer);
+    pageTransitionTimer = null;
+    Object.keys(pages).forEach(function(key){
+      var section = document.getElementById(pages[key]);
+      section.classList.remove('page-leaving', 'page-entering');
+      section.hidden = key !== activePage;
+    });
+    document.getElementById('pageStage').style.minHeight = '';
+  }
   document.getElementById('persistentPageHeading').textContent = pageTitles[page];
   var outgoing = document.getElementById(pages[activePage]);
   var incoming = document.getElementById(pages[page]);
@@ -3094,7 +3104,7 @@ function openPage(page){
     stage.style.minHeight = '';
     pageTransitionTimer = null;
     if (page === 'overview') renderCharts();
-  }, 520);
+  }, 320);
 }
 
 function openSettings(){ openPage('settings'); }
