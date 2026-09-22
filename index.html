@@ -1973,21 +1973,19 @@ var stackLabels = {
 var heroDashedGrid = {
   id: 'heroDashedGrid',
   beforeDatasetsDraw: function(chart){
-    var y = chart.scales.y;
-    if (!y) return;
     var area = chart.chartArea;
     var ctx = chart.ctx;
     ctx.save();
     ctx.strokeStyle = themeColor('--line');
     ctx.lineWidth = 1;
     ctx.setLineDash([9, 6]);
-    y.ticks.forEach(function(tick){
-      var yPos = y.getPixelForValue(tick.value);
+    for (var i = 0; i < 5; i++){
+      var yPos = area.top + (area.height * i / 4);
       ctx.beginPath();
       ctx.moveTo(area.left, yPos);
       ctx.lineTo(area.right, yPos);
       ctx.stroke();
-    });
+    }
     ctx.restore();
   }
 };
@@ -2026,14 +2024,21 @@ function renderFrozenDailyYAxis(chart){
   var axis = document.getElementById('dailyChartYAxis');
   var y = chart && chart.scales.y;
   if (!axis || !y) return;
-  axis.innerHTML = '';
-  y.ticks.forEach(function(tick){
-    var label = document.createElement('span');
-    label.className = 'daily-y-tick num';
-    label.textContent = fmtCompact.format(tick.value).replace(/\s/g, '');
-    label.style.top = y.getPixelForValue(tick.value) + 'px';
-    axis.appendChild(label);
-  });
+  var labels = axis.querySelectorAll('.daily-y-tick');
+  if (labels.length !== 5){
+    axis.innerHTML = '';
+    for (var i = 0; i < 5; i++){
+      var label = document.createElement('span');
+      label.className = 'daily-y-tick num';
+      axis.appendChild(label);
+    }
+    labels = axis.querySelectorAll('.daily-y-tick');
+  }
+  for (var index = 0; index < 5; index++){
+    var value = y.max * (4 - index) / 4;
+    labels[index].textContent = fmtCompact.format(value).replace(/\s/g, '');
+    labels[index].style.top = (chart.chartArea.top + chart.chartArea.height * index / 4) + 'px';
+  }
 }
 
 function dailyScaleMaximum(value){
