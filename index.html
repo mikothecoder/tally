@@ -108,8 +108,9 @@
   .page-nav button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:700;padding:8px 10px;white-space:nowrap;cursor:pointer;transition:color .28s ease}
   .page-nav button:hover{color:var(--ink)}
   .page-nav-logo{width:16px;height:16px;border-radius:50%;object-fit:cover}
-  .page-nav button.on{color:var(--surface);font-weight:700}
-  .page-nav-indicator{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:0;border-radius:var(--radius-pill);background:var(--ink);transform:translate3d(0,0,0);will-change:transform}
+  .page-nav button.on{color:var(--muted);font-weight:700}
+  .page-nav-indicator{position:absolute;z-index:2;top:5px;bottom:5px;left:0;width:0;display:flex;align-items:center;justify-content:center;gap:6px;overflow:hidden;border-radius:var(--radius-pill);background:var(--ink);color:var(--surface);font-size:15px;font-weight:700;white-space:nowrap;transform:translate3d(0,0,0);pointer-events:none;will-change:transform}
+  .page-nav-indicator .page-nav-logo{width:16px;height:16px;border-radius:50%;object-fit:cover}
   .page-nav.scrolled{box-shadow:var(--page-nav-shadow)}
   .desktop-page-nav{position:absolute;top:50%;left:50%;flex:0 0 390px;width:390px;margin:0;transform:translate(-50%,-50%)}
   .page-actions-right{margin-left:auto}
@@ -640,6 +641,7 @@
     .mobile-page-nav button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .page-actions.scrolled .page-actions-right > button{box-shadow:none}
     .page-nav button{font-size:14px;padding:8px 7px}
+    .page-nav-indicator{font-size:14px}
     .page-nav.scrolled{padding:5px}
     .page-nav.scrolled button{padding:8px 11px}
     .toast{bottom:calc(98px + env(safe-area-inset-bottom))}
@@ -3028,6 +3030,7 @@ function updatePageNavIndicator(immediate){
     var indicator = nav.querySelector('.page-nav-indicator');
     var active = nav.querySelector('[data-page].on');
     if (!indicator || !active || !active.offsetWidth) return;
+    indicator.innerHTML = active.innerHTML;
     var targetX = active.offsetLeft;
     var targetWidth = active.offsetWidth;
     var previousX = nav._indicatorX;
@@ -3063,8 +3066,7 @@ function openPage(page){
     if (active) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
-  // Move the switcher pill and its active text together to avoid a label flash.
-  updatePageNavIndicator(true);
+  updatePageNavIndicator();
   if (page === activePage){
     if (page === 'overview') requestAnimationFrame(function(){ renderCharts(); });
     return;
