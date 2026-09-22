@@ -2047,6 +2047,33 @@ function dailyScaleMaximum(value){
 
 var dailyChartScaleFrame = null;
 var dailyChartScaleTimer = null;
+function animateDailyScale(chart, target){
+  if (chart.$dailyScaleAnimation) cancelAnimationFrame(chart.$dailyScaleAnimation);
+  var current = Number(chart.options.scales.y.max);
+  if (!chart.$dailyScaleReady || !isFinite(current)){
+    chart.$dailyScaleReady = true;
+    chart.options.scales.y.max = target;
+    chart.update('none');
+    renderFrozenDailyYAxis(chart);
+    return;
+  }
+  if (Math.abs(current - target) < 1) return;
+  var startTime = performance.now();
+  var duration = 520;
+  function step(now){
+    var progress = Math.min(1, (now - startTime) / duration);
+    var eased = 1 - Math.pow(1 - progress, 3);
+    chart.options.scales.y.max = current + (target - current) * eased;
+    chart.update('none');
+    renderFrozenDailyYAxis(chart);
+    if (progress < 1) chart.$dailyScaleAnimation = requestAnimationFrame(step);
+    else {
+      chart.options.scales.y.max = target;
+      chart.$dailyScaleAnimation = null;
+    }
+  }
+  chart.$dailyScaleAnimation = requestAnimationFrame(step);
+}
 function updateDailyVisibleScale(){
   dailyChartScaleFrame = null;
   var chart = charts.hero;
@@ -2062,10 +2089,9 @@ function updateDailyVisibleScale(){
   });
   var max = dailyScaleMaximum(largest);
   if (chart.options.scales.y.max !== max){
-    chart.options.scales.y.max = max;
-    chart.update();
+    animateDailyScale(chart, max);
   }
-  renderFrozenDailyYAxis(chart);
+  else renderFrozenDailyYAxis(chart);
 }
 
 function scheduleDailyVisibleScale(){
@@ -2152,7 +2178,7 @@ function renderCharts(){
     },
     options: {
       responsive: true, maintainAspectRatio: false,
-      animation: { duration: 450, easing: 'easeOutCubic' },
+      animation: false,
       layout: { padding: { top: 8, left: 4, right: 12, bottom: 26 } },
       datasets: {
         bar: { barThickness: 40 }
