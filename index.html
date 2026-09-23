@@ -2396,7 +2396,7 @@ function renderCharts(){
     },
     options: {
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-      layout: { padding: { bottom: 26 } },
+      layout: { padding: { top: 8, left: 4, right: 12, bottom: 26 } },
       plugins: {
         legend: { display: false },
         tooltip: { mode: 'index', intersect: false, axis: 'y', callbacks: {
@@ -2414,7 +2414,7 @@ function renderCharts(){
         } }
       },
       scales: {
-        x: { beginAtZero:true, border:{display:false}, ticks: { font:{size:11}, callback: function(v){ return rpc(v); } }, grid: { display:false, drawTicks:false } },
+        x: { beginAtZero:true, border:{display:false}, ticks: { font:{size:11}, callback: function(v){ return fmtCompact.format(v).replace(/\s/g, ''); } }, grid: { display:false, drawTicks:false } },
         y: { border:{display:false}, ticks:{font:{size:11}}, grid: { display: false } }
       }
     },
