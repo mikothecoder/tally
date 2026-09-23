@@ -450,7 +450,7 @@
   .grid-even > .panel-card{min-height:374px;padding:28px 30px 24px}
   .chart-box{position:relative;height:230px}
   .daily-spending-card{padding:28px 30px 24px}
-  .daily-chart-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .daily-chart-head{min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:16px}
   .daily-chart-head h3,.card .chart-panel-heading{margin:0;font-size:18px;line-height:1.35}
   .card .chart-panel-heading{min-height:36px;display:flex;align-items:center}
   .daily-series-control{position:relative;flex:0 0 auto}
@@ -2103,8 +2103,8 @@ function balanceBuckets(points, mode){
     if(mode==='week'){ var week=Math.floor((date.getDate()-1)/7)+1; key=point.date.slice(0,7)+'-w'+week; label='Wk '+week+' '+date.toLocaleDateString('en-GB',{month:'short'}); }
     else if(mode==='month'){ key=point.date.slice(0,7); label=date.toLocaleDateString('en-GB',{month:'short',year:'numeric'}); }
     else if(mode==='year'){ key=point.date.slice(0,4); label=key; }
-    if(!map[key]){ map[key]={key:key,label:label,date:point.date,balance:point.balance}; list.push(map[key]); }
-    else { map[key].date=point.date; map[key].balance=point.balance; }
+    if(!map[key]){ map[key]={key:key,label:label,date:point.date,balance:point.balance,live:point.date===localISO(new Date())}; list.push(map[key]); }
+    else { map[key].date=point.date; map[key].balance=point.balance; if(point.date===localISO(new Date()))map[key].live=true; }
   });
   return list;
 }
@@ -2520,7 +2520,7 @@ function renderCharts(){
   requestAnimationFrame(function(){syncCategoryChartScrollbar(true);updateCategoryVisibleScale();});
 
   // ----- balance over time -----
-  var balancePoints = state.balanceSeries.filter(function(pt){ return periodMatch(pt.date); });
+  var balancePoints = chartDateRange().map(function(day){ return { date: day, balance: balanceThrough(day) }; });
   syncBalanceSeriesAvailability(balancePoints);
   var balanceSeries = balanceBuckets(balancePoints, state.balanceSeriesMode);
   var high = balanceSeries.reduce(function(best, point){ return !best || point.balance > best.balance ? point : best; }, null);
@@ -2529,7 +2529,7 @@ function renderCharts(){
   if (high && low){ balanceInsight.innerHTML = 'Highest balance: <b class="high">' + dayLabel(high.date) + '</b>, lowest balance: <b class="low">' + dayLabel(low.date) + '</b>'; }
   else balanceInsight.textContent = 'No balance data in this period.';
   var balanceScroll=document.getElementById('balanceChartScroll'), balanceInner=document.getElementById('balanceChartInner');
-  balanceInner.style.width=Math.max(balanceScroll.clientWidth,80+balanceSeries.length*41)+'px';
+  balanceInner.style.width=Math.max(balanceScroll.clientWidth,80+balanceSeries.length*54)+'px';
   wireBalanceChartScroll();
   var bctx = document.getElementById('balanceChart').getContext('2d');
   var grad = bctx.createLinearGradient(0, 0, 0, 230);
@@ -2552,13 +2552,14 @@ function renderCharts(){
       layout:{padding:{top:8,left:4,right:12,bottom:26}},
       plugins: {
         legend: { display: false },
+        heroDateLabels: { entries: balanceSeries },
         tooltip: { mode:'index',intersect:false,callbacks: { label: function(c){ return 'Balance ' + rp(c.parsed.y); } } }
       },
       scales: {
         y: { border:{display:false}, ticks: { display:false,maxTicksLimit:5 }, grid: { display:false,drawTicks:false } },
-        x: { border:{display:false}, ticks:{font:{size:11},maxRotation:0,autoSkip:false}, grid: { display: false } }
+        x: { border:{display:false}, ticks:{display:false,font:{size:11},maxRotation:0,autoSkip:false}, grid: { display: false } }
       }
-    }, plugins:[balanceDashedGrid,balanceHoverLine]
+    }, plugins:[balanceDashedGrid,balanceHoverLine,heroDateLabels]
   });
   requestAnimationFrame(function(){ balanceScroll.scrollLeft=Math.max(0,balanceScroll.scrollWidth-balanceScroll.clientWidth); updateBalanceVisibleScale(); syncBalanceChartScrollbar(true); });
 }
