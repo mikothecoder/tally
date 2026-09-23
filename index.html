@@ -451,6 +451,8 @@
   .chart-box{position:relative;height:230px}
   .daily-spending-card{padding:28px 30px 24px}
   .daily-chart-head{min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .chart-heading,.reck-chart-heading{display:flex;align-items:center;gap:8px;min-width:0}
+  .chart-heading .stat-heading-icon,.reck-chart-heading .stat-heading-icon{flex:0 0 28px}
   .daily-chart-head h3,.card .chart-panel-heading{margin:0;font-size:18px;line-height:1.35}
   .card .chart-panel-heading{min-height:36px;display:flex;align-items:center}
   .daily-series-control{position:relative;flex:0 0 auto}
@@ -923,14 +925,14 @@
         </div>
 
           <div class="card panel-card daily-spending-card">
-            <div class="daily-chart-head"><h3>Daily spending</h3><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="dailySeriesButton" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><span id="dailySeriesLabel">Day</span></button><div class="filter-menu" id="dailySeriesMenu" role="listbox" hidden><button type="button" class="category-option selected" data-daily-series="day">Day</button><button type="button" class="category-option" data-daily-series="week">Week</button><button type="button" class="category-option" data-daily-series="month">Month</button><button type="button" class="category-option" data-daily-series="year">Year</button></div></div></div>
+            <div class="daily-chart-head"><div class="chart-heading"><span class="stat-heading-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><h3>Daily spending</h3></div><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="dailySeriesButton" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><span id="dailySeriesLabel">Day</span></button><div class="filter-menu" id="dailySeriesMenu" role="listbox" hidden><button type="button" class="category-option selected" data-daily-series="day">Day</button><button type="button" class="category-option" data-daily-series="week">Week</button><button type="button" class="category-option" data-daily-series="month">Month</button><button type="button" class="category-option" data-daily-series="year">Year</button></div></div></div>
             <div class="burn" id="burnLine"></div>
             <div class="chart-box daily-chart-box"><div class="daily-chart-frame"><div class="daily-y-axis" id="dailyChartYAxis" aria-hidden="true"></div><div class="daily-chart-scroll" id="dailyChartScroll"><div class="daily-chart-inner" id="dailyChartInner"><canvas id="heroDailyChart" aria-label="Daily spending"></canvas></div></div></div><div class="daily-chart-scrollbar" id="dailyChartScrollbar" aria-hidden="true"><i></i></div><div class="legend daily-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div></div>
           </div>
           </div>
           <div class="card reck-card">
             <div class="reck-head">
-              <h2>Bad spending</h2>
+              <div class="reck-chart-heading"><span class="stat-heading-icon"><i data-lucide="triangle-alert" aria-hidden="true"></i></span><h2>Bad spending</h2></div>
               <div class="big num" id="badTotal">Rp0</div>
               <p id="badShare"></p>
               <div class="qbar" aria-hidden="true"><i id="qbarBad" style="width:0%"></i></div>
@@ -943,12 +945,12 @@
 
         <div class="grid-even">
           <div class="card panel-card">
-            <div class="daily-chart-head"><h3>Spending by category</h3></div>
+            <div class="daily-chart-head"><div class="chart-heading"><span class="stat-heading-icon"><i data-lucide="chart-bar-big" aria-hidden="true"></i></span><h3>Spending by category</h3></div></div>
             <p class="sub" id="categoryInsight"></p>
             <div class="chart-box category-chart-box"><div class="category-chart-scroll" id="categoryChartScroll"><div class="category-chart-inner" id="categoryChartInner"><canvas id="catChart" aria-label="Spending by category"></canvas></div></div><div class="category-chart-x-axis" id="categoryChartXAxis" aria-hidden="true"></div><div class="category-chart-scrollbar" id="categoryChartScrollbar" aria-hidden="true"><i></i></div></div><div class="legend category-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
           </div>
           <div class="card panel-card">
-            <div class="daily-chart-head"><h3>Balance over time</h3><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="balanceSeriesButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><span id="balanceSeriesLabel">Day</span></button><div class="filter-menu" id="balanceSeriesMenu" hidden><button type="button" class="category-option selected" data-balance-series="day">Day</button><button type="button" class="category-option" data-balance-series="week">Week</button><button type="button" class="category-option" data-balance-series="month">Month</button><button type="button" class="category-option" data-balance-series="year">Year</button></div></div></div>
+            <div class="daily-chart-head"><div class="chart-heading"><span class="stat-heading-icon"><i data-lucide="chart-spline" aria-hidden="true"></i></span><h3>Balance over time</h3></div><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="balanceSeriesButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><span id="balanceSeriesLabel">Day</span></button><div class="filter-menu" id="balanceSeriesMenu" hidden><button type="button" class="category-option selected" data-balance-series="day">Day</button><button type="button" class="category-option" data-balance-series="week">Week</button><button type="button" class="category-option" data-balance-series="month">Month</button><button type="button" class="category-option" data-balance-series="year">Year</button></div></div></div>
             <p class="sub balance-insight" id="balanceInsight"></p>
             <div class="chart-box balance-chart-box"><div class="balance-chart-frame"><div class="daily-y-axis" id="balanceChartYAxis" aria-hidden="true"></div><div class="balance-chart-scroll" id="balanceChartScroll"><div class="balance-chart-inner" id="balanceChartInner"><canvas id="balanceChart" aria-label="Balance over time"></canvas></div></div></div><div class="balance-chart-scrollbar" id="balanceChartScrollbar" aria-hidden="true"><i></i></div></div>
           </div>
