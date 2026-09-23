@@ -486,6 +486,7 @@
   .category-chart-scrollbar.show{opacity:.8}.category-chart-scrollbar i{position:absolute;left:0;top:0;width:5px;border-radius:999px;background:var(--scroll-thumb);transition:transform .08s linear,height .16s ease}
   .category-chart-x-axis{position:absolute;left:0;right:0;bottom:17px;height:14px;color:var(--muted);font-size:11px;pointer-events:none}
   .category-chart-x-axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+  .category-chart-legend{justify-content:center;margin-top:8px;font-size:11px}.category-chart-legend i{width:8px;height:8px;margin-right:4px;border-radius:50%;vertical-align:0}
   .balance-chart-box{height:244px;margin:30px 0 0}
   .balance-chart-frame{height:100%;display:flex;min-width:0}
   .balance-chart-scroll{height:100%;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -942,7 +943,7 @@
           <div class="card panel-card">
             <h3>Spending by category</h3>
             <p class="sub" id="categoryInsight"></p>
-            <div class="chart-box category-chart-box"><div class="category-chart-scroll" id="categoryChartScroll"><div class="category-chart-inner" id="categoryChartInner"><canvas id="catChart" aria-label="Spending by category"></canvas></div></div><div class="category-chart-x-axis" id="categoryChartXAxis" aria-hidden="true"></div><div class="category-chart-scrollbar" id="categoryChartScrollbar" aria-hidden="true"><i></i></div><div class="legend daily-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div></div>
+            <div class="chart-box category-chart-box"><div class="category-chart-scroll" id="categoryChartScroll"><div class="category-chart-inner" id="categoryChartInner"><canvas id="catChart" aria-label="Spending by category"></canvas></div></div><div class="category-chart-x-axis" id="categoryChartXAxis" aria-hidden="true"></div><div class="category-chart-scrollbar" id="categoryChartScrollbar" aria-hidden="true"><i></i></div></div><div class="legend category-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
           </div>
           <div class="card panel-card">
             <div class="daily-chart-head"><h3>Balance over time</h3><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="balanceSeriesButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><span id="balanceSeriesLabel">Day</span></button><div class="filter-menu" id="balanceSeriesMenu" hidden><button type="button" class="category-option selected" data-balance-series="day">Day</button><button type="button" class="category-option" data-balance-series="week">Week</button><button type="button" class="category-option" data-balance-series="month">Month</button><button type="button" class="category-option" data-balance-series="year">Year</button></div></div></div>
