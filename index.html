@@ -938,7 +938,7 @@
               <div class="reck-chart-heading"><span class="stat-heading-icon"><i data-lucide="triangle-alert" aria-hidden="true"></i></span><h2>Bad spending</h2></div>
               <p id="badShare"></p>
             </div>
-            <div class="reck-gauge"><svg id="badGauge" viewBox="0 0 300 168" preserveAspectRatio="xMidYMid meet" aria-label="Bad spending gauge"></svg></div>
+            <div class="reck-gauge"><svg id="badGauge" viewBox="0 0 360 168" preserveAspectRatio="xMidYMid meet" aria-label="Bad spending gauge"></svg></div>
             <div class="reck-divider" aria-hidden="true"></div>
             <div class="reck-transactions"><div class="reck-list" id="badTransactionsScroll"><table class="reck-table"><tbody id="badTransactionsList"></tbody></table></div><div class="reck-list-scrollbar" id="badTransactionsScrollbar" aria-hidden="true"><i></i></div><div class="reck-empty" id="reasonsEmpty" hidden>Nothing flagged bad in this period.</div></div>
           </div>
@@ -1984,14 +1984,15 @@ function renderBadGauge(pct,bad,total){
   var svg=document.getElementById('badGauge'),segments=18,badSegments=Math.round(segments*pct/100),markup=[];
   for(var index=0;index<segments;index++){
     var angle=Math.PI-((index+.5)*Math.PI/segments);
-    var outer=122,inner=82,cx=150,cy=140;
-    var outerSpread=.07,innerSpread=.022;
+    var outer=145,inner=100,cx=180,cy=155;
+    var outerSpread=.075,innerSpread=.055;
     function point(radius,offset){return (cx+radius*Math.cos(angle+offset)).toFixed(2)+' '+(cy-radius*Math.sin(angle+offset)).toFixed(2);}
-    markup.push('<path d="M '+point(outer,-outerSpread)+' L '+point(outer,outerSpread)+' L '+point(inner,innerSpread)+' L '+point(inner,-innerSpread)+' Z" fill="'+(index<badSegments?themeColor('--bad'):themeColor('--normal'))+'"/>');
+    var color=index<badSegments?themeColor('--bad'):themeColor('--normal');
+    markup.push('<path d="M '+point(outer,-outerSpread)+' L '+point(outer,outerSpread)+' L '+point(inner,innerSpread)+' L '+point(inner,-innerSpread)+' Z" fill="'+color+'" stroke="'+color+'" stroke-width="3" stroke-linejoin="round"/>');
   }
-  markup.push('<text x="150" y="113" text-anchor="middle" fill="'+themeColor('--bad')+'" font-family="Inter,system-ui,sans-serif" font-size="18" font-weight="900">'+rp(bad)+'</text>');
-  markup.push('<text x="28" y="153" text-anchor="middle" fill="'+themeColor('--muted')+'" font-family="Inter,system-ui,sans-serif" font-size="11">0</text>');
-  markup.push('<text x="272" y="153" text-anchor="middle" fill="'+themeColor('--muted')+'" font-family="Inter,system-ui,sans-serif" font-size="11">'+rp(total)+'</text>');
+  markup.push('<text x="180" y="122" text-anchor="middle" fill="'+themeColor('--bad')+'" font-family="Inter,system-ui,sans-serif" font-size="18" font-weight="900">'+rp(bad)+'</text>');
+  markup.push('<text x="35" y="164" text-anchor="middle" fill="'+themeColor('--muted')+'" font-family="Inter,system-ui,sans-serif" font-size="11">0</text>');
+  markup.push('<text x="325" y="164" text-anchor="middle" fill="'+themeColor('--muted')+'" font-family="Inter,system-ui,sans-serif" font-size="11">'+rp(total)+'</text>');
   svg.innerHTML=markup.join('');
 }
 var badTransactionsScrollTimer=null;
