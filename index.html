@@ -2022,7 +2022,10 @@ var categoryDashedGrid = {
     ctx.strokeStyle = themeColor('--line');
     ctx.lineWidth = 1;
     ctx.setLineDash([9, 6]);
+    var zeroX = x.getPixelForValue(0);
+    ctx.beginPath(); ctx.moveTo(zeroX, area.top); ctx.lineTo(zeroX, area.bottom); ctx.stroke();
     x.ticks.forEach(function(tick){
+      if (Number(tick.value) === 0) return;
       var xPos = x.getPixelForValue(tick.value);
       ctx.beginPath(); ctx.moveTo(xPos, area.top); ctx.lineTo(xPos, area.bottom); ctx.stroke();
     });
