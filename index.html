@@ -471,6 +471,12 @@
   .chart-box canvas{max-width:100%}
   .legend{display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--muted)}
   .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+  .category-insight{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .category-insight b{font-weight:700}
+  .category-insight .normal-category{color:var(--normal)}
+  .category-insight .bad-category{color:var(--bad)}
+  .category-chart-legend{justify-content:center;margin-top:8px;font-size:11px}
+  .category-chart-legend i{width:8px;height:8px;margin-right:4px;border-radius:50%;vertical-align:0}
   .no-chart{color:var(--muted);font-size:13px;padding:20px 0}
   .burn{padding:0;border:0;font-size:12.5px;line-height:1.55;color:var(--muted);margin-top:6px}
   .burn b{color:var(--bad);font-weight:700}
@@ -918,7 +924,7 @@
             <h3>Spending by category</h3>
             <p class="sub" id="categoryInsight"></p>
             <div class="chart-box"><canvas id="catChart" aria-label="Spending by category"></canvas></div>
-            <div class="legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
+            <div class="legend category-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
           </div>
           <div class="card panel-card">
             <h3>Balance over time</h3>
@@ -2008,6 +2014,24 @@ var heroDashedGrid = {
   }
 };
 
+var categoryDashedGrid = {
+  id: 'categoryDashedGrid',
+  beforeDatasetsDraw: function(chart){
+    var x = chart.scales.x;
+    if (!x) return;
+    var area = chart.chartArea, ctx = chart.ctx;
+    ctx.save();
+    ctx.strokeStyle = themeColor('--line');
+    ctx.lineWidth = 1;
+    ctx.setLineDash([9, 6]);
+    x.ticks.forEach(function(tick){
+      var xPos = x.getPixelForValue(tick.value);
+      ctx.beginPath(); ctx.moveTo(xPos, area.top); ctx.lineTo(xPos, area.bottom); ctx.stroke();
+    });
+    ctx.restore();
+  }
+};
+
 function seriesBuckets(days, byDay, granularity){
   var buckets = [], index = {};
   days.forEach(function(day){
@@ -2352,18 +2376,24 @@ function renderCharts(){
   });
   var categoryTotal = cats.reduce(function(total, cat){ return total + byCat[cat].normal + byCat[cat].bad; }, 0);
   var topCategory = cats[0];
+  var topBadCategory = cats.filter(function(cat){ return byCat[cat].bad > 0; }).sort(function(a,b){ return byCat[b].bad - byCat[a].bad; })[0];
   var categoryInsight = document.getElementById('categoryInsight');
   if (topCategory && categoryTotal){
-    var topAmount = byCat[topCategory].normal + byCat[topCategory].bad;
-    categoryInsight.textContent = topCategory + ' is your biggest category: ' + rp(topAmount) + ' (' + Math.round(topAmount / categoryTotal * 100) + '%).';
+    categoryInsight.innerHTML = '';
+    categoryInsight.append('Biggest category: ');
+    var normalName = document.createElement('b'); normalName.className = 'normal-category'; normalName.textContent = topCategory;
+    categoryInsight.appendChild(normalName);
+    categoryInsight.append(', biggest bad spending: ');
+    var badName = document.createElement('b'); badName.className = topBadCategory ? 'bad-category' : ''; badName.textContent = topBadCategory || 'None';
+    categoryInsight.appendChild(badName);
   } else categoryInsight.textContent = 'No spending categories in this period.';
   charts.cat = new Chart(document.getElementById('catChart'), {
     type: 'bar',
     data: {
       labels: cats,
       datasets: [
-        { label: 'Normal', data: cats.map(function(c){ return byCat[c].normal; }), backgroundColor: normC, stack: 's' },
-        { label: 'Bad', data: cats.map(function(c){ return byCat[c].bad; }), backgroundColor: badC, stack: 's' }
+        { label: 'Normal', data: cats.map(function(c){ return byCat[c].normal; }), backgroundColor: normC, borderRadius:8, borderSkipped:false, barThickness:22, stack: 's' },
+        { label: 'Bad', data: cats.map(function(c){ return byCat[c].bad; }), backgroundColor: badC, borderRadius:8, borderSkipped:false, barThickness:22, stack: 's' }
       ]
     },
     options: {
@@ -2371,20 +2401,21 @@ function renderCharts(){
       plugins: {
         legend: { display: false },
         tooltip: { mode: 'index', intersect: false, axis: 'y', callbacks: {
-          label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.x); },
-          footer: function(items){
+          title: function(items){
             if (!items.length || !categoryTotal) return '';
             var category = cats[items[0].dataIndex];
             var total = byCat[category].normal + byCat[category].bad;
-            return Math.round(total / categoryTotal * 100) + '% of spending';
-          }
+            return category + ' (' + Math.round(total / categoryTotal * 100) + '%)';
+          },
+          label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.x); },
         } }
       },
       scales: {
-        x: { stacked: true, ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } },
-        y: { stacked: true, grid: { display: false } }
+        x: { stacked: true, border:{display:false}, ticks: { callback: function(v){ return rpc(v); } }, grid: { display:false, drawTicks:false } },
+        y: { stacked: true, border:{display:false}, grid: { display: false } }
       }
-    }
+    },
+    plugins: [categoryDashedGrid]
   });
 
   // ----- balance over time -----
