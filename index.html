@@ -476,6 +476,13 @@
   .card .category-insight .normal-category{color:var(--accent)!important}
   .card .category-insight .bad-category{color:var(--bad)!important}
   .category-chart-box{height:244px;margin:30px 0 0}
+  .balance-chart-box{height:244px;margin:30px 0 0}
+  .balance-chart-scroll{height:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .balance-chart-scroll::-webkit-scrollbar{display:none}
+  .balance-chart-inner{height:100%;min-width:100%}
+  .balance-chart-inner canvas{display:block;max-width:none!important}
+  .card p.balance-insight{margin:6px 0 0;font-size:12.5px;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .balance-insight b{font-weight:700}.balance-insight .high{color:var(--accent)}.balance-insight .low{color:var(--bad)}
   .no-chart{color:var(--muted);font-size:13px;padding:20px 0}
   .burn{padding:0;border:0;font-size:12.5px;line-height:1.55;color:var(--muted);margin-top:6px}
   .burn b{color:var(--bad);font-weight:700}
@@ -925,9 +932,9 @@
             <div class="chart-box category-chart-box"><canvas id="catChart" aria-label="Spending by category"></canvas><div class="legend daily-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div></div>
           </div>
           <div class="card panel-card">
-            <h3>Balance over time</h3>
-            <p class="sub">End-of-day balance, computed from the ledger</p>
-            <div class="chart-box"><canvas id="balanceChart" aria-label="Balance over time"></canvas></div>
+            <div class="daily-chart-head"><h3>Balance over time</h3><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="balanceSeriesButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><span id="balanceSeriesLabel">Day</span></button><div class="filter-menu" id="balanceSeriesMenu" hidden><button type="button" class="category-option selected" data-balance-series="day">Day</button><button type="button" class="category-option" data-balance-series="week">Week</button><button type="button" class="category-option" data-balance-series="month">Month</button><button type="button" class="category-option" data-balance-series="year">Year</button></div></div></div>
+            <p class="sub balance-insight" id="balanceInsight"></p>
+            <div class="chart-box balance-chart-box"><div class="balance-chart-scroll" id="balanceChartScroll"><div class="balance-chart-inner" id="balanceChartInner"><canvas id="balanceChart" aria-label="Balance over time"></canvas></div></div></div>
           </div>
         </div>
 
@@ -1441,6 +1448,7 @@ var state = {
   sort: 'date',
   groupBy: 'none',
   dailySeries: 'day',
+  balanceSeriesMode: 'day',
   collapsedGroups: {},
   username: ''      // current profile display_name, for the settings form
 };
@@ -2035,6 +2043,33 @@ var categoryDashedGrid = {
   }
 };
 
+var balanceDashedGrid = { id:'balanceDashedGrid', beforeDatasetsDraw:function(chart){
+  var y=chart.scales.y, area=chart.chartArea, ctx=chart.ctx; if(!y) return;
+  ctx.save(); ctx.strokeStyle=themeColor('--line'); ctx.lineWidth=1.5; ctx.lineCap='round'; ctx.setLineDash([1,22]);
+  y.ticks.forEach(function(tick){ var py=y.getPixelForValue(tick.value); ctx.beginPath();ctx.moveTo(area.left,py);ctx.lineTo(area.right,py);ctx.stroke(); }); ctx.restore();
+} };
+
+function balanceBuckets(points, mode){
+  var map={}, list=[];
+  points.forEach(function(point){
+    var date=new Date(point.date+'T00:00:00'), key=point.date, label=dayLabel(point.date);
+    if(mode==='week'){ var week=Math.floor((date.getDate()-1)/7)+1; key=point.date.slice(0,7)+'-w'+week; label='Wk '+week+' '+date.toLocaleDateString('en-GB',{month:'short'}); }
+    else if(mode==='month'){ key=point.date.slice(0,7); label=date.toLocaleDateString('en-GB',{month:'short',year:'numeric'}); }
+    else if(mode==='year'){ key=point.date.slice(0,4); label=key; }
+    if(!map[key]){ map[key]={key:key,label:label,date:point.date,balance:point.balance}; list.push(map[key]); }
+    else { map[key].date=point.date; map[key].balance=point.balance; }
+  });
+  return list;
+}
+
+function syncBalanceSeriesAvailability(points){
+  var count=points.length, allowed=count<=7?['day']:count<=30?['day','week']:count<=365?['day','week','month']:['day','week','month','year'];
+  if(allowed.indexOf(state.balanceSeriesMode)===-1) state.balanceSeriesMode='day';
+  var active=state.balanceSeriesMode, button=document.getElementById('balanceSeriesButton');
+  document.getElementById('balanceSeriesLabel').textContent=active.charAt(0).toUpperCase()+active.slice(1); button.classList.toggle('has-filter',active!=='day');
+  document.querySelectorAll('#balanceSeriesMenu [data-balance-series]').forEach(function(option){ var ok=allowed.indexOf(option.dataset.balanceSeries)!==-1; option.disabled=!ok; option.classList.toggle('selected',option.dataset.balanceSeries===active); option.title=ok?'':'Choose a longer date range'; });
+}
+
 function seriesBuckets(days, byDay, granularity){
   var buckets = [], index = {};
   days.forEach(function(day){
@@ -2427,7 +2462,16 @@ function renderCharts(){
   });
 
   // ----- balance over time -----
-  var series = state.balanceSeries.filter(function(pt){ return periodMatch(pt.date); });
+  var balancePoints = state.balanceSeries.filter(function(pt){ return periodMatch(pt.date); });
+  syncBalanceSeriesAvailability(balancePoints);
+  var balanceSeries = balanceBuckets(balancePoints, state.balanceSeriesMode);
+  var high = balanceSeries.reduce(function(best, point){ return !best || point.balance > best.balance ? point : best; }, null);
+  var low = balanceSeries.reduce(function(best, point){ return !best || point.balance < best.balance ? point : best; }, null);
+  var balanceInsight = document.getElementById('balanceInsight');
+  if (high && low){ balanceInsight.innerHTML = 'Highest balance: <b class="high">' + dayLabel(high.date) + '</b>, lowest balance: <b class="low">' + dayLabel(low.date) + '</b>'; }
+  else balanceInsight.textContent = 'No balance data in this period.';
+  var balanceScroll=document.getElementById('balanceChartScroll'), balanceInner=document.getElementById('balanceChartInner');
+  balanceInner.style.width=Math.max(balanceScroll.clientWidth,80+balanceSeries.length*82)+'px';
   var bctx = document.getElementById('balanceChart').getContext('2d');
   var grad = bctx.createLinearGradient(0, 0, 0, 230);
   grad.addColorStop(0, themeColor('--accent-fill'));
@@ -2435,26 +2479,28 @@ function renderCharts(){
   charts.balance = new Chart(bctx, {
     type: 'line',
     data: {
-      labels: series.map(function(p){ return dayLabel(p.date); }),
+      labels: balanceSeries.map(function(p){ return p.label; }),
       datasets: [{
-        data: series.map(function(p){ return p.balance; }),
+        data: balanceSeries.map(function(p){ return p.balance; }),
         borderColor: accent, backgroundColor: grad,
         borderWidth: 2, pointRadius: 2.5, pointBackgroundColor: accent,
         fill: true, tension: .3
       }]
     },
     options: {
-      responsive: true, maintainAspectRatio: false,
+      responsive: true, maintainAspectRatio: false, animation:false,
+      layout:{padding:{top:8,left:4,right:12,bottom:26}},
       plugins: {
         legend: { display: false },
         tooltip: { callbacks: { label: function(c){ return 'Balance ' + rp(c.parsed.y); } } }
       },
       scales: {
-        y: { ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } },
-        x: { grid: { display: false } }
+        y: { border:{display:false}, ticks: { font:{size:11}, callback: function(v){ return fmtCompact.format(v).replace(/\s/g,''); } }, grid: { display:false,drawTicks:false } },
+        x: { border:{display:false}, ticks:{font:{size:11},maxRotation:0,autoSkip:false}, grid: { display: false } }
       }
-    }
+    }, plugins:[balanceDashedGrid]
   });
+  requestAnimationFrame(function(){ balanceScroll.scrollLeft=Math.max(0,balanceScroll.scrollWidth-balanceScroll.clientWidth); });
 }
 
 /* ---------- rendering: table ---------- */
@@ -4373,6 +4419,8 @@ function wire(){
   document.querySelectorAll('#dailySeriesMenu [data-daily-series]').forEach(function(option){
     option.addEventListener('click', function(){ applyDailySeries(option.dataset.dailySeries); closeFilterMenu('dailySeriesButton', 'dailySeriesMenu'); });
   });
+  document.getElementById('balanceSeriesButton').addEventListener('click', function(){ toggleFilterMenu('balanceSeriesButton', 'balanceSeriesMenu'); });
+  document.querySelectorAll('#balanceSeriesMenu [data-balance-series]').forEach(function(option){ option.addEventListener('click', function(){ state.balanceSeriesMode=option.dataset.balanceSeries; renderCharts(); closeFilterMenu('balanceSeriesButton','balanceSeriesMenu'); }); });
   document.getElementById('desktopExportBtn').addEventListener('click', exportTransactions);
   document.getElementById('mobileExportBtn').addEventListener('click', exportTransactions);
   document.getElementById('categoryFilterButton').addEventListener('click', function(){ toggleFilterMenu('categoryFilterButton', 'categoryFilterMenu'); });
@@ -4439,7 +4487,7 @@ function wire(){
   });
   document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeMobileFilters('cancelled'); });
   document.addEventListener('click', function(e){
-    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['groupFilter', 'groupFilterMenu'], ['dailySeriesButton', 'dailySeriesMenu']].forEach(function(pair){
+    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['groupFilter', 'groupFilterMenu'], ['dailySeriesButton', 'dailySeriesMenu'], ['balanceSeriesButton','balanceSeriesMenu']].forEach(function(pair){
       if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeFilterMenu(pair[0], pair[1]);
     });
     [['mobileSortFilter', 'mobileSortMenu'], ['mobileGroupFilter', 'mobileGroupMenu']].forEach(function(pair){
