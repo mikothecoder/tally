@@ -478,6 +478,7 @@
   .card .category-insight .bad-category{color:var(--bad)!important}
   .category-chart-box{height:244px;margin:30px 0 0}
   .balance-chart-box{height:244px;margin:30px 0 0}
+  .balance-chart-frame{height:100%;display:flex;min-width:0}
   .balance-chart-scroll{height:100%;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .balance-chart-scroll::-webkit-scrollbar{display:none}
   .balance-chart-inner{height:100%;min-width:100%}
@@ -935,7 +936,7 @@
           <div class="card panel-card">
             <div class="daily-chart-head"><h3>Balance over time</h3><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="balanceSeriesButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><span id="balanceSeriesLabel">Day</span></button><div class="filter-menu" id="balanceSeriesMenu" hidden><button type="button" class="category-option selected" data-balance-series="day">Day</button><button type="button" class="category-option" data-balance-series="week">Week</button><button type="button" class="category-option" data-balance-series="month">Month</button><button type="button" class="category-option" data-balance-series="year">Year</button></div></div></div>
             <p class="sub balance-insight" id="balanceInsight"></p>
-            <div class="chart-box balance-chart-box"><div class="balance-chart-scroll" id="balanceChartScroll"><div class="balance-chart-inner" id="balanceChartInner"><canvas id="balanceChart" aria-label="Balance over time"></canvas></div></div></div>
+            <div class="chart-box balance-chart-box"><div class="balance-chart-frame"><div class="daily-y-axis" id="balanceChartYAxis" aria-hidden="true"></div><div class="balance-chart-scroll" id="balanceChartScroll"><div class="balance-chart-inner" id="balanceChartInner"><canvas id="balanceChart" aria-label="Balance over time"></canvas></div></div></div></div>
           </div>
         </div>
 
@@ -2050,6 +2051,28 @@ var balanceDashedGrid = { id:'balanceDashedGrid', beforeDatasetsDraw:function(ch
   y.ticks.forEach(function(tick){ var py=y.getPixelForValue(tick.value); ctx.beginPath();ctx.moveTo(area.left,py);ctx.lineTo(area.right,py);ctx.stroke(); }); ctx.restore();
 } };
 
+var balanceHoverLine = { id:'balanceHoverLine', afterDraw:function(chart){
+  var active=chart.tooltip && chart.tooltip.getActiveElements(); if(!active || !active.length) return;
+  var area=chart.chartArea, x=active[0].element.x, ctx=chart.ctx;
+  ctx.save();ctx.strokeStyle=themeColor('--muted');ctx.globalAlpha=.7;ctx.lineWidth=1;ctx.setLineDash([1,5]);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,area.top);ctx.lineTo(x,area.bottom);ctx.stroke();ctx.restore();
+} };
+
+function renderFrozenBalanceYAxis(chart){
+  var axis=document.getElementById('balanceChartYAxis'), y=chart&&chart.scales.y;
+  if(!axis||!y)return;
+  var labels=axis.querySelectorAll('.daily-y-tick');
+  if(labels.length!==y.ticks.length){axis.innerHTML='';y.ticks.forEach(function(){var label=document.createElement('span');label.className='daily-y-tick num';axis.appendChild(label);});labels=axis.querySelectorAll('.daily-y-tick');}
+  y.ticks.forEach(function(tick,index){labels[index].textContent=fmtCompact.format(tick.value).replace(/\s/g,'');labels[index].style.top=y.getPixelForValue(tick.value)+'px';});
+}
+function updateBalanceVisibleScale(){
+  var chart=charts.balance, scroll=document.getElementById('balanceChartScroll');if(!chart||!scroll)return;
+  var points=chart.getDatasetMeta(0).data, values=[], left=scroll.scrollLeft,right=left+scroll.clientWidth;
+  points.forEach(function(point,index){if(point.x>=left-20&&point.x<=right+20)values.push(chart.data.datasets[0].data[index]);});
+  if(values.length){var min=Math.min.apply(null,values),max=Math.max.apply(null,values),pad=Math.max((max-min)*.12,Math.max(Math.abs(max)*.04,1));chart.options.scales.y.min=min-pad;chart.options.scales.y.max=max+pad;chart.update('none');}
+  renderFrozenBalanceYAxis(chart);
+}
+function wireBalanceChartScroll(){var scroll=document.getElementById('balanceChartScroll');if(!scroll||scroll.dataset.wired)return;scroll.dataset.wired='true';scroll.addEventListener('scroll',function(){requestAnimationFrame(updateBalanceVisibleScale);},{passive:true});}
+
 function balanceBuckets(points, mode){
   var map={}, list=[];
   points.forEach(function(point){
@@ -2473,6 +2496,7 @@ function renderCharts(){
   else balanceInsight.textContent = 'No balance data in this period.';
   var balanceScroll=document.getElementById('balanceChartScroll'), balanceInner=document.getElementById('balanceChartInner');
   balanceInner.style.width=Math.max(balanceScroll.clientWidth,80+balanceSeries.length*82)+'px';
+  wireBalanceChartScroll();
   var bctx = document.getElementById('balanceChart').getContext('2d');
   var grad = bctx.createLinearGradient(0, 0, 0, 230);
   grad.addColorStop(0, themeColor('--accent-fill'));
@@ -2484,7 +2508,7 @@ function renderCharts(){
       datasets: [{
         data: balanceSeries.map(function(p){ return p.balance; }),
         borderColor: accent, backgroundColor: grad,
-        borderWidth: 2, pointRadius: 2.5, pointBackgroundColor: accent,
+        borderWidth: 2, pointRadius: 0, pointHoverRadius: 0, pointBackgroundColor: accent,
         fill: true, tension: .3
       }]
     },
@@ -2496,12 +2520,12 @@ function renderCharts(){
         tooltip: { callbacks: { label: function(c){ return 'Balance ' + rp(c.parsed.y); } } }
       },
       scales: {
-        y: { border:{display:false}, ticks: { font:{size:11}, callback: function(v){ return fmtCompact.format(v).replace(/\s/g,''); } }, grid: { display:false,drawTicks:false } },
+        y: { border:{display:false}, ticks: { display:false }, grid: { display:false,drawTicks:false } },
         x: { border:{display:false}, ticks:{font:{size:11},maxRotation:0,autoSkip:false}, grid: { display: false } }
       }
-    }, plugins:[balanceDashedGrid]
+    }, plugins:[balanceDashedGrid,balanceHoverLine]
   });
-  requestAnimationFrame(function(){ balanceScroll.scrollLeft=Math.max(0,balanceScroll.scrollWidth-balanceScroll.clientWidth); });
+  requestAnimationFrame(function(){ balanceScroll.scrollLeft=Math.max(0,balanceScroll.scrollWidth-balanceScroll.clientWidth); updateBalanceVisibleScale(); });
 }
 
 /* ---------- rendering: table ---------- */
