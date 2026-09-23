@@ -2247,27 +2247,23 @@ function dailyScaleMaximum(value){
 }
 
 var dailyChartScaleFrame = null;
-var dailyChartScaleTimer = null;
-function animateDailyScale(chart, target){
-  if (chart.$dailyScaleAnimation) cancelAnimationFrame(chart.$dailyScaleAnimation);
-  var current = Number(chart.options.scales.y.max);
-  if (!chart.$dailyScaleReady || !isFinite(current)){
+function easeDailyScale(chart, target){
+  chart.$dailyScaleTarget = target;
+  if (chart.$dailyScaleAnimation) return;
+  if (!chart.$dailyScaleReady || !isFinite(Number(chart.options.scales.y.max))){
     chart.$dailyScaleReady = true;
     chart.options.scales.y.max = target;
     chart.update('none');
     renderFrozenDailyYAxis(chart);
     return;
   }
-  if (Math.abs(current - target) < 1) return;
-  var startTime = performance.now();
-  var duration = 1200;
-  function step(now){
-    var progress = Math.min(1, (now - startTime) / duration);
-    var eased = 1 - Math.pow(1 - progress, 3);
-    chart.options.scales.y.max = current + (target - current) * eased;
+  function step(){
+    var current = Number(chart.options.scales.y.max), target = chart.$dailyScaleTarget;
+    var next = current + (target - current) * .18;
+    chart.options.scales.y.max = next;
     chart.update('none');
     renderFrozenDailyYAxis(chart);
-    if (progress < 1) chart.$dailyScaleAnimation = requestAnimationFrame(step);
+    if (Math.abs(target - next) > .5) chart.$dailyScaleAnimation = requestAnimationFrame(step);
     else {
       chart.options.scales.y.max = target;
       chart.$dailyScaleAnimation = null;
@@ -2290,17 +2286,14 @@ function updateDailyVisibleScale(){
   });
   var max = dailyScaleMaximum(largest);
   if (chart.options.scales.y.max !== max){
-    animateDailyScale(chart, max);
+    easeDailyScale(chart, max);
   }
   else renderFrozenDailyYAxis(chart);
 }
 
 function scheduleDailyVisibleScale(){
-  clearTimeout(dailyChartScaleTimer);
-  dailyChartScaleTimer = setTimeout(function(){
-    if (dailyChartScaleFrame) return;
-    dailyChartScaleFrame = requestAnimationFrame(updateDailyVisibleScale);
-  }, 160);
+  if (dailyChartScaleFrame) return;
+  dailyChartScaleFrame = requestAnimationFrame(updateDailyVisibleScale);
 }
 
 var dailyChartScrollTimer = null;
