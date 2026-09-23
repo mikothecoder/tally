@@ -915,8 +915,8 @@
 
         <div class="grid-even">
           <div class="card panel-card">
-            <h3>Where it went</h3>
-            <p class="sub">Outflow by category, split by spending type</p>
+            <h3>Spending by category</h3>
+            <p class="sub" id="categoryInsight"></p>
             <div class="chart-box"><canvas id="catChart" aria-label="Spending by category"></canvas></div>
             <div class="legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
           </div>
@@ -2350,6 +2350,13 @@ function renderCharts(){
   var cats = Object.keys(byCat).sort(function(a,b){
     return (byCat[b].normal + byCat[b].bad) - (byCat[a].normal + byCat[a].bad);
   });
+  var categoryTotal = cats.reduce(function(total, cat){ return total + byCat[cat].normal + byCat[cat].bad; }, 0);
+  var topCategory = cats[0];
+  var categoryInsight = document.getElementById('categoryInsight');
+  if (topCategory && categoryTotal){
+    var topAmount = byCat[topCategory].normal + byCat[topCategory].bad;
+    categoryInsight.textContent = topCategory + ' is your biggest category: ' + rp(topAmount) + ' (' + Math.round(topAmount / categoryTotal * 100) + '%).';
+  } else categoryInsight.textContent = 'No spending categories in this period.';
   charts.cat = new Chart(document.getElementById('catChart'), {
     type: 'bar',
     data: {
@@ -2363,7 +2370,15 @@ function renderCharts(){
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
       plugins: {
         legend: { display: false },
-        tooltip: { mode: 'index', intersect: false, axis: 'y', callbacks: { label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.x); } } }
+        tooltip: { mode: 'index', intersect: false, axis: 'y', callbacks: {
+          label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.x); },
+          footer: function(items){
+            if (!items.length || !categoryTotal) return '';
+            var category = cats[items[0].dataIndex];
+            var total = byCat[category].normal + byCat[category].bad;
+            return Math.round(total / categoryTotal * 100) + '% of spending';
+          }
+        } }
       },
       scales: {
         x: { stacked: true, ticks: { callback: function(v){ return rpc(v); } }, grid: { drawTicks: false } },
