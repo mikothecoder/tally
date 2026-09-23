@@ -506,24 +506,21 @@
   .burn b{color:var(--bad);font-weight:700}
 
   /* ---------- reckoning (bad spending) card ---------- */
-  .reck-card{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .reck-card{display:flex;flex-direction:column;height:510px;min-height:0;overflow:hidden}
   .reck-head h2{font-size:18px;line-height:1.35;font-weight:700;color:var(--ink);margin:0}
   .reck-head p{color:var(--muted);font-size:12.5px;line-height:1.55;margin:6px 0 0}
   .reck-head p b{color:var(--bad);font-weight:700}
-  .reck-gauge{position:relative;height:144px;margin:8px 0 0;flex:0 0 auto}
-  .reck-gauge svg{display:block;width:100%;height:122px;overflow:visible}
-  .reck-gauge-value{position:absolute;left:50%;top:74px;transform:translate(-50%,-50%);font-size:23px;font-weight:900;letter-spacing:-.03em;white-space:nowrap}
-  .reck-gauge-end{position:absolute;bottom:0;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+  .reck-gauge{position:relative;height:150px;margin:8px 0 0;flex:0 0 auto}
+  .reck-gauge svg{display:block;width:100%;height:130px;overflow:visible}
+  .reck-gauge-value{position:absolute;left:50%;top:78px;transform:translate(-50%,-50%);font-size:18px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;color:var(--bad)}
+  .reck-gauge-end{position:absolute;top:132px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
   .reck-gauge-end.start{left:0}.reck-gauge-end.end{right:0;text-align:right}
   .reck-divider{height:1px;background:var(--line);margin:8px 0 0;flex:0 0 auto}
   .reck-transactions{position:relative;flex:1 1 auto;min-height:0;padding-right:8px}
   .reck-list{height:100%;overflow:auto;scrollbar-width:none}
   .reck-list::-webkit-scrollbar{display:none}
-  .reck-transaction{display:flex;width:100%;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 3px;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-  .reck-transaction:hover{background:var(--row-hover)}
-  .reck-transaction-copy{min-width:0}.reck-transaction-copy b{display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .reck-transaction .txn-details{margin-top:5px}.reck-transaction .txn-detail,.reck-transaction .txn-category{max-width:126px}
-  .reck-transaction-amount{flex:0 0 auto;color:var(--bad);font-size:13px;font-weight:700;white-space:nowrap;padding-top:1px}
+  .reck-table{width:100%;border-collapse:collapse}.reck-table tbody td{padding:10px;vertical-align:top;font-size:13px}.reck-table tbody tr{cursor:pointer}.reck-table tbody tr:hover{background:var(--row-hover)}
+  .reck-table td.name b{font-weight:500;display:block}.reck-table .txn-detail,.reck-table .txn-category{max-width:150px}
   .reck-list-scrollbar{position:absolute;top:8px;right:0;bottom:8px;width:5px;opacity:0;cursor:grab;touch-action:none;transition:opacity .24s ease}
   .reck-list-scrollbar.show,.reck-list-scrollbar:hover{opacity:.8}.reck-list-scrollbar i{position:absolute;left:0;top:0;width:5px;border-radius:999px;background:var(--scroll-thumb);transition:transform .08s linear,height .16s ease}
   .reck-empty{color:var(--muted);font-size:13px;padding:16px 3px}
@@ -944,9 +941,9 @@
               <div class="reck-chart-heading"><span class="stat-heading-icon"><i data-lucide="triangle-alert" aria-hidden="true"></i></span><h2>Bad spending</h2></div>
               <p id="badShare"></p>
             </div>
-            <div class="reck-gauge"><svg id="badGauge" viewBox="0 0 260 130" aria-hidden="true"></svg><div class="reck-gauge-value num" id="badTotal">Rp0</div><span class="reck-gauge-end start">0</span><span class="reck-gauge-end end num" id="badGaugeTotal">Rp0</span></div>
+            <div class="reck-gauge"><svg id="badGauge" viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg><div class="reck-gauge-value num" id="badTotal">Rp0</div><span class="reck-gauge-end start">0</span><span class="reck-gauge-end end num" id="badGaugeTotal">Rp0</span></div>
             <div class="reck-divider" aria-hidden="true"></div>
-            <div class="reck-transactions"><div class="reck-list" id="badTransactionsList"></div><div class="reck-list-scrollbar" id="badTransactionsScrollbar" aria-hidden="true"><i></i></div><div class="reck-empty" id="reasonsEmpty" hidden>Nothing flagged bad in this period.</div></div>
+            <div class="reck-transactions"><div class="reck-list" id="badTransactionsScroll"><table class="reck-table"><tbody id="badTransactionsList"></tbody></table></div><div class="reck-list-scrollbar" id="badTransactionsScrollbar" aria-hidden="true"><i></i></div><div class="reck-empty" id="reasonsEmpty" hidden>Nothing flagged bad in this period.</div></div>
           </div>
         </div>
 
@@ -1973,15 +1970,15 @@ function renderReckoning(){
   if (!transactions.length){ empty.hidden = false; syncBadTransactionsScrollbar(false); return; }
   empty.hidden = true;
   transactions.forEach(function(transaction){
-    var row=document.createElement('button'); row.type='button'; row.className='reck-transaction'; row.addEventListener('click',function(){openTransactionModal(transaction);});
-    var copy=document.createElement('span'); copy.className='reck-transaction-copy';
+    var row=document.createElement('tr'); row.addEventListener('click',function(){openTransactionModal(transaction);});
+    var copy=document.createElement('td'); copy.className='name';
     var name=document.createElement('b'); name.textContent=transaction.n; copy.appendChild(name);
-    var details=document.createElement('span'); details.className='txn-details';
+    var details=document.createElement('div'); details.className='txn-details';
     [{value:transactionDateLabel(transaction.d),icon:'calendar-days'},{value:transaction.acc,icon:'wallet-cards'},{value:transactionCategory(transaction)||'Uncategorised',icon:'tag',category:true}].forEach(function(detail){
       if(!detail.value)return;var item=document.createElement('span');item.className=detail.category?'txn-category bad':'txn-detail';item.innerHTML=lucideIcon(detail.icon);item.appendChild(document.createTextNode(detail.value));details.appendChild(item);
     });
     copy.appendChild(details);
-    var amount=document.createElement('span'); amount.className='reck-transaction-amount num'; amount.textContent='−'+rp(Math.abs(transaction.a));
+    var amount=document.createElement('td'); amount.className='amt bad num'; amount.textContent='−'+rp(Math.abs(transaction.a));
     row.appendChild(copy);row.appendChild(amount);list.appendChild(row);
   });
   refreshIcons();
@@ -1992,14 +1989,14 @@ function renderBadGauge(pct){
   var svg=document.getElementById('badGauge'),segments=18,badSegments=Math.round(segments*pct/100),markup=[];
   for(var index=0;index<segments;index++){
     var start=Math.PI-(index*(Math.PI/segments))+.035,end=Math.PI-((index+1)*(Math.PI/segments))-.035;
-    var outer=106,inner=72,cx=130,cy=122;
+    var outer=122,inner=82,cx=150,cy=140;
     markup.push('<path d="M '+(cx+outer*Math.cos(start)).toFixed(2)+' '+(cy-outer*Math.sin(start)).toFixed(2)+' L '+(cx+inner*Math.cos(start)).toFixed(2)+' '+(cy-inner*Math.sin(start)).toFixed(2)+'" stroke="'+(index<badSegments?themeColor('--bad'):themeColor('--normal'))+'" stroke-width="12" stroke-linecap="round"/>');
   }
   svg.innerHTML=markup.join('');
 }
 var badTransactionsScrollTimer=null;
-function syncBadTransactionsScrollbar(show){var scroll=document.getElementById('badTransactionsList'),bar=document.getElementById('badTransactionsScrollbar');if(!scroll||!bar)return;var thumb=bar.querySelector('i'),max=scroll.scrollHeight-scroll.clientHeight;if(max<=1){bar.classList.remove('show');return;}var height=bar.clientHeight,thumbHeight=Math.max(30,height*scroll.clientHeight/scroll.scrollHeight),travel=height-thumbHeight;thumb.style.height=thumbHeight+'px';thumb.style.transform='translateY('+(travel*scroll.scrollTop/max)+'px)';if(show){bar.classList.add('show');clearTimeout(badTransactionsScrollTimer);badTransactionsScrollTimer=setTimeout(function(){bar.classList.remove('show');},1200);}}
-function wireBadTransactionsScroll(){var scroll=document.getElementById('badTransactionsList');wireChartScrollbarGrab('badTransactionsList','badTransactionsScrollbar',true);if(!scroll||scroll.dataset.wired)return;scroll.dataset.wired='true';scroll.addEventListener('scroll',function(){syncBadTransactionsScrollbar(true);},{passive:true});}
+function syncBadTransactionsScrollbar(show){var scroll=document.getElementById('badTransactionsScroll'),bar=document.getElementById('badTransactionsScrollbar');if(!scroll||!bar)return;var thumb=bar.querySelector('i'),max=scroll.scrollHeight-scroll.clientHeight;if(max<=1){bar.classList.remove('show');return;}var height=bar.clientHeight,thumbHeight=Math.max(30,height*scroll.clientHeight/scroll.scrollHeight),travel=height-thumbHeight;thumb.style.height=thumbHeight+'px';thumb.style.transform='translateY('+(travel*scroll.scrollTop/max)+'px)';if(show){bar.classList.add('show');clearTimeout(badTransactionsScrollTimer);badTransactionsScrollTimer=setTimeout(function(){bar.classList.remove('show');},1200);}}
+function wireBadTransactionsScroll(){var scroll=document.getElementById('badTransactionsScroll');wireChartScrollbarGrab('badTransactionsScroll','badTransactionsScrollbar',true);if(!scroll||scroll.dataset.wired)return;scroll.dataset.wired='true';scroll.addEventListener('scroll',function(){syncBadTransactionsScrollbar(true);},{passive:true});}
 
 /* ---------- rendering: charts ---------- */
 function chartDefaults(){
