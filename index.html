@@ -2257,7 +2257,7 @@ function renderCharts(){
   series.forEach(function(bucket){ bySeries[bucket.key] = bucket; });
   var heroScroll = document.getElementById('dailyChartScroll');
   var heroInner = document.getElementById('dailyChartInner');
-  heroInner.style.width = Math.max(heroScroll.clientWidth, 80 + series.length * 68) + 'px';
+  heroInner.style.width = Math.max(heroScroll.clientWidth, 80 + series.length * 54) + 'px';
   wireDailyChartScroll();
   charts.hero = new Chart(document.getElementById('heroDailyChart'), {
     type: 'bar',
