@@ -440,18 +440,18 @@
   /* ---------- grids ---------- */
   .grid-main{display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:18px}
   .grid-main > *{min-width:0}
-  .dashboard-overview-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(280px,1fr);gap:18px;margin-bottom:18px}
+  .dashboard-overview-layout{display:grid;grid-template-columns:minmax(0,5fr) minmax(340px,3fr);gap:18px;margin-bottom:18px}
   .dashboard-primary{min-width:0}
   .dashboard-primary .stat-cards{grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
   .dashboard-primary .stat-card{min-width:0}
   .dashboard-primary .daily-spending-card{margin:0}
   .grid-even{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
   .grid-even > *{min-width:0}
-  .grid-even > .panel-card{min-height:374px}
+  .grid-even > .panel-card{min-height:374px;padding:28px 30px 24px}
   .chart-box{position:relative;height:230px}
   .daily-spending-card{padding:28px 30px 24px}
   .daily-chart-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
-  .daily-chart-head h3{margin:0}
+  .daily-chart-head h3,.chart-panel-heading{margin:0;font-size:16px;line-height:1.35}
   .daily-series-control{position:relative;flex:0 0 auto}
   .daily-series-control .filter-menu{left:auto;right:0;width:max-content;min-width:100%}
   .daily-series-control .category-option.selected{width:100%;margin:0;border-radius:0;background:transparent;font-weight:400}
@@ -486,7 +486,7 @@
   .category-chart-scrollbar.show{opacity:.8}.category-chart-scrollbar i{position:absolute;left:0;top:0;width:5px;border-radius:999px;background:var(--scroll-thumb);transition:transform .08s linear,height .16s ease}
   .category-chart-x-axis{position:absolute;left:0;right:0;bottom:0;height:14px;color:var(--muted);font-size:11px;pointer-events:none}
   .category-chart-x-axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
-  .category-chart-legend{justify-content:center;margin-top:8px;font-size:11px}.category-chart-legend i{width:8px;height:8px;margin-right:4px;border-radius:50%;vertical-align:0}
+  .category-chart-legend{justify-content:center;margin-top:18px;font-size:11px}.category-chart-legend i{width:8px;height:8px;margin-right:4px;border-radius:50%;vertical-align:0}
   .balance-chart-box{height:244px;margin:30px 0 0}
   .balance-chart-frame{height:100%;display:flex;min-width:0}
   .balance-chart-scroll{height:100%;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -686,6 +686,7 @@
     .stat-card{padding:14px}
     .stat-value{font-size:18px}
     .daily-spending-card{padding:22px 20px 20px}
+    .grid-even > .panel-card{padding:22px 20px 20px}
     .daily-series-trigger{width:36px;height:36px;justify-content:center;padding:0}
     .daily-series-trigger > span:last-child{display:none}
     .daily-series-trigger::after{display:none}
@@ -941,7 +942,7 @@
 
         <div class="grid-even">
           <div class="card panel-card">
-            <h3>Spending by category</h3>
+            <h3 class="chart-panel-heading">Spending by category</h3>
             <p class="sub" id="categoryInsight"></p>
             <div class="chart-box category-chart-box"><div class="category-chart-scroll" id="categoryChartScroll"><div class="category-chart-inner" id="categoryChartInner"><canvas id="catChart" aria-label="Spending by category"></canvas></div></div><div class="category-chart-x-axis" id="categoryChartXAxis" aria-hidden="true"></div><div class="category-chart-scrollbar" id="categoryChartScrollbar" aria-hidden="true"><i></i></div></div><div class="legend category-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
           </div>
