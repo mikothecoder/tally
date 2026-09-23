@@ -2048,9 +2048,9 @@ var categoryDashedGrid = {
 };
 
 var balanceDashedGrid = { id:'balanceDashedGrid', beforeDatasetsDraw:function(chart){
-  var y=chart.scales.y, area=chart.chartArea, ctx=chart.ctx; if(!y) return;
+  var area=chart.chartArea, ctx=chart.ctx;
   ctx.save(); ctx.strokeStyle=themeColor('--line'); ctx.lineWidth=1.5; ctx.lineCap='round'; ctx.setLineDash([1,22]);
-  y.ticks.forEach(function(tick){ var py=y.getPixelForValue(tick.value); ctx.beginPath();ctx.moveTo(area.left,py);ctx.lineTo(area.right,py);ctx.stroke(); }); ctx.restore();
+  for(var i=0;i<5;i++){var py=area.top+area.height*i/4;ctx.beginPath();ctx.moveTo(area.left,py);ctx.lineTo(area.right,py);ctx.stroke();} ctx.restore();
 } };
 
 var balanceHoverLine = { id:'balanceHoverLine', afterDraw:function(chart){
@@ -2063,8 +2063,8 @@ function renderFrozenBalanceYAxis(chart){
   var axis=document.getElementById('balanceChartYAxis'), y=chart&&chart.scales.y;
   if(!axis||!y)return;
   var labels=axis.querySelectorAll('.daily-y-tick');
-  if(labels.length!==y.ticks.length){axis.innerHTML='';y.ticks.forEach(function(){var label=document.createElement('span');label.className='daily-y-tick num';axis.appendChild(label);});labels=axis.querySelectorAll('.daily-y-tick');}
-  y.ticks.forEach(function(tick,index){labels[index].textContent=fmtCompact.format(tick.value).replace(/\s/g,'');labels[index].style.top=y.getPixelForValue(tick.value)+'px';});
+  if(labels.length!==5){axis.innerHTML='';for(var i=0;i<5;i++){var label=document.createElement('span');label.className='daily-y-tick num';axis.appendChild(label);}labels=axis.querySelectorAll('.daily-y-tick');}
+  for(var index=0;index<5;index++){var value=y.max-(y.max-y.min)*index/4;labels[index].textContent=fmtCompact.format(value).replace(/\s/g,'');labels[index].style.top=(chart.chartArea.top+chart.chartArea.height*index/4)+'px';}
 }
 function easeBalanceScale(chart,min,max){
   chart.$balanceTarget={min:min,max:max};
