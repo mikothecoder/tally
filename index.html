@@ -510,11 +510,8 @@
   .reck-head h2{font-size:18px;line-height:1.35;font-weight:700;color:var(--ink);margin:0}
   .reck-head p{color:var(--muted);font-size:12.5px;line-height:1.55;margin:6px 0 0}
   .reck-head p b{color:var(--bad);font-weight:700}
-  .reck-gauge{position:relative;height:150px;margin:8px 0 0;flex:0 0 auto}
-  .reck-gauge svg{display:block;width:100%;height:130px;overflow:visible}
-  .reck-gauge-value{position:absolute;left:50%;top:78px;transform:translate(-50%,-50%);font-size:18px;font-weight:900;letter-spacing:-.03em;white-space:nowrap;color:var(--bad)}
-  .reck-gauge-end{position:absolute;top:132px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
-  .reck-gauge-end.start{left:0}.reck-gauge-end.end{right:0;text-align:right}
+  .reck-gauge{height:156px;margin:8px 0 0;flex:0 0 auto}
+  .reck-gauge svg{display:block;width:100%;height:156px;overflow:visible}
   .reck-divider{height:1px;background:var(--line);margin:8px 0 0;flex:0 0 auto}
   .reck-transactions{position:relative;flex:1 1 auto;min-height:0;padding-right:8px}
   .reck-list{height:100%;overflow:auto;scrollbar-width:none}
@@ -941,7 +938,7 @@
               <div class="reck-chart-heading"><span class="stat-heading-icon"><i data-lucide="triangle-alert" aria-hidden="true"></i></span><h2>Bad spending</h2></div>
               <p id="badShare"></p>
             </div>
-            <div class="reck-gauge"><svg id="badGauge" viewBox="0 0 300 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg><div class="reck-gauge-value num" id="badTotal">Rp0</div><span class="reck-gauge-end start">0</span><span class="reck-gauge-end end num" id="badGaugeTotal">Rp0</span></div>
+            <div class="reck-gauge"><svg id="badGauge" viewBox="0 0 300 168" preserveAspectRatio="xMidYMid meet" aria-label="Bad spending gauge"></svg></div>
             <div class="reck-divider" aria-hidden="true"></div>
             <div class="reck-transactions"><div class="reck-list" id="badTransactionsScroll"><table class="reck-table"><tbody id="badTransactionsList"></tbody></table></div><div class="reck-list-scrollbar" id="badTransactionsScrollbar" aria-hidden="true"><i></i></div><div class="reck-empty" id="reasonsEmpty" hidden>Nothing flagged bad in this period.</div></div>
           </div>
@@ -1957,11 +1954,9 @@ function renderHero(){
 /* ---------- rendering: reckoning ---------- */
 function renderReckoning(){
   var t = periodMonthlyTotals(state.period);
-  document.getElementById('badTotal').textContent = rp(t.bad);
   var pct = t.outflow > 0 ? Math.round((t.bad / t.outflow) * 100) : 0;
   document.getElementById('badShare').innerHTML = t.outflow > 0 ? '<b>' + pct + '%</b> of total out was flagged bad.' : 'No spending in this period.';
-  document.getElementById('badGaugeTotal').textContent = rp(t.outflow);
-  renderBadGauge(pct);
+  renderBadGauge(pct,t.bad,t.outflow);
 
   var list = document.getElementById('badTransactionsList');
   var empty = document.getElementById('reasonsEmpty');
@@ -1985,13 +1980,16 @@ function renderReckoning(){
   requestAnimationFrame(function(){wireBadTransactionsScroll();syncBadTransactionsScrollbar(false);});
 }
 
-function renderBadGauge(pct){
+function renderBadGauge(pct,bad,total){
   var svg=document.getElementById('badGauge'),segments=18,badSegments=Math.round(segments*pct/100),markup=[];
   for(var index=0;index<segments;index++){
-    var start=Math.PI-(index*(Math.PI/segments))+.035,end=Math.PI-((index+1)*(Math.PI/segments))-.035;
+    var angle=Math.PI-((index+.5)*Math.PI/segments);
     var outer=122,inner=82,cx=150,cy=140;
-    markup.push('<path d="M '+(cx+outer*Math.cos(start)).toFixed(2)+' '+(cy-outer*Math.sin(start)).toFixed(2)+' L '+(cx+inner*Math.cos(start)).toFixed(2)+' '+(cy-inner*Math.sin(start)).toFixed(2)+'" stroke="'+(index<badSegments?themeColor('--bad'):themeColor('--normal'))+'" stroke-width="12" stroke-linecap="round"/>');
+    markup.push('<path d="M '+(cx+outer*Math.cos(angle)).toFixed(2)+' '+(cy-outer*Math.sin(angle)).toFixed(2)+' L '+(cx+inner*Math.cos(angle)).toFixed(2)+' '+(cy-inner*Math.sin(angle)).toFixed(2)+'" stroke="'+(index<badSegments?themeColor('--bad'):themeColor('--normal'))+'" stroke-width="12" stroke-linecap="round"/>');
   }
+  markup.push('<text x="150" y="113" text-anchor="middle" fill="'+themeColor('--bad')+'" font-family="Inter,system-ui,sans-serif" font-size="18" font-weight="900">'+rp(bad)+'</text>');
+  markup.push('<text x="28" y="153" text-anchor="middle" fill="'+themeColor('--muted')+'" font-family="Inter,system-ui,sans-serif" font-size="11">0</text>');
+  markup.push('<text x="272" y="153" text-anchor="middle" fill="'+themeColor('--muted')+'" font-family="Inter,system-ui,sans-serif" font-size="11">'+rp(total)+'</text>');
   svg.innerHTML=markup.join('');
 }
 var badTransactionsScrollTimer=null;
