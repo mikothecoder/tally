@@ -506,7 +506,7 @@
   .burn b{color:var(--bad);font-weight:700}
 
   /* ---------- reckoning (bad spending) card ---------- */
-  .reck-card{display:flex;flex-direction:column;height:510px;min-height:0;overflow:hidden}
+  .reck-card{display:flex;flex-direction:column;height:auto;min-height:0;overflow:hidden}
   .reck-head h2{font-size:18px;line-height:1.35;font-weight:700;color:var(--ink);margin:0}
   .reck-head p{color:var(--muted);font-size:12.5px;line-height:1.55;margin:6px 0 0}
   .reck-head p b{color:var(--bad);font-weight:700}
@@ -1985,7 +1985,9 @@ function renderBadGauge(pct,bad,total){
   for(var index=0;index<segments;index++){
     var angle=Math.PI-((index+.5)*Math.PI/segments);
     var outer=122,inner=82,cx=150,cy=140;
-    markup.push('<path d="M '+(cx+outer*Math.cos(angle)).toFixed(2)+' '+(cy-outer*Math.sin(angle)).toFixed(2)+' L '+(cx+inner*Math.cos(angle)).toFixed(2)+' '+(cy-inner*Math.sin(angle)).toFixed(2)+'" stroke="'+(index<badSegments?themeColor('--bad'):themeColor('--normal'))+'" stroke-width="12" stroke-linecap="round"/>');
+    var outerSpread=.07,innerSpread=.022;
+    function point(radius,offset){return (cx+radius*Math.cos(angle+offset)).toFixed(2)+' '+(cy-radius*Math.sin(angle+offset)).toFixed(2);}
+    markup.push('<path d="M '+point(outer,-outerSpread)+' L '+point(outer,outerSpread)+' L '+point(inner,innerSpread)+' L '+point(inner,-innerSpread)+' Z" fill="'+(index<badSegments?themeColor('--bad'):themeColor('--normal'))+'"/>');
   }
   markup.push('<text x="150" y="113" text-anchor="middle" fill="'+themeColor('--bad')+'" font-family="Inter,system-ui,sans-serif" font-size="18" font-weight="900">'+rp(bad)+'</text>');
   markup.push('<text x="28" y="153" text-anchor="middle" fill="'+themeColor('--muted')+'" font-family="Inter,system-ui,sans-serif" font-size="11">0</text>');
@@ -4365,6 +4367,16 @@ function renderAll(){
   renderStatusFilters();
   renderMobileFilters();
   renderTable();
+  requestAnimationFrame(syncReckCardHeight);
+}
+
+function syncReckCardHeight(){
+  var primary=document.querySelector('.dashboard-primary'),reck=document.querySelector('.reck-card');
+  if(!primary||!reck)return;
+  if(window.matchMedia('(min-width:1001px)').matches){
+    reck.style.height=primary.offsetHeight+'px';
+    syncBadTransactionsScrollbar(false);
+  } else reck.style.height='';
 }
 
 var EYE_ICON = lucideIcon('eye');
@@ -4875,6 +4887,7 @@ requestAnimationFrame(function(){ updatePageNavIndicator(true); });
 window.addEventListener('resize', function(){
   updatePageNavIndicator(true);
   syncMobileActionDockWidth(false);
+  syncReckCardHeight();
 });
 
 var linkError = parseAuthErrorFromUrl();
