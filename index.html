@@ -466,7 +466,7 @@
   .daily-chart-scroll::-webkit-scrollbar{display:none}
   .daily-chart-inner{height:100%;min-width:100%}
   .daily-chart-inner canvas{display:block;max-width:none!important}
-  .daily-chart-scrollbar{position:absolute;left:8px;right:8px;bottom:19px;height:5px;opacity:0;pointer-events:none;transition:opacity .24s ease}
+  .daily-chart-scrollbar{position:absolute;left:8px;right:8px;bottom:19px;height:5px;opacity:0;cursor:grab;touch-action:none;transition:opacity .24s ease}
   .daily-chart-scrollbar.show{opacity:.8}
   .daily-chart-scrollbar i{position:absolute;top:0;left:0;height:5px;border-radius:999px;background:var(--scroll-thumb);transform:translateX(0);transition:transform .08s linear,width .16s ease}
   .chart-box canvas{max-width:100%}
@@ -477,13 +477,18 @@
   .card .category-insight .normal-category{color:var(--accent)!important}
   .card .category-insight .bad-category{color:var(--bad)!important}
   .category-chart-box{height:244px;margin:30px 0 0}
+  .category-chart-scroll{height:100%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .category-chart-scroll::-webkit-scrollbar{display:none}
+  .category-chart-inner{min-height:100%}.category-chart-inner canvas{display:block;max-width:none!important}
+  .category-chart-scrollbar{position:absolute;top:8px;right:0;bottom:20px;width:5px;opacity:0;cursor:grab;touch-action:none;transition:opacity .24s ease}
+  .category-chart-scrollbar.show{opacity:.8}.category-chart-scrollbar i{position:absolute;left:0;top:0;width:5px;border-radius:999px;background:var(--scroll-thumb);transition:transform .08s linear,height .16s ease}
   .balance-chart-box{height:244px;margin:30px 0 0}
   .balance-chart-frame{height:100%;display:flex;min-width:0}
   .balance-chart-scroll{height:100%;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .balance-chart-scroll::-webkit-scrollbar{display:none}
   .balance-chart-inner{height:100%;min-width:100%}
   .balance-chart-inner canvas{display:block;max-width:none!important}
-  .balance-chart-scrollbar{position:absolute;left:8px;right:8px;bottom:0;height:5px;opacity:0;pointer-events:none;transition:opacity .24s ease}
+  .balance-chart-scrollbar{position:absolute;left:8px;right:8px;bottom:0;height:5px;opacity:0;cursor:grab;touch-action:none;transition:opacity .24s ease}
   .balance-chart-scrollbar.show{opacity:.8}.balance-chart-scrollbar i{position:absolute;top:0;left:0;height:5px;border-radius:999px;background:var(--scroll-thumb);transition:transform .08s linear,width .16s ease}
   .card p.balance-insight{margin:6px 0 0;font-size:12.5px;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .balance-insight b{font-weight:700}.balance-insight .high{color:var(--accent)}.balance-insight .low{color:var(--bad)}
@@ -933,7 +938,7 @@
           <div class="card panel-card">
             <h3>Spending by category</h3>
             <p class="sub" id="categoryInsight"></p>
-            <div class="chart-box category-chart-box"><canvas id="catChart" aria-label="Spending by category"></canvas><div class="legend daily-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div></div>
+            <div class="chart-box category-chart-box"><div class="category-chart-scroll" id="categoryChartScroll"><div class="category-chart-inner" id="categoryChartInner"><canvas id="catChart" aria-label="Spending by category"></canvas></div></div><div class="category-chart-scrollbar" id="categoryChartScrollbar" aria-hidden="true"><i></i></div><div class="legend daily-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div></div>
           </div>
           <div class="card panel-card">
             <div class="daily-chart-head"><h3>Balance over time</h3><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="balanceSeriesButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i></span><span id="balanceSeriesLabel">Day</span></button><div class="filter-menu" id="balanceSeriesMenu" hidden><button type="button" class="category-option selected" data-balance-series="day">Day</button><button type="button" class="category-option" data-balance-series="week">Week</button><button type="button" class="category-option" data-balance-series="month">Month</button><button type="button" class="category-option" data-balance-series="year">Year</button></div></div></div>
@@ -2087,7 +2092,7 @@ function updateBalanceVisibleScale(){
 }
 var balanceChartScrollTimer=null;
 function syncBalanceChartScrollbar(show){var scroll=document.getElementById('balanceChartScroll'),bar=document.getElementById('balanceChartScrollbar');if(!scroll||!bar)return;var thumb=bar.querySelector('i'),max=scroll.scrollWidth-scroll.clientWidth;if(max<=1){bar.classList.remove('show');return;}var width=bar.clientWidth,thumbWidth=Math.max(30,width*scroll.clientWidth/scroll.scrollWidth),travel=width-thumbWidth;thumb.style.width=thumbWidth+'px';thumb.style.transform='translateX('+(travel*scroll.scrollLeft/max)+'px)';if(show){bar.classList.add('show');clearTimeout(balanceChartScrollTimer);balanceChartScrollTimer=setTimeout(function(){bar.classList.remove('show');},1200);}}
-function wireBalanceChartScroll(){var scroll=document.getElementById('balanceChartScroll');if(!scroll||scroll.dataset.wired)return;scroll.dataset.wired='true';scroll.addEventListener('scroll',function(){requestAnimationFrame(updateBalanceVisibleScale);syncBalanceChartScrollbar(true);},{passive:true});}
+function wireBalanceChartScroll(){var scroll=document.getElementById('balanceChartScroll');wireChartScrollbarGrab('balanceChartScroll','balanceChartScrollbar',false);if(!scroll||scroll.dataset.wired)return;scroll.dataset.wired='true';scroll.addEventListener('scroll',function(){requestAnimationFrame(updateBalanceVisibleScale);syncBalanceChartScrollbar(true);},{passive:true});}
 
 function balanceBuckets(points, mode){
   var map={}, list=[];
@@ -2109,6 +2114,10 @@ function syncBalanceSeriesAvailability(points){
   document.getElementById('balanceSeriesLabel').textContent=active.charAt(0).toUpperCase()+active.slice(1); button.classList.toggle('has-filter',active!=='day');
   document.querySelectorAll('#balanceSeriesMenu [data-balance-series]').forEach(function(option){ var ok=allowed.indexOf(option.dataset.balanceSeries)!==-1; option.disabled=!ok; option.classList.toggle('selected',option.dataset.balanceSeries===active); option.title=ok?'':'Choose a longer date range'; });
 }
+
+var categoryChartScrollTimer=null;
+function syncCategoryChartScrollbar(show){var scroll=document.getElementById('categoryChartScroll'),bar=document.getElementById('categoryChartScrollbar');if(!scroll||!bar)return;var thumb=bar.querySelector('i'),max=scroll.scrollHeight-scroll.clientHeight;if(max<=1){bar.classList.remove('show');return;}var height=bar.clientHeight,thumbHeight=Math.max(30,height*scroll.clientHeight/scroll.scrollHeight),travel=height-thumbHeight;thumb.style.height=thumbHeight+'px';thumb.style.transform='translateY('+(travel*scroll.scrollTop/max)+'px)';if(show){bar.classList.add('show');clearTimeout(categoryChartScrollTimer);categoryChartScrollTimer=setTimeout(function(){bar.classList.remove('show');},1200);}}
+function wireCategoryChartScroll(){var scroll=document.getElementById('categoryChartScroll');wireChartScrollbarGrab('categoryChartScroll','categoryChartScrollbar',true);if(!scroll||scroll.dataset.wired)return;scroll.dataset.wired='true';scroll.addEventListener('scroll',function(){syncCategoryChartScrollbar(true);},{passive:true});}
 
 function seriesBuckets(days, byDay, granularity){
   var buckets = [], index = {};
@@ -2294,6 +2303,14 @@ function scheduleDailyVisibleScale(){
 }
 
 var dailyChartScrollTimer = null;
+function wireChartScrollbarGrab(scrollId, barId, vertical){
+  var scroll=document.getElementById(scrollId), bar=document.getElementById(barId); if(!scroll||!bar||bar.dataset.wired)return;bar.dataset.wired='true';
+  bar.addEventListener('pointerdown',function(e){
+    e.preventDefault();bar.setPointerCapture(e.pointerId);
+    function move(event){var rect=bar.getBoundingClientRect(),ratio=vertical?(event.clientY-rect.top)/rect.height:(event.clientX-rect.left)/rect.width;ratio=Math.max(0,Math.min(1,ratio));if(vertical)scroll.scrollTop=ratio*(scroll.scrollHeight-scroll.clientHeight);else scroll.scrollLeft=ratio*(scroll.scrollWidth-scroll.clientWidth);}
+    move(e);bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',function(){bar.removeEventListener('pointermove',move);},{once:true});
+  });
+}
 function syncDailyChartScrollbar(show){
   var scroll = document.getElementById('dailyChartScroll');
   var bar = document.getElementById('dailyChartScrollbar');
@@ -2315,6 +2332,7 @@ function syncDailyChartScrollbar(show){
 function wireDailyChartScroll(){
   var scroll = document.getElementById('dailyChartScroll');
   if (!scroll || scroll.dataset.wired) return;
+  wireChartScrollbarGrab('dailyChartScroll','dailyChartScrollbar',false);
   scroll.dataset.wired = 'true';
   scroll.addEventListener('scroll', function(){
     syncDailyChartScrollbar(true);
@@ -2455,6 +2473,9 @@ function renderCharts(){
     var badName = document.createElement('b'); badName.className = topBadCategory ? 'bad-category' : ''; if (topBadCategory) badName.style.color = badC; badName.textContent = topBadCategory || 'None';
     categoryInsight.appendChild(badName);
   } else categoryInsight.textContent = 'No spending categories in this period.';
+  var categoryScroll=document.getElementById('categoryChartScroll'), categoryInner=document.getElementById('categoryChartInner');
+  categoryInner.style.height=Math.max(categoryScroll.clientHeight,cats.length*42+26)+'px';
+  wireCategoryChartScroll();
   charts.cat = new Chart(document.getElementById('catChart'), {
     type: 'bar',
     data: {
@@ -2490,6 +2511,7 @@ function renderCharts(){
     },
     plugins: [categoryDashedGrid]
   });
+  requestAnimationFrame(function(){syncCategoryChartScrollbar(true);});
 
   // ----- balance over time -----
   var balancePoints = state.balanceSeries.filter(function(pt){ return periodMatch(pt.date); });
