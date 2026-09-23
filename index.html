@@ -2239,11 +2239,7 @@ function renderFrozenDailyYAxis(chart){
 
 function dailyScaleMaximum(value){
   if (value <= 0) return 1000;
-  var padded = value * 1.1;
-  var power = Math.pow(10, Math.floor(Math.log10(padded)));
-  var normalised = padded / power;
-  var increment = normalised <= 2 ? 0.5 : normalised <= 5 ? 1 : 2;
-  return Math.ceil(normalised / increment) * increment * power;
+  return value + Math.max(value * .12, 1);
 }
 
 var dailyChartScaleFrame = null;
