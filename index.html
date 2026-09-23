@@ -473,10 +473,9 @@
   .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
   .category-insight{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .category-insight b{font-weight:700}
-  .category-insight .normal-category{color:var(--normal)}
-  .category-insight .bad-category{color:var(--bad)}
-  .category-chart-legend{justify-content:center;margin-top:8px;font-size:11px}
-  .category-chart-legend i{width:8px;height:8px;margin-right:4px;border-radius:50%;vertical-align:0}
+  .card .category-insight .normal-category{color:var(--accent)!important}
+  .card .category-insight .bad-category{color:var(--bad)!important}
+  .category-chart-box{height:244px}
   .no-chart{color:var(--muted);font-size:13px;padding:20px 0}
   .burn{padding:0;border:0;font-size:12.5px;line-height:1.55;color:var(--muted);margin-top:6px}
   .burn b{color:var(--bad);font-weight:700}
@@ -923,8 +922,7 @@
           <div class="card panel-card">
             <h3>Spending by category</h3>
             <p class="sub" id="categoryInsight"></p>
-            <div class="chart-box"><canvas id="catChart" aria-label="Spending by category"></canvas></div>
-            <div class="legend category-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
+            <div class="chart-box category-chart-box"><canvas id="catChart" aria-label="Spending by category"></canvas><div class="legend daily-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div></div>
           </div>
           <div class="card panel-card">
             <h3>Balance over time</h3>
@@ -2392,12 +2390,13 @@ function renderCharts(){
     data: {
       labels: cats,
       datasets: [
-        { label: 'Normal', data: cats.map(function(c){ return byCat[c].normal; }), backgroundColor: normC, borderRadius:8, borderSkipped:false, barThickness:22, stack: 's' },
-        { label: 'Bad', data: cats.map(function(c){ return byCat[c].bad; }), backgroundColor: badC, borderRadius:8, borderSkipped:false, barThickness:22, stack: 's' }
+        { label: 'Bad', data: cats.map(function(c){ return byCat[c].normal + byCat[c].bad; }), backgroundColor: badC, borderRadius:{topLeft:0,bottomLeft:0,topRight:10,bottomRight:10}, borderSkipped:false, barThickness:22, grouped:false, order:2 },
+        { label: 'Normal', data: cats.map(function(c){ return byCat[c].normal; }), backgroundColor: normC, borderRadius:{topLeft:0,bottomLeft:0,topRight:10,bottomRight:10}, borderSkipped:false, barThickness:22, grouped:false, order:1 }
       ]
     },
     options: {
       indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      layout: { padding: { bottom: 26 } },
       plugins: {
         legend: { display: false },
         tooltip: { mode: 'index', intersect: false, axis: 'y', callbacks: {
@@ -2407,12 +2406,16 @@ function renderCharts(){
             var total = byCat[category].normal + byCat[category].bad;
             return category + ' (' + Math.round(total / categoryTotal * 100) + '%)';
           },
-          label: function(c){ return c.dataset.label + ' ' + rp(c.parsed.x); },
+          label: function(c){
+            var category = cats[c.dataIndex];
+            var amount = c.dataset.label === 'Bad' ? byCat[category].bad : byCat[category].normal;
+            return c.dataset.label + ' ' + rp(amount);
+          },
         } }
       },
       scales: {
-        x: { stacked: true, border:{display:false}, ticks: { callback: function(v){ return rpc(v); } }, grid: { display:false, drawTicks:false } },
-        y: { stacked: true, border:{display:false}, grid: { display: false } }
+        x: { beginAtZero:true, border:{display:false}, ticks: { callback: function(v){ return rpc(v); } }, grid: { display:false, drawTicks:false } },
+        y: { border:{display:false}, grid: { display: false } }
       }
     },
     plugins: [categoryDashedGrid]
