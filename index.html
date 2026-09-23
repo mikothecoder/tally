@@ -2255,7 +2255,8 @@ function easeDailyScale(chart, target){
   }
   function step(){
     var current = Number(chart.options.scales.y.max), target = chart.$dailyScaleTarget;
-    var next = current + (target - current) * .18;
+    var currentInverse = 1 / current, targetInverse = 1 / target;
+    var next = 1 / (currentInverse + (targetInverse - currentInverse) * .18);
     chart.options.scales.y.max = next;
     chart.update('none');
     renderFrozenDailyYAxis(chart);
