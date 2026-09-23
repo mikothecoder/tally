@@ -943,7 +943,7 @@
 
         <div class="grid-even">
           <div class="card panel-card">
-            <h3 class="chart-panel-heading">Spending by category</h3>
+            <div class="daily-chart-head"><h3>Spending by category</h3></div>
             <p class="sub" id="categoryInsight"></p>
             <div class="chart-box category-chart-box"><div class="category-chart-scroll" id="categoryChartScroll"><div class="category-chart-inner" id="categoryChartInner"><canvas id="catChart" aria-label="Spending by category"></canvas></div></div><div class="category-chart-x-axis" id="categoryChartXAxis" aria-hidden="true"></div><div class="category-chart-scrollbar" id="categoryChartScrollbar" aria-hidden="true"><i></i></div></div><div class="legend category-chart-legend"><span><i style="background:var(--normal)"></i>Normal</span><span><i style="background:var(--bad)"></i>Bad</span></div>
           </div>
@@ -2549,7 +2549,7 @@ function renderCharts(){
     options: {
       responsive: true, maintainAspectRatio: false, animation:false,
       interaction:{mode:'index',intersect:false,axis:'x'},
-      layout:{padding:{top:8,left:4,right:12,bottom:26}},
+      layout:{padding:{top:8,left:4,right:32,bottom:26}},
       plugins: {
         legend: { display: false },
         heroDateLabels: { entries: balanceSeries },
