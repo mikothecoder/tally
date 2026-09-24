@@ -511,7 +511,7 @@
   .reck-head p{color:var(--muted);font-size:12.5px;line-height:1.55;margin:6px 0 0}
   .reck-head p b{color:var(--bad);font-weight:700}
   .reck-head .big{font-size:27px;font-weight:900;letter-spacing:-.02em;color:var(--bad);margin:4px 0 0}
-  .qbar{height:9px;border-radius:999px;background:var(--normal);overflow:hidden;display:flex;margin:12px 0 0}
+  .qbar{height:14px;border-radius:999px;background:var(--normal);overflow:hidden;display:flex;margin:12px 0 0}
   .qbar i{display:block;height:100%;background:var(--bad);border-radius:999px}
   .reck-divider{height:1px;background:var(--line);margin:16px 0 0;flex:0 0 auto}
   .reck-transactions{position:relative;flex:1 1 auto;min-height:0;padding-right:8px}
@@ -1957,7 +1957,7 @@ function renderHero(){
 function renderReckoning(){
   var t = periodMonthlyTotals(state.period);
   var pct = t.outflow > 0 ? Math.round((t.bad / t.outflow) * 100) : 0;
-  document.getElementById('badTotal').textContent=rp(t.bad);
+  document.getElementById('badTotal').textContent='−'+rp(t.bad);
   document.getElementById('badShare').innerHTML = t.outflow > 0 ? '<b>' + pct + '%</b> of total out was flagged bad.' : 'No spending in this period.';
   document.getElementById('qbarBad').style.width=pct+'%';
 
