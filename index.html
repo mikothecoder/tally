@@ -416,6 +416,7 @@
   .stat-trend{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:11px;color:var(--muted)}
   .stat-trend:empty{display:none}
   .stat-trend.interactive{cursor:pointer;outline:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  @media (hover:none){.stat-card{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}}
   .trend-toggle{position:relative;display:grid;align-items:center;min-height:16px;perspective:150px;transform-style:preserve-3d}
   .trend-face{grid-area:1 / 1;display:flex;align-items:center;gap:5px;white-space:nowrap;backface-visibility:hidden;transform-origin:50% 50%;transition:opacity .45s ease,transform .45s cubic-bezier(.22,.8,.2,1)}
   .trend-percent{transform:rotateX(0)}
@@ -4406,6 +4407,13 @@ function wire(){
   var scrollFadeThumb = document.createElement('div');
   scrollFadeThumb.className = 'scroll-fade-thumb';
   document.body.appendChild(scrollFadeThumb);
+  document.querySelectorAll('.stat-card').forEach(function(card){
+    card.addEventListener('click',function(event){
+      if(window.matchMedia('(hover:hover)').matches||event.target.closest('.stat-trend'))return;
+      var trend=card.querySelector('.stat-trend.interactive');
+      if(trend)trend.classList.toggle('show-last');
+    });
+  });
   var scrollFadeTimer = null;
   function wireScrollbarFade(el){
     el.addEventListener('scroll', function(){
