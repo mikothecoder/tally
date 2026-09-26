@@ -1977,17 +1977,19 @@ function renderPeriods(){
       resetButton.dataset.hiding='true';
       resetButton.disabled=true;resetButton.setAttribute('aria-hidden','true');
       resetButton.classList.add('is-exiting');
-      var exitMotion=resetButton.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(12px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
       requestAnimationFrame(function(){
-        resetButton.classList.add('is-hidden');
-        if(dock)dock.classList.remove('has-period-reset');
-        syncMobileActionDockWidth(true);
+        requestAnimationFrame(function(){
+          resetButton.classList.add('is-hidden');
+          if(dock)dock.classList.remove('has-period-reset');
+          syncMobileActionDockWidth(true);
+          var exitMotion=resetButton.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(12px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+          exitMotion.onfinish=function(){
+            resetButton.classList.remove('is-exiting');
+            delete resetButton.dataset.hiding;
+            exitMotion.cancel();
+          };
+        });
       });
-      exitMotion.onfinish=function(){
-        resetButton.classList.remove('is-exiting');
-        delete resetButton.dataset.hiding;
-        exitMotion.cancel();
-      };
     }else if(wasHidden&&!isDefault){
       resetButton.classList.add('is-entering');
       resetButton.classList.remove('is-hidden');
