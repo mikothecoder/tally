@@ -756,7 +756,7 @@
     .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
     .page-actions .theme-toggle,.page-actions .add-tx-btn,.page-actions .reset-period-btn{width:52px;height:52px;min-width:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none;transform:translateZ(0)}
     .page-actions .add-tx-btn.btn.primary,.page-actions .reset-period-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
-    .page-actions .reset-period-btn.is-hidden{margin-left:-3px;margin-right:-3px;transform:translateX(12px)}
+    .page-actions .reset-period-btn.is-hidden{min-width:0!important;margin-left:-3px;margin-right:-3px;transform:translateX(12px)}
     .page-actions .reset-period-btn svg{width:22px!important;height:22px!important}
     .page-actions .period-btn{position:relative;width:fit-content;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 14px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0)}
@@ -1945,7 +1945,14 @@ function renderPeriods(){
   }
   if(periodButton)periodButton.classList.toggle('non-default',!isDefault);
   if(resetButton){
+    var wasHidden=resetButton.classList.contains('is-hidden');
     resetButton.classList.toggle('is-hidden',isDefault);resetButton.disabled=isDefault;resetButton.setAttribute('aria-hidden',String(isDefault));
+    if(wasHidden&&!isDefault){
+      requestAnimationFrame(function(){
+        var motion=resetButton.animate([{opacity:0,transform:'translateX(12px)'},{opacity:1,transform:'translateX(0)'}],{duration:320,easing:'cubic-bezier(.22,.8,.2,1)'});
+        motion.onfinish=function(){motion.cancel();};
+      });
+    }
   }
   document.querySelector('.page-actions').classList.toggle('has-period-reset',!isDefault);
   syncMobileActionDockWidth(true);
