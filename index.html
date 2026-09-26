@@ -4750,6 +4750,14 @@ function handleDateRangeSubmit(e){
 
 /* ---------- wiring ---------- */
 var dataRefreshTimer=null;
+var dataRefreshSelector='#dashboardPage .stat-card .stat-body,#dashboardPage .daily-spending-card .burn,#dashboardPage .daily-spending-card .chart-box,#dashboardPage .daily-spending-card .legend,#dashboardPage .reck-head .big,#dashboardPage .reck-head p,#dashboardPage .reck-card .qbar,#dashboardPage .reck-card .reck-divider,#dashboardPage .reck-card .reck-transactions,#dashboardPage .grid-even > .panel-card .sub,#dashboardPage .grid-even > .panel-card .chart-box,#dashboardPage .grid-even > .panel-card .legend,#transactionsPage .txns-card > table,#transactionsPage .txns-card > .table-empty,#transactionsPage .txns-card > .count-note';
+function dataRefreshTargets(){return Array.prototype.slice.call(document.querySelectorAll(dataRefreshSelector));}
+function animateMobileDataRefresh(targets, from, to){
+  targets.forEach(function(target){
+    if(target._dataRefreshMotion)target._dataRefreshMotion.cancel();
+    target._dataRefreshMotion=target.animate([{opacity:from},{opacity:to}],{duration:240,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+  });
+}
 function renderAllNow(){
   renderPeriods();
   renderHero();
@@ -4777,6 +4785,17 @@ function renderAll(animateDataRefresh){
     return;
   }
   if(dataRefreshTimer)clearTimeout(dataRefreshTimer);
+  if(isMobileActionDock()){
+    animateMobileDataRefresh(dataRefreshTargets(),1,0);
+    dataRefreshTimer=setTimeout(function(){
+      dataRefreshTimer=null;
+      renderAllNow();
+      requestAnimationFrame(function(){
+        animateMobileDataRefresh(dataRefreshTargets(),0,1);
+      });
+    },240);
+    return;
+  }
   dashboard.classList.add('data-refreshing');
   transactions.classList.add('data-refreshing');
   dataRefreshTimer=setTimeout(function(){
