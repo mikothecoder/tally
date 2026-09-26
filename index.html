@@ -121,7 +121,6 @@
   .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
   .page-actions-right > .theme-toggle,.page-actions-right > .add-tx-btn,.page-actions-right > .reset-period-btn{width:48px;height:48px}
   .page-actions-right > .reset-period-btn{min-width:48px;flex:0 0 48px;border-radius:50%!important}
-  .page-actions-right > .reset-period-btn .reset-period-visual{width:48px;height:48px}
   .page-actions-right > .period-btn{height:48px;padding:0 18px}
   .page-actions-right .profile-avatar{width:48px;height:48px}
   .page-actions-right .theme-toggle svg,.page-actions-right .settings-trigger svg{width:20px;height:20px}
@@ -169,12 +168,9 @@
   }
   .add-tx-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
   .add-tx-btn svg{width:24px !important;height:24px !important;min-width:24px;min-height:24px;flex:0 0 24px;stroke-width:2.5}
-  .reset-period-btn{position:relative;width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;border:0!important;background:transparent!important;border-radius:50%!important;overflow:visible;will-change:width;transition:width .46s cubic-bezier(.22,.8,.2,1),flex-basis .46s cubic-bezier(.22,.8,.2,1),margin .46s cubic-bezier(.22,.8,.2,1),padding .46s cubic-bezier(.22,.8,.2,1)}
-  .reset-period-visual{position:absolute;left:0;top:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink);transform:translateY(-50%);pointer-events:none;will-change:opacity,transform}
+  .reset-period-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;border-radius:50%!important;overflow:hidden;will-change:width,opacity,transform;transition:width .46s cubic-bezier(.22,.8,.2,1),flex-basis .46s cubic-bezier(.22,.8,.2,1),margin .46s cubic-bezier(.22,.8,.2,1),padding .46s cubic-bezier(.22,.8,.2,1),border-width .26s ease,opacity .46s cubic-bezier(.22,.8,.2,1),transform .46s cubic-bezier(.22,.8,.2,1)}
   .reset-period-btn svg{width:20px!important;height:20px!important;min-width:20px;min-height:20px;flex:0 0 20px}
-  .reset-period-btn.is-hidden{width:0!important;min-width:0;flex-basis:0!important;margin-left:-5px;margin-right:-5px;padding:0!important;pointer-events:none}
-  .reset-period-btn.is-hidden .reset-period-visual{opacity:0;transform:translate(12px,-50%)}
-  .reset-period-btn.is-hidden.is-exiting .reset-period-visual{opacity:1;transform:translateY(-50%)}
+  .reset-period-btn.is-hidden{width:0!important;min-width:0;flex-basis:0!important;margin-left:-5px;margin-right:-5px;padding:0!important;border-width:0;opacity:0;transform:translateX(12px);pointer-events:none}
   .reset-period-btn.is-entering{transition:width .46s cubic-bezier(.22,.8,.2,1),flex-basis .46s cubic-bezier(.22,.8,.2,1),margin .46s cubic-bezier(.22,.8,.2,1),padding .46s cubic-bezier(.22,.8,.2,1),border-width .26s ease}
 
   .search{
@@ -764,7 +760,6 @@
     .page-actions .add-tx-btn.btn.primary,.page-actions .reset-period-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     .page-actions .reset-period-btn.is-hidden{min-width:0!important;margin-left:-3px;margin-right:-3px;transform:translateX(12px)}
     .page-actions .reset-period-btn svg{width:22px!important;height:22px!important;min-width:22px;min-height:22px;flex-basis:22px}
-    .page-actions .reset-period-btn .reset-period-visual{width:52px;height:52px}
     .page-actions .period-btn{position:relative;width:fit-content;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 14px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0)}
     .page-actions .period-btn span{display:inline-block;max-width:none;margin-left:40px;opacity:1;overflow:hidden;text-overflow:clip;white-space:nowrap;transform:none;transition:opacity .18s ease}
@@ -913,7 +908,7 @@
           <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">
             <i data-lucide="sun" aria-hidden="true"></i>
           </button>
-          <button class="btn primary reset-period-btn is-hidden" id="resetPeriodBtn" type="button" aria-label="Reset to default date range" title="Reset to default date range" aria-hidden="true" disabled><span class="reset-period-visual"><i data-lucide="rotate-ccw" aria-hidden="true"></i></span></button>
+          <button class="btn primary reset-period-btn is-hidden" id="resetPeriodBtn" type="button" aria-label="Reset to default date range" title="Reset to default date range" aria-hidden="true" disabled><i data-lucide="rotate-ccw" aria-hidden="true"></i></button>
           <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
             <i data-lucide="calendar-days" aria-hidden="true"></i>
             <span id="periodLabel">Loading…</span>
@@ -1977,17 +1972,16 @@ function renderPeriods(){
   if(resetButton){
     var wasHidden=resetButton.classList.contains('is-hidden');
     var dock=document.querySelector('.page-actions');
-    var resetVisual=resetButton.querySelector('.reset-period-visual');
     if(isDefault&&!wasHidden&&resetButton.dataset.hiding!=='true'){
       resetButton.dataset.hiding='true';
       resetButton.disabled=true;resetButton.setAttribute('aria-hidden','true');
-      resetButton.classList.add('is-exiting');
-      resetButton.classList.add('is-hidden');
-      if(dock)dock.classList.remove('has-period-reset');
-      syncMobileActionDockWidth(true);
-      var exitMotion=resetVisual.animate([{opacity:1,transform:'translate(0,-50%)'},{opacity:0,transform:'translate(12px,-50%)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+      var exitMotion=resetButton.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(12px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+      requestAnimationFrame(function(){
+        resetButton.classList.add('is-hidden');
+        if(dock)dock.classList.remove('has-period-reset');
+        syncMobileActionDockWidth(true);
+      });
       exitMotion.onfinish=function(){
-        resetButton.classList.remove('is-exiting');
         delete resetButton.dataset.hiding;
         exitMotion.cancel();
       };
@@ -1996,7 +1990,7 @@ function renderPeriods(){
       resetButton.classList.remove('is-hidden');
       resetButton.disabled=false;resetButton.setAttribute('aria-hidden','false');
       if(dock)dock.classList.add('has-period-reset');
-      var enterMotion=resetVisual.animate([{opacity:0,transform:'translate(12px,-50%)'},{opacity:1,transform:'translate(0,-50%)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+      var enterMotion=resetButton.animate([{opacity:0,transform:'translateX(12px)'},{opacity:1,transform:'translateX(0)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
       enterMotion.onfinish=function(){
         resetButton.classList.remove('is-entering');
         enterMotion.cancel();
