@@ -106,7 +106,9 @@
   body:not(.light) .page-actions{--header-control-shadow:0 4px 12px rgba(0,0,0,.18)}
   .page-actions-right > button{box-shadow:none;transition:box-shadow .52s cubic-bezier(.22,.72,.22,1)}
   .page-actions.scrolled .page-actions-right > button{box-shadow:var(--header-control-shadow)}
-  .page-nav{--page-nav-shadow:0 4px 12px rgba(0,0,0,.1);position:sticky;top:68px;z-index:35;display:flex;align-items:center;justify-content:center;gap:4px;width:min(390px,calc(100vw - 32px));margin:-12px auto 24px;padding:5px;background:var(--surface);border-radius:var(--radius-pill);box-shadow:none;transition:padding .56s cubic-bezier(.22,.72,.22,1),box-shadow .52s cubic-bezier(.22,.72,.22,1)}
+  body:not(.light) .page-actions-right > button{border:1px solid var(--line);box-shadow:none!important}
+  body:not(.light) .page-actions-right > .period-btn.non-default{border-color:var(--accent)}
+  .page-nav{--page-nav-shadow:0 4px 12px rgba(0,0,0,.1);position:sticky;top:68px;z-index:35;display:flex;align-items:center;justify-content:center;gap:4px;width:min(390px,calc(100vw - 32px));margin:-12px auto 24px;padding:5px;background:var(--surface);border:1px solid transparent;border-radius:var(--radius-pill);box-shadow:none;transition:padding .56s cubic-bezier(.22,.72,.22,1),border-color .52s cubic-bezier(.22,.72,.22,1),box-shadow .52s cubic-bezier(.22,.72,.22,1)}
   body:not(.light) .page-nav{--page-nav-shadow:0 4px 12px rgba(0,0,0,.18)}
   .page-nav button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:500;padding:8px 10px;white-space:nowrap;cursor:pointer;transition:color .28s ease}
   .page-nav button:hover{color:var(--ink)}
@@ -116,6 +118,7 @@
   .page-nav button.page-nav-entering{color:var(--surface);transition:none}
   .page-nav-indicator{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:0;border-radius:var(--radius-pill);background:var(--ink);transform:translate3d(0,0,0);will-change:transform}
   .page-nav.scrolled{box-shadow:var(--page-nav-shadow)}
+  body:not(.light) .page-nav.scrolled{border-color:var(--line);box-shadow:none}
   .desktop-page-nav{position:absolute;top:50%;left:50%;flex:0 0 390px;width:390px;margin:0;transform:translate(-50%,-50%)}
   .page-actions-right{margin-left:auto}
   .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
@@ -765,6 +768,7 @@
     /* The reset button must be allowed to shrink during its exit motion. */
     .page-actions .reset-period-btn{min-width:0;transition:opacity .3s ease,transform .46s cubic-bezier(.22,.8,.2,1)}
     .page-actions.scrolled .page-actions-right > .theme-toggle,.page-actions.scrolled .page-actions-right > .add-tx-btn,.page-actions.scrolled .page-actions-right > .reset-period-btn,.page-actions.scrolled .page-actions-right > .period-btn{box-shadow:var(--header-control-shadow)!important}
+    body:not(.light) .page-actions .page-actions-right > .theme-toggle,body:not(.light) .page-actions .page-actions-right > .add-tx-btn,body:not(.light) .page-actions .page-actions-right > .reset-period-btn,body:not(.light) .page-actions .page-actions-right > .period-btn{box-shadow:none!important}
     .page-actions .theme-toggle{margin-right:0}
     .page-actions .add-tx-btn.btn.primary,.page-actions .reset-period-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     /* Keep it rendered for Safari, but out of the flex layout while hidden. */
