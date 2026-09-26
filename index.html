@@ -203,7 +203,10 @@
   .settings-panel.danger-panel .settings-panel-head h2{color:var(--bad)}
   .settings-dashboard-row{display:block}
   .settings-dashboard-row .settings-row-detail{margin:4px 0 12px}
-  .settings-select,.preset-field input,.preset-field select{width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px}
+  .preset-field input{width:100%;min-height:38px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface-2);color:var(--ink);font:inherit;font-size:13px}
+  .settings-dropdown{position:relative}.settings-dropdown .filter-trigger{width:100%;height:38px;color:var(--ink)}
+  .settings-dropdown .filter-menu{left:0;right:0;width:auto;max-height:220px}.settings-dropdown .category-option.selected{width:100%;margin:0;border-radius:0;background:transparent;font-weight:400}
+  .settings-menu-label{padding:8px 12px 4px;color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
   .preset-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
   .preset-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius)}
   .preset-item-name{font-size:13px;font-weight:600}.preset-item-rule{margin-top:2px;color:var(--muted);font-size:12px}
@@ -1117,13 +1120,13 @@
               <div class="settings-row settings-dashboard-row">
                 <div class="settings-row-title">Default date range</div>
                 <div class="settings-row-detail">Used when you open Gagtally. Changing it does not alter the range currently on screen.</div>
-                <select class="settings-select" id="defaultDateRangeSelect" aria-label="Default date range"></select>
+                <div class="settings-dropdown"><button type="button" class="filter-trigger" id="defaultDateRangeButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="calendar-days" aria-hidden="true"></i></span><span id="defaultDateRangeLabel">This month</span></button><div class="filter-menu" id="defaultDateRangeMenu" hidden></div></div>
                 <div class="settings-row-title" style="margin-top:18px">Saved presets</div>
                 <div class="settings-row-detail">Create rolling, fixed, or recurring monthly ranges.</div>
                 <div class="preset-list" id="datePresetList"></div>
                 <form class="preset-form" id="datePresetForm">
                   <div class="preset-field full"><label for="datePresetName">Preset name</label><input id="datePresetName" maxlength="40" placeholder="e.g. Payday to payday" required></div>
-                  <div class="preset-field"><label for="datePresetType">Range type</label><select id="datePresetType"><option value="rolling">Rolling days</option><option value="fixed">Fixed dates</option><option value="monthly">Recurring monthly</option></select></div>
+                  <div class="preset-field"><label for="datePresetTypeButton">Range type</label><div class="settings-dropdown"><button type="button" class="filter-trigger" id="datePresetTypeButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="repeat-2" aria-hidden="true"></i></span><span id="datePresetTypeLabel">Rolling days</span></button><div class="filter-menu" id="datePresetTypeMenu" hidden></div><input id="datePresetType" type="hidden" value="rolling"></div></div>
                   <div class="preset-field" id="presetRollingField"><label for="datePresetDays">Days</label><input id="datePresetDays" type="number" min="1" max="3650" value="30" inputmode="numeric"></div>
                   <div class="preset-field" id="presetFixedStartField" hidden><label for="datePresetStart">Start date</label><input id="datePresetStart" type="date"></div>
                   <div class="preset-field" id="presetFixedEndField" hidden><label for="datePresetEnd">End date</label><input id="datePresetEnd" type="date"></div>
@@ -3462,14 +3465,16 @@ function handleSignupSubmit(e){
 
 /* ---------- settings page ---------- */
 function renderDatePreferences(){
-  var select=document.getElementById('defaultDateRangeSelect'), list=document.getElementById('datePresetList');
-  if(!select||!list)return;
+  var button=document.getElementById('defaultDateRangeButton'), label=document.getElementById('defaultDateRangeLabel'), menu=document.getElementById('defaultDateRangeMenu'), list=document.getElementById('datePresetList');
+  if(!button||!label||!menu||!list)return;
   var selected=dateRangeId(state.defaultDateRange);
-  select.innerHTML='';
-  BUILTIN_DATE_RANGES.forEach(function(item){ var option=document.createElement('option');option.value=item.id;option.textContent=item.label;select.appendChild(option); });
-  if(state.datePresets.length){ var group=document.createElement('optgroup');group.label='Saved presets';state.datePresets.forEach(function(p){var option=document.createElement('option');option.value=p.id;option.textContent=p.name;group.appendChild(option);});select.appendChild(group); }
-  select.value=selected;
-  if(select.value!==selected){state.defaultDateRange='thisMonth';select.value='thisMonth';}
+  var selectedPreset=state.datePresets.filter(function(p){return p.id===selected;})[0], selectedBuiltin=BUILTIN_DATE_RANGES.filter(function(item){return item.id===selected;})[0];
+  if(!selectedPreset&&!selectedBuiltin){state.defaultDateRange='thisMonth';selected='thisMonth';selectedBuiltin=BUILTIN_DATE_RANGES[0];}
+  label.textContent=selectedPreset?selectedPreset.name:selectedBuiltin.label;
+  button.classList.toggle('has-filter',selected!=='thisMonth');
+  menu.innerHTML='';
+  BUILTIN_DATE_RANGES.forEach(function(item){var option=document.createElement('button');option.type='button';option.className='category-option'+(item.id===selected?' selected':'');option.dataset.defaultRange=item.id;option.textContent=item.label;menu.appendChild(option);});
+  if(state.datePresets.length){var heading=document.createElement('div');heading.className='settings-menu-label';heading.textContent='Saved presets';menu.appendChild(heading);state.datePresets.forEach(function(p){var option=document.createElement('button');option.type='button';option.className='category-option'+(p.id===selected?' selected':'');option.dataset.defaultRange=p.id;option.textContent=p.name;menu.appendChild(option);});}
   list.innerHTML='';
   if(!state.datePresets.length){list.innerHTML='<div class="settings-row-detail">No saved presets yet.</div>';return;}
   state.datePresets.forEach(function(p){
@@ -3487,11 +3492,18 @@ function saveDatePreferences(message){
 }
 function syncPresetTypeFields(){
   var type=document.getElementById('datePresetType').value;
+  var typeLabels={rolling:'Rolling days',fixed:'Fixed dates',monthly:'Recurring monthly'};
+  document.getElementById('datePresetTypeLabel').textContent=typeLabels[type]||typeLabels.rolling;
   document.getElementById('presetRollingField').hidden=type!=='rolling';
   document.getElementById('presetFixedStartField').hidden=type!=='fixed';
   document.getElementById('presetFixedEndField').hidden=type!=='fixed';
   document.getElementById('presetMonthlyStartField').hidden=type!=='monthly';
   document.getElementById('presetMonthlyEndField').hidden=type!=='monthly';
+}
+function renderPresetTypeMenu(){
+  var menu=document.getElementById('datePresetTypeMenu'),type=document.getElementById('datePresetType').value;
+  if(!menu)return;menu.innerHTML='';
+  [{id:'rolling',label:'Rolling days'},{id:'fixed',label:'Fixed dates'},{id:'monthly',label:'Recurring monthly'}].forEach(function(item){var option=document.createElement('button');option.type='button';option.className='category-option'+(item.id===type?' selected':'');option.dataset.presetType=item.id;option.textContent=item.label;menu.appendChild(option);});
 }
 function renderCustomDateRangePresets(){
   var holder=document.getElementById('dateRangePresets');if(!holder)return;
@@ -4857,7 +4869,7 @@ function wire(){
   });
   document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeMobileFilters('cancelled'); });
   document.addEventListener('click', function(e){
-    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['badSortButton','badSortMenu'], ['groupFilter', 'groupFilterMenu'], ['dailySeriesButton', 'dailySeriesMenu'], ['balanceSeriesButton','balanceSeriesMenu'], ['balanceAccountButton','balanceAccountMenu']].forEach(function(pair){
+    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['badSortButton','badSortMenu'], ['groupFilter', 'groupFilterMenu'], ['dailySeriesButton', 'dailySeriesMenu'], ['balanceSeriesButton','balanceSeriesMenu'], ['balanceAccountButton','balanceAccountMenu'], ['defaultDateRangeButton','defaultDateRangeMenu'], ['datePresetTypeButton','datePresetTypeMenu']].forEach(function(pair){
       if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeFilterMenu(pair[0], pair[1]);
     });
     [['mobileSortFilter', 'mobileSortMenu'], ['mobileGroupFilter', 'mobileGroupMenu']].forEach(function(pair){
@@ -4905,13 +4917,14 @@ function wire(){
     if(btn.dataset.customPreset) applyCustomDatePreset(btn.dataset.customPreset);
     else if(btn.dataset.preset) applyPreset(btn.dataset.preset);
   });
-  document.getElementById('defaultDateRangeSelect').addEventListener('change', function(e){
-    state.defaultDateRange=e.target.value;saveDatePreferences('Default date range saved.').catch(function(){});
-  });
-  document.getElementById('datePresetType').addEventListener('change', syncPresetTypeFields);
+  document.getElementById('defaultDateRangeButton').addEventListener('click', function(){toggleFilterMenu('defaultDateRangeButton','defaultDateRangeMenu');});
+  document.getElementById('defaultDateRangeMenu').addEventListener('click', function(e){var option=e.target.closest('[data-default-range]');if(!option)return;state.defaultDateRange=option.dataset.defaultRange;renderDatePreferences();closeFilterMenu('defaultDateRangeButton','defaultDateRangeMenu');saveDatePreferences('Default date range saved.').catch(function(){});});
+  document.getElementById('datePresetTypeButton').addEventListener('click', function(){toggleFilterMenu('datePresetTypeButton','datePresetTypeMenu');});
+  document.getElementById('datePresetTypeMenu').addEventListener('click', function(e){var option=e.target.closest('[data-preset-type]');if(!option)return;document.getElementById('datePresetType').value=option.dataset.presetType;syncPresetTypeFields();renderPresetTypeMenu();closeFilterMenu('datePresetTypeButton','datePresetTypeMenu');});
   document.getElementById('datePresetForm').addEventListener('submit', createDatePreset);
   document.getElementById('datePresetList').addEventListener('click', function(e){var button=e.target.closest('[data-delete-preset]');if(button)deleteDatePreset(button.dataset.deletePreset);});
   syncPresetTypeFields();
+  renderPresetTypeMenu();
   function parseTypedDate(value){
     var text = String(value || '').trim();
     var match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
