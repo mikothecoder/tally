@@ -621,11 +621,12 @@
 
   .toast{
     position:fixed;left:50%;bottom:44px;transform:translateX(-50%) translateY(28px);
-    background:var(--accent);border:1px solid transparent;color:var(--accent-ink);border-radius:999px;
+    background:var(--surface-2);border:1px solid var(--line);color:var(--ink);border-radius:999px;
     padding:9px 18px;font-size:13.5px;opacity:0;pointer-events:none;z-index:50;transition:opacity .28s ease,transform .34s cubic-bezier(.2,.8,.2,1);
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast.success{background:var(--accent);border-color:transparent;color:var(--accent-ink)}
+  .toast.danger{background:var(--bad);border-color:transparent;color:#fff}
 
   /* Desktop filters use the same draft-driven UI as mobile, presented as a
      right drawer so the transaction table remains visible for comparison. */
@@ -3049,15 +3050,17 @@ function exportTransactions(){
   link.click();
   link.remove();
   setTimeout(function(){ URL.revokeObjectURL(url); }, 0);
-  toast('Exported ' + rows.length + ' transactions as CSV', true);
+  toast('Exported ' + rows.length + ' transactions as CSV', 'success');
 }
 
 /* ---------- toast ---------- */
 var toastTimer = null;
-function toast(msg, success){
+function toast(msg, tone){
   var el = document.getElementById('toast');
   el.textContent = msg;
-  el.classList.toggle('success', !!success);
+  tone = tone === true ? 'success' : (tone || 'neutral');
+  el.classList.remove('success', 'neutral', 'danger');
+  el.classList.add(tone);
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2600);
@@ -3414,7 +3417,7 @@ function handleUpdatePassword(e){
       document.getElementById('settingsNewPassword').value = '';
       document.getElementById('settingsNewPasswordConfirm').value = '';
       closePasswordModal();
-      toast('Password updated', true);
+      toast('Password updated', 'success');
     })
     .catch(function(err){
       showCardMsg('passwordMsg', (err && err.message) || 'Could not update password.', true);
@@ -3911,7 +3914,7 @@ function closeAddModal(discarded){
     var card = document.querySelector('#addModal .modal-card');
     card.style.minHeight = '';
     card.style.height = '';
-    if (discarded) setTimeout(function(){ toast('No changes were made', true); }, 120);
+    if (discarded) setTimeout(function(){ toast('No changes were made'); }, 120);
   });
 }
 
@@ -4063,7 +4066,7 @@ function handleDeleteTransaction(){
       if (res.error) throw new Error(res.error.message);
       closeDeleteTransactionModal();
       closeAddModal();
-      toast('Transaction deleted');
+      toast('Transaction deleted', 'danger');
       fetchData(true);
     })
     .catch(function(err){
@@ -4111,7 +4114,7 @@ function handleDeleteCategory(){
       res.forEach(function(result){ if (result.error) throw new Error(result.error.message); });
       state.cats = state.cats.filter(function(category){ return category !== deletingCategory.category; });
       closeDeleteCategoryModal();
-      toast('Category deleted');
+      toast('Category deleted', 'danger');
       fetchData(true);
     })
     .catch(function(err){
@@ -4154,7 +4157,7 @@ function handleAddSubmit(e){
   saveRequest
     .then(function(){
       closeAddModal();
-      toast(editingTransactionId ? 'Changes saved' : 'Transaction added');
+      toast(editingTransactionId ? 'Changes saved' : 'Transaction added', 'success');
       editingTransactionId = null;
       fetchData(true);
     })
@@ -4623,7 +4626,7 @@ function wire(){
     document.getElementById('desktopFiltersButton').setAttribute('aria-expanded', 'false');
     closeModalAnimated('mobileFilterOverlay', function(){
       document.body.classList.remove('mobile-filters-open');
-      toast(outcome === 'applied' ? 'Filters applied' : 'Filters unchanged', outcome === 'applied');
+      toast(outcome === 'applied' ? 'Filters applied' : 'Filters unchanged', outcome === 'applied' ? 'success' : 'neutral');
     });
   }
   function applyMobileFilters(){
