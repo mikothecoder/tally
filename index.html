@@ -758,11 +758,12 @@
     .page-actions-right{width:100%;margin-left:0;justify-content:flex-end;flex:1 1 auto;gap:8px}
     .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
     .page-actions .theme-toggle,.page-actions .add-tx-btn,.page-actions .reset-period-btn{width:52px;height:52px;min-width:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:var(--header-control-shadow);transform:translateZ(0)}
+    .page-actions.scrolled .page-actions-right > .theme-toggle,.page-actions.scrolled .page-actions-right > .add-tx-btn,.page-actions.scrolled .page-actions-right > .reset-period-btn,.page-actions.scrolled .page-actions-right > .period-btn{box-shadow:var(--header-control-shadow)!important;transition:none}
     .page-actions .theme-toggle{margin-right:0}
     .page-actions .add-tx-btn.btn.primary,.page-actions .reset-period-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     .page-actions .reset-period-btn.is-hidden{min-width:0!important;margin-left:-3px;margin-right:-3px;transform:translateX(12px)}
     .page-actions .reset-period-btn svg{width:22px!important;height:22px!important;min-width:22px;min-height:22px;flex-basis:22px}
-    .page-actions .period-btn{position:relative;width:fit-content;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 14px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:var(--header-control-shadow);will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+    .page-actions .period-btn{position:relative;width:fit-content;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 14px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:var(--header-control-shadow);will-change:width;transition:width .65s cubic-bezier(.22,.8,.2,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0)}
     .page-actions .period-btn span{display:inline-block;max-width:none;margin-left:40px;opacity:1;overflow:hidden;text-overflow:clip;white-space:nowrap;transform:none;transition:opacity .18s ease}
     .persistent-page-heading,#dashboardPage > .section-heading:first-child,#transactionsPage > .section-heading:first-child,#settingsPage .page-title,#settingsPage .settings-intro{display:none}
@@ -1937,6 +1938,7 @@ function resetToDefaultPeriod(){
 
 function animatePeriodWidth(periodButton, firstWidth){
   if(!periodButton||!firstWidth)return;
+  var duration=isMobileActionDock() ? 650 : 460;
   var targetWidth=periodButton.getBoundingClientRect().width;
   if(Math.abs(targetWidth-firstWidth)<1)return;
   if(periodButton._widthAnimationTimer)clearTimeout(periodButton._widthAnimationTimer);
@@ -1945,14 +1947,14 @@ function animatePeriodWidth(periodButton, firstWidth){
   periodButton.style.width=firstWidth+'px';
   void periodButton.offsetWidth;
   requestAnimationFrame(function(){
-    periodButton.style.transition='width 460ms cubic-bezier(.22,.8,.2,1)';
+    periodButton.style.transition='width '+duration+'ms cubic-bezier(.22,.8,.2,1)';
     periodButton.style.width=targetWidth+'px';
     periodButton._widthAnimationTimer=setTimeout(function(){
       periodButton.style.width='';
       periodButton.style.transition='';
       periodButton._widthAnimationTimer=null;
       delete periodButton.dataset.resizing;
-    },480);
+    },duration+20);
   });
 }
 
