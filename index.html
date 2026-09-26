@@ -4750,12 +4750,38 @@ function handleDateRangeSubmit(e){
 
 /* ---------- wiring ---------- */
 var dataRefreshTimer=null;
+var dataRefreshSequence=0;
+var mobileDataFadeDuration=280;
 var dataRefreshSelector='#dashboardPage .stat-card .stat-body,#dashboardPage .daily-spending-card .burn,#dashboardPage .daily-spending-card .chart-box,#dashboardPage .daily-spending-card .legend,#dashboardPage .reck-head .big,#dashboardPage .reck-head p,#dashboardPage .reck-card .qbar,#dashboardPage .reck-card .reck-divider,#dashboardPage .reck-card .reck-transactions,#dashboardPage .grid-even > .panel-card .sub,#dashboardPage .grid-even > .panel-card .chart-box,#dashboardPage .grid-even > .panel-card .legend,#transactionsPage .txns-card > table,#transactionsPage .txns-card > .table-empty,#transactionsPage .txns-card > .count-note';
 function dataRefreshTargets(){return Array.prototype.slice.call(document.querySelectorAll(dataRefreshSelector));}
-function animateMobileDataRefresh(targets, from, to){
+function animateMobileDataRefresh(targets, from, to, done){
+  var remaining=targets.length;
+  if(!remaining){if(done)done();return;}
   targets.forEach(function(target){
     if(target._dataRefreshMotion)target._dataRefreshMotion.cancel();
-    target._dataRefreshMotion=target.animate([{opacity:from},{opacity:to}],{duration:240,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+    // Set a real starting value before the next paint. Safari otherwise
+    // batches the redraw and both animation endpoints into one frame.
+    target.style.opacity=String(from);
+    target.style.willChange='opacity';
+  });
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      targets.forEach(function(target){
+        var motion=target.animate([{opacity:from},{opacity:to}],{duration:mobileDataFadeDuration,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+        target._dataRefreshMotion=motion;
+        motion.onfinish=function(){
+          // Commit the endpoint as a normal style, then release the finished
+          // Web Animation so it cannot override the next refresh on Safari.
+          target.style.opacity=String(to);
+          motion.cancel();
+          if(target._dataRefreshMotion===motion)target._dataRefreshMotion=null;
+          if(to===1)target.style.opacity='';
+          target.style.willChange='';
+          remaining--;
+          if(!remaining&&done)done();
+        };
+      });
+    });
   });
 }
 function renderAllNow(){
@@ -4786,14 +4812,18 @@ function renderAll(animateDataRefresh){
   }
   if(dataRefreshTimer)clearTimeout(dataRefreshTimer);
   if(isMobileActionDock()){
-    animateMobileDataRefresh(dataRefreshTargets(),1,0);
-    dataRefreshTimer=setTimeout(function(){
+    var refreshSequence=++dataRefreshSequence;
+    animateMobileDataRefresh(dataRefreshTargets(),1,0,function(){
+      if(refreshSequence!==dataRefreshSequence)return;
       dataRefreshTimer=null;
       renderAllNow();
-      requestAnimationFrame(function(){
-        animateMobileDataRefresh(dataRefreshTargets(),0,1);
+      // Query again after rendering: a table empty-state or a chart canvas can
+      // have changed, and each new piece must begin fully transparent.
+      animateMobileDataRefresh(dataRefreshTargets(),0,1,function(){
+        if(refreshSequence!==dataRefreshSequence)return;
+        dataRefreshTargets().forEach(function(target){target.style.opacity='';});
       });
-    },240);
+    });
     return;
   }
   dashboard.classList.add('data-refreshing');
