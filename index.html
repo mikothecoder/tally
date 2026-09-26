@@ -507,6 +507,7 @@
 
   /* ---------- reckoning (bad spending) card ---------- */
   .reck-card{display:flex;flex-direction:column;height:auto;min-height:0;overflow:hidden}
+  .reck-head-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
   .reck-head h2{font-size:18px;line-height:1.35;font-weight:700;color:var(--ink);margin:0}
   .reck-head p{color:var(--muted);font-size:12.5px;line-height:1.55;margin:6px 0 0}
   .reck-head p b{color:var(--bad);font-weight:700}
@@ -938,7 +939,7 @@
           </div>
           <div class="card reck-card">
             <div class="reck-head">
-              <div class="reck-chart-heading"><span class="stat-heading-icon"><i data-lucide="triangle-alert" aria-hidden="true"></i></span><h2>Bad spending</h2></div>
+              <div class="reck-head-top"><div class="reck-chart-heading"><span class="stat-heading-icon"><i data-lucide="triangle-alert" aria-hidden="true"></i></span><h2>Bad spending</h2></div><div class="daily-series-control"><button type="button" class="filter-trigger daily-series-trigger" id="badSortButton" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="arrow-down-up" aria-hidden="true"></i></span><span id="badSortLabel">Newest</span></button><div class="filter-menu" id="badSortMenu" role="listbox" hidden><button type="button" class="category-option selected" data-bad-sort="date">Newest</button><button type="button" class="category-option" data-bad-sort="date-oldest">Oldest</button><button type="button" class="category-option" data-bad-sort="amount">Highest</button><button type="button" class="category-option" data-bad-sort="amount-lowest">Lowest</button></div></div></div>
               <div class="big num" id="badTotal">Rp0</div>
               <p id="badShare"></p>
             </div>
@@ -1469,6 +1470,7 @@ var state = {
   filterModes: { types: 'all', statuses: 'all', cats: 'all', accounts: 'all', people: 'all' },
   txType: 'all',
   sort: 'date',
+  badSort: 'date',
   groupBy: 'none',
   dailySeries: 'day',
   balanceSeriesMode: 'day',
@@ -1961,11 +1963,13 @@ function renderReckoning(){
   document.getElementById('badTotal').innerHTML='−'+rp(t.bad)+'<span class="bad-total-out">/'+rp(t.outflow)+'</span>';
   document.getElementById('badShare').innerHTML = t.outflow > 0 ? '<b>' + pct + '%</b> of total out was flagged bad.' : 'No spending in this period.';
   document.getElementById('qbarBad').style.width=pct+'%';
+  setFilterTrigger('badSortButton','arrow-down-up',sortLabel(state.badSort),state.badSort!=='date');
+  document.querySelectorAll('#badSortMenu [data-bad-sort]').forEach(function(option){ option.classList.toggle('selected',option.dataset.badSort===state.badSort); });
 
   var list = document.getElementById('badTransactionsList');
   var empty = document.getElementById('reasonsEmpty');
   list.innerHTML = '';
-  var transactions=state.data.filter(function(transaction){ return inPeriod(transaction) && transaction.a<0 && (transaction.st||'').toLowerCase()==='bad'; }).sort(function(a,b){ return a.d===b.d ? b.a-a.a : (a.d<b.d?1:-1); });
+  var transactions=sortTransactionRows(state.data.filter(function(transaction){ return inPeriod(transaction) && transaction.a<0 && (transaction.st||'').toLowerCase()==='bad'; }).map(function(transaction,index){ return {t:transaction,i:index}; }),state.badSort).map(function(row){return row.t;});
   if (!transactions.length){ empty.hidden = false; syncBadTransactionsScrollbar(false); return; }
   empty.hidden = true;
   transactions.forEach(function(transaction){
@@ -2885,6 +2889,22 @@ function renderMobileFilters(){
   refreshIcons();
 }
 
+function sortTransactionRows(indexed, sort){
+  indexed.sort(function(a,b){
+    if (sort === 'amount' || sort === 'amount-lowest'){
+      var amtA = Math.abs(a.t.a), amtB = Math.abs(b.t.a);
+      if (amtA !== amtB) return sort === 'amount-lowest' ? amtA - amtB : amtB - amtA;
+      return sort === 'amount-lowest' ? a.i - b.i : b.i - a.i;
+    }
+    if (a.t.d !== b.t.d){
+      if (sort === 'date-oldest') return a.t.d < b.t.d ? -1 : 1;
+      return a.t.d < b.t.d ? 1 : -1;
+    }
+    return sort === 'date-oldest' ? a.i - b.i : b.i - a.i;
+  });
+  return indexed;
+}
+
 function visibleTransactionRows(){
   var q = state.q.trim().toLowerCase();
   var rows = periodTx().filter(function(t){
@@ -2897,19 +2917,7 @@ function visibleTransactionRows(){
     return (t.n + ' ' + (transactionCategory(t)||'') + ' ' + (t.acc||'') + ' ' + (t.st||'') + ' ' + (t.r||'') + ' ' + (t.p||'')).toLowerCase().indexOf(q) !== -1;
   });
   var indexed = rows.map(function(t, i){ return { t: t, i: i }; });
-  indexed.sort(function(a,b){
-    if (state.sort === 'amount' || state.sort === 'amount-lowest'){
-      var amtA = Math.abs(a.t.a), amtB = Math.abs(b.t.a);
-      if (amtA !== amtB) return state.sort === 'amount-lowest' ? amtA - amtB : amtB - amtA;
-      return state.sort === 'amount-lowest' ? a.i - b.i : b.i - a.i;
-    }
-    if (a.t.d !== b.t.d){
-      if (state.sort === 'date-oldest') return a.t.d < b.t.d ? -1 : 1;
-      return a.t.d < b.t.d ? 1 : -1;
-    }
-    return state.sort === 'date-oldest' ? a.i - b.i : b.i - a.i;
-  });
-  return indexed;
+  return sortTransactionRows(indexed,state.sort);
 }
 
 function renderTable(){
@@ -4536,6 +4544,10 @@ function wire(){
   document.querySelectorAll('#sortFilterMenu [data-sort]').forEach(function(option){
     option.addEventListener('click', function(){ applySort(option.dataset.sort); closeFilterMenu('sortFilter', 'sortFilterMenu'); });
   });
+  document.getElementById('badSortButton').addEventListener('click', function(){ toggleFilterMenu('badSortButton', 'badSortMenu'); });
+  document.querySelectorAll('#badSortMenu [data-bad-sort]').forEach(function(option){
+    option.addEventListener('click', function(){ state.badSort=option.dataset.badSort; renderReckoning(); closeFilterMenu('badSortButton','badSortMenu'); });
+  });
   document.getElementById('groupFilter').addEventListener('click', function(){ toggleFilterMenu('groupFilter', 'groupFilterMenu'); });
   document.querySelectorAll('#groupFilterMenu [data-group]').forEach(function(option){
     option.addEventListener('click', function(){ applyGroup(option.dataset.group); closeFilterMenu('groupFilter', 'groupFilterMenu'); });
@@ -4613,7 +4625,7 @@ function wire(){
   });
   document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeMobileFilters('cancelled'); });
   document.addEventListener('click', function(e){
-    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['groupFilter', 'groupFilterMenu'], ['dailySeriesButton', 'dailySeriesMenu'], ['balanceSeriesButton','balanceSeriesMenu'], ['balanceAccountButton','balanceAccountMenu']].forEach(function(pair){
+    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['badSortButton','badSortMenu'], ['groupFilter', 'groupFilterMenu'], ['dailySeriesButton', 'dailySeriesMenu'], ['balanceSeriesButton','balanceSeriesMenu'], ['balanceAccountButton','balanceAccountMenu']].forEach(function(pair){
       if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeFilterMenu(pair[0], pair[1]);
     });
     [['mobileSortFilter', 'mobileSortMenu'], ['mobileGroupFilter', 'mobileGroupMenu']].forEach(function(pair){
