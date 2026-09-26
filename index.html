@@ -1951,11 +1951,15 @@ function renderPeriods(){
       resetButton.dataset.hiding='true';
       resetButton.disabled=true;resetButton.setAttribute('aria-hidden','true');
       var exitMotion=resetButton.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(12px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
-      exitMotion.onfinish=function(){
+      // Collapse the slot while the reset icon is still animating. The flex
+      // layout then carries the theme button along instead of leaving it static.
+      requestAnimationFrame(function(){
         resetButton.classList.add('is-hidden');
-        delete resetButton.dataset.hiding;
         if(dock)dock.classList.remove('has-period-reset');
         syncMobileActionDockWidth(true);
+      });
+      exitMotion.onfinish=function(){
+        delete resetButton.dataset.hiding;
         exitMotion.cancel();
       };
     }else if(wasHidden&&!isDefault){
