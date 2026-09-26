@@ -3670,7 +3670,7 @@ function detectRecoveryLink(){
 
 function fetchData(isRefresh, isRetry){
   Promise.all([
-    supabase.from(TABLE_NAME).select('*').order('date', { ascending: true }),
+    supabase.from(TABLE_NAME).select('*').order('date', { ascending: true }).order('created_at', { ascending: true }).order('id', { ascending: true }),
     supabase.from('monthly_totals').select('*').order('month', { ascending: true }),
     supabase.from('daily_totals').select('*').order('date', { ascending: true }),
     supabase.from('expense_category_totals').select('*'),

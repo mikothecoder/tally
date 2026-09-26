@@ -13,6 +13,19 @@
 -- protection you already have on `transactions` carries through here
 -- automatically. Nothing extra to configure for that.
 
+-- ---------- Transaction entry ordering ----------
+-- A transaction date is the accounting day chosen by the user. created_at
+-- resolves the order of multiple transactions entered for that same day.
+-- Existing rows cannot recover their historic entry time, so they are
+-- backfilled to the start of their transaction date; future inserts receive
+-- their real Supabase/Postgres insertion time automatically.
+alter table transactions add column if not exists created_at timestamptz;
+update transactions
+set created_at = date::timestamp at time zone 'Asia/Jakarta'
+where created_at is null;
+alter table transactions alter column created_at set default now();
+alter table transactions alter column created_at set not null;
+
 drop view if exists monthly_totals;
 drop view if exists daily_spending;
 drop view if exists daily_totals;
@@ -94,14 +107,14 @@ from transactions
 where amount < 0 and lower(coalesce(spending_type, '')) = 'bad'
 group by user_id, date_trunc('month', date), coalesce(nullif(remarks, ''), 'No excuse given');
 
--- ---------- 6. Running balance (cumulative, one row per transaction date) ----------
+-- ---------- 6. Running balance (cumulative, ordered within each date by entry time) ----------
 create view running_balance
 with (security_invoker = on) as
 select
   id,
   user_id,
   date,
-  sum(amount) over (partition by user_id order by date, id) as balance
+  sum(amount) over (partition by user_id order by date, created_at, id) as balance
 from transactions;
 
 -- ---------- 7. Overall totals (all-time, one row per user) ----------
