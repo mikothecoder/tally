@@ -2052,9 +2052,8 @@ function renderPeriods(){
       requestAnimationFrame(function(){
         var enterMotion=resetButton.animate([{opacity:0,transform:'translateX(12px)'},{opacity:1,transform:'translateX(0)'}],{duration:resetMotionDuration,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
         enterMotion.onfinish=function(){
-          resetButton.style.opacity='';
-          resetButton.style.transform='';
-          enterMotion.cancel();
+          // Keep the final composited frame. Safari visibly glitches if the
+          // finished transform layer is removed in the same frame.
         };
       });
     }else if(resetButton.dataset.hiding!=='true'){
