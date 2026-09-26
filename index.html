@@ -168,7 +168,7 @@
   }
   .add-tx-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
   .add-tx-btn svg{width:24px !important;height:24px !important;min-width:24px;min-height:24px;flex:0 0 24px;stroke-width:2.5}
-  .reset-period-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;border-radius:50%!important;overflow:visible;will-change:width,opacity,transform;transition:width .46s cubic-bezier(.22,.8,.2,1),flex-basis .46s cubic-bezier(.22,.8,.2,1),margin .46s cubic-bezier(.22,.8,.2,1),padding .46s cubic-bezier(.22,.8,.2,1),border-width .26s ease,opacity .46s cubic-bezier(.22,.8,.2,1),transform .46s cubic-bezier(.22,.8,.2,1)}
+  .reset-period-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;border-radius:50%!important;overflow:visible;will-change:opacity,transform;transition:opacity .46s cubic-bezier(.22,.8,.2,1),transform .46s cubic-bezier(.22,.8,.2,1)}
   .reset-period-btn svg{width:20px!important;height:20px!important;min-width:20px;min-height:20px;flex:0 0 20px}
   .reset-period-btn.is-hidden{width:0!important;min-width:0;flex-basis:0!important;margin-left:-5px;margin-right:-5px;padding:0!important;border-width:0;pointer-events:none}
   .reset-period-btn.is-hidden{opacity:0;transform:translateX(12px)}
@@ -755,11 +755,11 @@
     .page-actions{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:45;width:100%!important;max-width:none;margin:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));overflow:visible;transform:none;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;will-change:auto;transition:none}
     body.light .page-actions{background:transparent;border-color:transparent}
     .page-actions-left{display:none}
-    .page-actions-right{width:100%;margin-left:0;justify-content:flex-end;flex:1 1 auto;gap:8px}
+    .page-actions-right{position:relative;width:100%;margin-left:0;justify-content:flex-end;flex:1 1 auto;gap:8px}
     .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
     .page-actions .theme-toggle,.page-actions .add-tx-btn,.page-actions .reset-period-btn{width:60px;height:60px;min-width:60px;min-height:60px;flex:0 0 60px;padding:0;border-radius:50%;background:var(--surface);box-shadow:var(--header-control-shadow);transform:translateZ(0)}
     /* The reset button must be allowed to shrink during its exit motion. */
-    .page-actions .reset-period-btn{min-width:0}
+    .page-actions .reset-period-btn{min-width:0;transition:opacity .3s ease,transform .46s cubic-bezier(.22,.8,.2,1)}
     .page-actions.scrolled .page-actions-right > .theme-toggle,.page-actions.scrolled .page-actions-right > .add-tx-btn,.page-actions.scrolled .page-actions-right > .reset-period-btn,.page-actions.scrolled .page-actions-right > .period-btn{box-shadow:var(--header-control-shadow)!important}
     .page-actions .theme-toggle{margin-right:0}
     .page-actions .add-tx-btn.btn.primary,.page-actions .reset-period-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
@@ -2007,19 +2007,34 @@ function renderPeriods(){
       resetButton.dataset.hiding='true';
       resetButton.disabled=true;resetButton.setAttribute('aria-hidden','true');
       var currentWidth=resetButton.getBoundingClientRect().width;
+      var resetRect=resetButton.getBoundingClientRect();
+      var resetParent=resetButton.parentElement;
+      var parentRect=resetParent.getBoundingClientRect();
       if(dock)dock.classList.remove('has-period-reset');
       syncMobileActionDockWidth(true);
       var themeMotion=!isMobileActionDock()&&themeButton&&themeButton.animate([{transform:'translateX(0)'},{transform:'translateX('+currentWidth+'px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+      if(isMobileActionDock()){
+        // Remove it from the flex row without changing its visible circle.
+        // That lets the other controls begin their own slide immediately.
+        resetButton.style.position='absolute';
+        resetButton.style.left=(resetRect.left-parentRect.left)+'px';
+        resetButton.style.top=(resetRect.top-parentRect.top)+'px';
+        resetButton.style.width=resetRect.width+'px';
+        resetButton.style.height=resetRect.height+'px';
+      }
       // Keep the circle's dimensions stable. Shrinking its box also squeezes
       // the icon, which is what made the old motion look like a flip.
       var exitMotion=resetButton.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(12px)'}],{duration:resetMotionDuration,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
       exitMotion.onfinish=function(){
-        var positionsBeforeCollapse=captureMobileActionPositions();
         resetButton.classList.add('is-hidden');
+        resetButton.style.position='';
+        resetButton.style.left='';
+        resetButton.style.top='';
+        resetButton.style.width='';
+        resetButton.style.height='';
         delete resetButton.dataset.hiding;
         exitMotion.cancel();
         if(themeMotion)themeMotion.cancel();
-        animateMobileActionPositions(positionsBeforeCollapse);
       };
     }else if(wasHidden&&!isDefault){
       resetButton.classList.remove('is-hidden');
