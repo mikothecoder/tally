@@ -126,8 +126,9 @@
   .mobile-page-nav{display:none}
   .page-stage{position:relative;min-width:0;overflow:hidden}
   .page-stage > section{width:100%}
-  .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none;animation:page-fade-out .38s cubic-bezier(.22,.8,.2,1) both}
-  .page-stage > section.page-entering{position:relative;z-index:1;opacity:0;animation:page-fade-in .38s cubic-bezier(.22,.8,.2,1) both}
+  .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none;animation:page-fade-out .3s cubic-bezier(.22,.8,.2,1) both}
+  .page-stage > section.page-awaiting{position:relative;z-index:1;opacity:0}
+  .page-stage > section.page-entering{position:relative;z-index:1;opacity:0;animation:page-fade-in .34s cubic-bezier(.22,.8,.2,1) both}
   @keyframes page-fade-in{from{opacity:0}to{opacity:1}}
   @keyframes page-fade-out{from{opacity:1}to{opacity:0}}
 
@@ -3565,7 +3566,7 @@ function openPage(page){
     pageTransitionTimer = null;
     Object.keys(pages).forEach(function(key){
       var section = document.getElementById(pages[key]);
-      section.classList.remove('page-leaving', 'page-entering');
+      section.classList.remove('page-leaving', 'page-awaiting', 'page-entering');
       section.hidden = key !== activePage;
     });
     document.getElementById('pageStage').style.minHeight = '';
@@ -3601,20 +3602,24 @@ function openPage(page){
   stage.style.minHeight = outgoingHeight + 'px';
   incoming.hidden = false;
   stage.style.minHeight = Math.max(outgoingHeight, incoming.offsetHeight) + 'px';
-  incoming.classList.add('page-entering');
+  incoming.classList.add('page-awaiting');
   activePage = page;
   if (page === 'overview') requestAnimationFrame(syncReckCardHeight);
   pageTransitionTimer = setTimeout(function(){
-    outgoing.hidden = true;
-    outgoing.className = '';
-    incoming.classList.remove('page-entering');
-    stage.style.minHeight = '';
-    pageTransitionTimer = null;
-    if (page === 'overview'){
-      renderCharts();
-      requestAnimationFrame(syncReckCardHeight);
-    }
-  }, 410);
+    incoming.classList.remove('page-awaiting');
+    incoming.classList.add('page-entering');
+    pageTransitionTimer = setTimeout(function(){
+      outgoing.hidden = true;
+      outgoing.className = '';
+      incoming.classList.remove('page-entering');
+      stage.style.minHeight = '';
+      pageTransitionTimer = null;
+      if (page === 'overview'){
+        renderCharts();
+        requestAnimationFrame(syncReckCardHeight);
+      }
+    }, 340);
+  }, 340);
 }
 
 function openSettings(){ openPage('settings'); }
