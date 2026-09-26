@@ -1881,7 +1881,7 @@ function presetPeriod(preset){
     var startDay=Math.min(31,Math.max(1,Number(preset.startDay)||1)), endDay=Math.min(31,Math.max(1,Number(preset.endDay)||1));
     start=monthDay(today.getFullYear(),today.getMonth(),startDay);
     if(today<start) start=monthDay(today.getFullYear(),today.getMonth()-1,startDay);
-    end=monthDay(start.getFullYear(),start.getMonth()+(endDay<startDay?1:0),endDay);
+    end=monthDay(start.getFullYear(),start.getMonth()+(endDay<=startDay?1:0),endDay);
     return periodForDates(start,end);
   }
   return currentYM();
