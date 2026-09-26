@@ -214,7 +214,7 @@
   .preset-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
   .preset-field{min-width:0}.preset-field label{display:block;margin:0 0 5px;font-size:12px;color:var(--muted)}
   .preset-field.full{grid-column:1/-1}.preset-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end}
-  .preset-type-field .settings-dropdown{width:max-content;min-width:190px;max-width:100%}
+  .preset-type-field .settings-dropdown{width:100%}
   .preset-conditional-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .preset-conditional-fields #presetRollingField{max-width:150px}
 
@@ -3796,10 +3796,10 @@ function openDashboard(){
 }
 
 function loadProfile(){
-  if (!currentUser) return;
+  if (!currentUser) return Promise.resolve();
   // Fetch the complete Auth user once more: session-restored users may not
   // include OAuth identity_data until this endpoint supplies it.
-  supabase.auth.getUser()
+  return supabase.auth.getUser()
     .then(function(authRes){
       if (authRes.data && authRes.data.user) currentUser = authRes.data.user;
       return supabase
@@ -3835,8 +3835,11 @@ function loadProfile(){
 }
 
 function initApp(){
-  loadProfile();
-  fetchData(false);
+  loadProfile().then(function(){
+    fetchData(false);
+  }, function(){
+    fetchData(false);
+  });
   scheduleCalendarRefresh();
 }
 
