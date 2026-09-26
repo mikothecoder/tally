@@ -1788,7 +1788,7 @@ function renderBalanceAccountFilter(){
     row.appendChild(checkbox); row.appendChild(label); menu.appendChild(row);
   });
   var selected=state.balanceAccounts.length;
-  document.getElementById('balanceAccountLabel').textContent=state.balanceShowAll ? 'All' : (selected ? selected+' account'+(selected===1?'':'s') : 'Accounts');
+  document.getElementById('balanceAccountLabel').textContent=state.balanceShowAll ? (selected ? 'All + '+selected+' account'+(selected===1?'':'s') : 'All') : (selected ? selected+' account'+(selected===1?'':'s') : 'Accounts');
   button.classList.toggle('has-filter',!state.balanceShowAll || selected>0);
 }
 
