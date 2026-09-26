@@ -1916,8 +1916,7 @@ function setTrend(elId, cur, prev, goodDirectionUp){
   el.setAttribute('aria-label', Math.abs(pct) + ' percent ' + trendWord + ' versus last period. Last period: ' + rp(prev));
   el.innerHTML = '<span class="trend-toggle"><span class="trend-face trend-percent"><span class="trend-change"><span class="trend-icon">' + lucideIcon(unchanged ? 'minus' : (isUp ? 'trending-up' : 'trending-down')) + '</span>' + (unchanged ? '' : Math.abs(pct) + '%') + '</span><span class="trend-context">vs last period</span></span><span class="trend-face trend-last"><span class="trend-last-label">Last period:</span><b class="trend-last-amount' + amountClass + '">' + rp(prev) + '</b></span></span>';
   var showLast = function(show){ el.classList.toggle('show-last', show); };
-  el.onpointerenter = function(){ if (window.matchMedia('(hover:hover)').matches) showLast(true); };
-  el.onpointerleave = function(){ if (window.matchMedia('(hover:hover)').matches) showLast(false); };
+  el.onpointerenter = el.onpointerleave = null;
   el.onfocus = function(){ if (window.matchMedia('(hover:hover)').matches) showLast(true); };
   el.onblur = function(){ if (window.matchMedia('(hover:hover)').matches) showLast(false); };
   el.onclick = function(){ if (!window.matchMedia('(hover:hover)').matches) showLast(!el.classList.contains('show-last')); };
@@ -4414,6 +4413,16 @@ function wire(){
   scrollFadeThumb.className = 'scroll-fade-thumb';
   document.body.appendChild(scrollFadeThumb);
   document.querySelectorAll('.stat-card').forEach(function(card){
+    card.addEventListener('pointerenter',function(){
+      if(!window.matchMedia('(hover:hover)').matches)return;
+      var trend=card.querySelector('.stat-trend.interactive');
+      if(trend)trend.classList.add('show-last');
+    });
+    card.addEventListener('pointerleave',function(){
+      if(!window.matchMedia('(hover:hover)').matches)return;
+      var trend=card.querySelector('.stat-trend.interactive');
+      if(trend)trend.classList.remove('show-last');
+    });
     card.addEventListener('click',function(event){
       if(window.matchMedia('(hover:hover)').matches||event.target.closest('.stat-trend'))return;
       var trend=card.querySelector('.stat-trend.interactive');
