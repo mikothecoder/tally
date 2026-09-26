@@ -755,9 +755,10 @@
     .page-actions{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:45;width:100%!important;max-width:none;margin:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));overflow:hidden;transform:none;background:var(--bg);border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;will-change:auto;transition:none}
     body.light .page-actions{background:var(--bg);border-color:var(--line)}
     .page-actions-left{display:none}
-    .page-actions-right{width:100%;margin-left:0;justify-content:space-between;flex:1 1 auto;gap:8px}
+    .page-actions-right{width:100%;margin-left:0;justify-content:flex-start;flex:1 1 auto;gap:8px}
     .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
     .page-actions .theme-toggle,.page-actions .add-tx-btn,.page-actions .reset-period-btn{width:52px;height:52px;min-width:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none;transform:translateZ(0)}
+    .page-actions .theme-toggle{margin-right:auto}
     .page-actions .add-tx-btn.btn.primary,.page-actions .reset-period-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     .page-actions .reset-period-btn.is-hidden{min-width:0!important;margin-left:-3px;margin-right:-3px;transform:translateX(12px)}
     .page-actions .reset-period-btn svg{width:22px!important;height:22px!important;min-width:22px;min-height:22px;flex-basis:22px}
@@ -2026,60 +2027,12 @@ function syncMobileActionDockWidth(animate, fromSizes){
     if (label) label.style.opacity = '';
     return;
   }
-  // When the compact class has just changed, CSS has already changed the
-  // element's target width. Use the dimensions captured immediately before
-  // that class change so the pill has one uninterrupted start-to-end motion.
-  var currentDockWidth = fromSizes && fromSizes.dock || dock.getBoundingClientRect().width;
-  var currentPeriodWidth = fromSizes && fromSizes.period || period.getBoundingClientRect().width;
-  var measure = dock.cloneNode(true);
-  var measurePeriod = measure.querySelector('.period-btn');
-  measure.style.width = '';
-  measure.style.position = 'fixed';
-  measure.style.left = '-10000px';
-  measure.style.top = '-10000px';
-  measure.style.visibility = 'hidden';
-  measure.style.pointerEvents = 'none';
-  measure.style.transition = 'none';
-  if (measurePeriod){ measurePeriod.style.width = ''; measurePeriod.style.transition = 'none'; }
-  document.body.appendChild(measure);
-  var targetPeriodWidth = measurePeriod ? measurePeriod.getBoundingClientRect().width : currentPeriodWidth;
-  var targetDockWidth = measure.getBoundingClientRect().width;
-  measure.remove();
-  var compact = dock.classList.contains('action-bar-compact');
-  if (!animate || (Math.abs(targetDockWidth - currentDockWidth) < 1 && Math.abs(targetPeriodWidth - currentPeriodWidth) < 1)){
-    period.style.width = targetPeriodWidth + 'px';
-    dock.style.width = targetDockWidth + 'px';
-    if (label) label.style.opacity = compact ? '0' : '1';
-    return;
-  }
-  period.getAnimations().forEach(function(animation){ animation.cancel(); });
-  dock.getAnimations().forEach(function(animation){ animation.cancel(); });
-  period.style.transition = 'none';
-  dock.style.transition = 'none';
-  if (label){
-    label.getAnimations().forEach(function(animation){ animation.cancel(); });
-    label.style.transition = 'none';
-    label.style.opacity = '0';
-  }
-  void dock.offsetWidth;
-  var timing = { duration:460, easing:'cubic-bezier(.22,.8,.2,1)', fill:'forwards' };
-  var periodMotion = period.animate([{ width:currentPeriodWidth + 'px' }, { width:targetPeriodWidth + 'px' }], timing);
-  var dockMotion = dock.animate([{ width:currentDockWidth + 'px' }, { width:targetDockWidth + 'px' }], timing);
-  var labelMotion = null;
-  if (label && !compact){
-    labelMotion = label.animate([{ opacity:0 }, { opacity:1 }], { duration:420, easing:'ease-out', fill:'forwards' });
-  }
-  periodMotion.onfinish = function(){
-    period.style.width = targetPeriodWidth + 'px';
-    dock.style.width = targetDockWidth + 'px';
-    if (label) label.style.opacity = compact ? '0' : '1';
-    periodMotion.cancel();
-    dockMotion.cancel();
-    if (labelMotion) labelMotion.cancel();
-    period.style.transition = '';
-    dock.style.transition = '';
-    if (label) label.style.transition = '';
-  };
+  // The action area is now a fixed bottom navbar. Its children keep stable
+  // anchors, so the old floating-dock width choreography would only cause
+  // unnecessary jumps.
+  dock.style.width = '';
+  period.style.width = '';
+  if(label)label.style.opacity='';
 }
 
 function periodIsCurrent(){
