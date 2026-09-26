@@ -3861,6 +3861,27 @@ function amountFromInput(){
   return Number(normalized);
 }
 
+var transactionSheetScrollLock = null;
+function lockTransactionSheetBackground(){
+  if (!window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches || transactionSheetScrollLock) return;
+  var body = document.body;
+  transactionSheetScrollLock = { y: window.scrollY, position: body.style.position, top: body.style.top, width: body.style.width };
+  body.classList.add('transaction-sheet-open');
+  body.style.position = 'fixed';
+  body.style.top = '-' + transactionSheetScrollLock.y + 'px';
+  body.style.width = '100%';
+}
+function unlockTransactionSheetBackground(){
+  var lock = transactionSheetScrollLock, body = document.body;
+  body.classList.remove('transaction-sheet-open');
+  if (!lock) return;
+  body.style.position = lock.position;
+  body.style.top = lock.top;
+  body.style.width = lock.width;
+  transactionSheetScrollLock = null;
+  requestAnimationFrame(function(){ window.scrollTo(0, lock.y); });
+}
+
 function openAddModal(){
   document.getElementById('addFormError').hidden = true;
   document.getElementById('addForm').reset();
@@ -3875,14 +3896,14 @@ function openAddModal(){
   Object.keys(pickerConfigs).forEach(syncPickerFieldIcon);
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
-  document.body.classList.add('transaction-sheet-open');
+  lockTransactionSheetBackground();
   var addCard = document.getElementById('addForm');
   addCard.scrollTop = 0;
   requestAnimationFrame(lockDesktopAddModalHeight);
 }
 function closeAddModal(discarded){
   closeModalAnimated('addModal', function(){
-    document.body.classList.remove('transaction-sheet-open');
+    unlockTransactionSheetBackground();
     var card = document.querySelector('#addModal .modal-card');
     card.style.minHeight = '';
     card.style.height = '';
@@ -3957,7 +3978,7 @@ function openTransactionModal(t){
   Object.keys(pickerConfigs).forEach(syncPickerFieldIcon);
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
-  document.body.classList.add('transaction-sheet-open');
+  lockTransactionSheetBackground();
   var addCard = document.getElementById('addForm');
   addCard.scrollTop = 0;
   requestAnimationFrame(lockDesktopAddModalHeight);
