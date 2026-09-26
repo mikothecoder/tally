@@ -899,7 +899,7 @@
           </button>
           <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
             <i data-lucide="calendar-days" aria-hidden="true"></i>
-            <span id="periodLabel">Month</span>
+            <span id="periodLabel">Loading…</span>
           </button>
           <button class="settings-trigger" id="settingsTrigger" type="button" aria-label="Open settings" title="Settings"><i data-lucide="settings" aria-hidden="true"></i></button>
           <button class="profile-trigger" id="profileTrigger" type="button" aria-label="Open settings"><span class="profile-avatar profile-placeholder" id="profileAvatar"><i data-lucide="user-round" aria-hidden="true"></i></span></button>
@@ -1510,7 +1510,7 @@ var state = {
   balanceSeries: [],  // running_balance, deduped to one row per date: {date, balance}
   overall: { inflow: 0, outflow: 0, balance: 0, bad: 0 }, // overall_totals, all-time
   loadedAt: null,
-  period: currentYM(),// defaults to current month: YYYY-MM
+  period: null,
   q: '',
   cats: [],
   accounts: [],
@@ -1524,7 +1524,7 @@ var state = {
   groupBy: 'none',
   dailySeries: 'day',
   balanceSeriesMode: 'day',
-  defaultDateRange: 'thisMonth',
+  defaultDateRange: null,
   datePresets: [],
   activeDatePreset: null,
   balanceShowAll: true,
@@ -3823,6 +3823,7 @@ function loadProfile(){
         identityData.avatar_url || identityData.picture || identityData.avatar || '';
       state.username = profile.display_name || '';
       state.datePresets=normalizeDatePresets(profile.date_presets);
+      var hadSavedDefault=!!profile.default_date_range;
       state.defaultDateRange=profile.default_date_range || 'thisMonth';
       applyDefaultDateRange();
       setProfileIdentity(name || 'Account', avatarUrl);
@@ -3832,13 +3833,21 @@ function loadProfile(){
       renderDatePreferences();
       renderCustomDateRangePresets();
       if(!document.getElementById('app').hidden) renderAll();
+      if(!hadSavedDefault){
+        supabase.from('profiles').update({default_date_range:'thisMonth'}).eq('id',currentUser.id).then(function(){});
+      }
     });
 }
 
+var appInitialization = null;
 function initApp(){
-  loadProfile().then(function(){
+  if(appInitialization)return;
+  appInitialization=loadProfile().then(function(){
     fetchData(false);
   }, function(){
+    state.defaultDateRange='thisMonth';
+    state.datePresets=[];
+    applyDefaultDateRange();
     fetchData(false);
   });
   scheduleCalendarRefresh();
@@ -5238,6 +5247,7 @@ supabase.auth.onAuthStateChange(function(event, session){
     showAuthPanel();
   } else if (event === 'SIGNED_OUT'){
     currentUser = null;
+    appInitialization = null;
     state.data = [];
     state.username = '';
     setProfileIdentity('Account', '');
