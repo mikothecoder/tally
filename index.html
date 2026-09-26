@@ -1482,6 +1482,7 @@ var state = {
   groupBy: 'none',
   dailySeries: 'day',
   balanceSeriesMode: 'day',
+  balanceShowAll: true,
   balanceAccounts: [],
   collapsedGroups: {},
   username: ''      // current profile display_name, for the settings form
@@ -1767,9 +1768,9 @@ function renderBalanceAccountFilter(){
   state.balanceAccounts=state.balanceAccounts.filter(function(account){ return accounts.indexOf(account)!==-1; });
   menu.innerHTML='';
   var allRow=document.createElement('label'); allRow.className='filter-row';
-  var allCheckbox=document.createElement('input'); allCheckbox.type='checkbox'; allCheckbox.checked=state.balanceAccounts.length===0;
+  var allCheckbox=document.createElement('input'); allCheckbox.type='checkbox'; allCheckbox.checked=state.balanceShowAll;
   allCheckbox.addEventListener('change',function(){
-    state.balanceAccounts=[];
+    state.balanceShowAll=allCheckbox.checked;
     renderBalanceAccountFilter(); renderCharts();
   });
   var allLabel=document.createElement('span'); allLabel.textContent='All';
@@ -1787,8 +1788,8 @@ function renderBalanceAccountFilter(){
     row.appendChild(checkbox); row.appendChild(label); menu.appendChild(row);
   });
   var selected=state.balanceAccounts.length;
-  document.getElementById('balanceAccountLabel').textContent=selected ? selected+' account'+(selected===1?'':'s') : 'All';
-  button.classList.toggle('has-filter',selected>0);
+  document.getElementById('balanceAccountLabel').textContent=state.balanceShowAll ? 'All' : (selected ? selected+' account'+(selected===1?'':'s') : 'Accounts');
+  button.classList.toggle('has-filter',!state.balanceShowAll || selected>0);
 }
 
 /* ---------- rendering: header / periods ---------- */
@@ -2103,9 +2104,10 @@ var balanceDashedGrid = { id:'balanceDashedGrid', beforeDatasetsDraw:function(ch
 
 var balanceHoverLine = { id:'balanceHoverLine', afterDraw:function(chart){
   var active=chart.tooltip && chart.tooltip.getActiveElements(); if(!active || !active.length) return;
-  var area=chart.chartArea, index=active[0].index, point=chart.getDatasetMeta(0).data[index], x=point.x, ctx=chart.ctx, accent=themeColor('--accent');
-  ctx.save();ctx.strokeStyle=accent;ctx.globalAlpha=.75;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x,area.top);ctx.lineTo(x,area.bottom);ctx.stroke();
-  ctx.globalAlpha=1;ctx.fillStyle=accent;ctx.beginPath();ctx.arc(point.x,point.y,4,0,Math.PI*2);ctx.fill();ctx.restore();
+  var area=chart.chartArea, element=active[0], point=chart.getDatasetMeta(element.datasetIndex).data[element.index]; if(!point)return;
+  var x=point.x, ctx=chart.ctx, color=chart.data.datasets[element.datasetIndex].borderColor || themeColor('--accent');
+  ctx.save();ctx.strokeStyle=color;ctx.globalAlpha=.75;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x,area.top);ctx.lineTo(x,area.bottom);ctx.stroke();
+  ctx.globalAlpha=1;ctx.fillStyle=color;ctx.beginPath();ctx.arc(point.x,point.y,4,0,Math.PI*2);ctx.fill();ctx.restore();
 } };
 
 function renderFrozenBalanceYAxis(chart){
@@ -2581,12 +2583,13 @@ function renderCharts(){
   grad.addColorStop(0, themeColor('--accent-fill'));
   grad.addColorStop(1, themeColor('--accent-transparent'));
   var accountColors=['#8b5cf6','#0ea5e9','#f59e0b','#ec4899','#14b8a6','#f97316'];
-  var balanceDatasets=[{
+  var balanceDatasets=[];
+  if(state.balanceShowAll) balanceDatasets.push({
     label:'Total balance', data:balanceSeries.map(function(p){ return p.balance; }),
     borderColor:accent, backgroundColor:grad,
     borderWidth:2, pointRadius:0, pointHoverRadius:0, pointBackgroundColor:accent,
     fill:true, tension:.3
-  }];
+  });
   state.balanceAccounts.forEach(function(account, index){
     var accountPoints=chartDateRange().map(function(day){ return {date:day,balance:accountBalanceThrough(account,day)}; });
     var accountSeries=balanceBuckets(accountPoints,state.balanceSeriesMode);
