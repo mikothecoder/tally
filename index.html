@@ -603,10 +603,12 @@
   .auth-panel form[hidden]{display:none}
   .auth-msg{margin-top:14px;font-size:13px;color:var(--muted)}
   .auth-msg.err{color:var(--bad)}
-  .auth-tabs{display:flex;border:1px solid var(--accent);border-radius:var(--radius-pill);overflow:hidden;margin-bottom:20px}
+  .auth-tabs{position:relative;display:flex;border:1px solid var(--accent);border-radius:var(--radius-pill);overflow:hidden;margin-bottom:20px}
   .auth-tabs[hidden]{display:none}
-  .auth-tabs button{flex:1;background:none;border:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:700;padding:10px 0;cursor:pointer}
-  .auth-tabs button.on{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
+  .auth-tabs::before{content:'';position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:var(--radius-pill);background:linear-gradient(135deg,var(--accent-2),var(--accent));transform:translateX(0);transition:transform .36s cubic-bezier(.22,.8,.2,1)}
+  .auth-tabs.signup-active::before{transform:translateX(100%)}
+  .auth-tabs button{position:relative;z-index:1;flex:1;background:none;border:none;color:var(--accent);font:inherit;font-size:13.5px;font-weight:700;padding:10px 0;cursor:pointer}
+  .auth-tabs button.on{color:var(--accent-ink)}
   .link-btn{background:none;border:none;color:var(--accent);font:inherit;font-size:12px;cursor:pointer;padding:0;text-decoration:underline;align-self:center}
   .link-btn[disabled]{color:var(--muted);cursor:default;text-decoration:none;pointer-events:none}
   .pw-field{position:relative}
@@ -3130,6 +3132,7 @@ function setAuthMode(mode){
     'Choose a password for your account.';
   document.getElementById('tabLogin').className = mode === 'login' ? 'on' : '';
   document.getElementById('tabSignup').className = mode === 'signup' ? 'on' : '';
+  document.getElementById('authTabs').classList.toggle('signup-active', mode === 'signup');
   hideAuthMsg();
 }
 
