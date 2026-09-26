@@ -18,6 +18,7 @@
     --accent-2:#4ADE80;
     --accent-ink:#06280F;
     --bad:#EF4444;
+    --live:#3B82F6;
     --bad-strong:#F87171;
     --normal:var(--accent);
     --line:rgba(255,255,255,.12);
@@ -51,6 +52,7 @@
     --accent-2:#22C55E;
     --accent-ink:#FFFFFF;
     --bad:#DC2626;
+    --live:#2563EB;
     --bad-strong:#DC2626;
     --normal:var(--accent);
     --line:#E5E5E5;
@@ -2250,7 +2252,7 @@ var heroDateLabels = {
       var xPos = x.getPixelForTick(index);
       var isToday = entry.live;
       var yPos = area.bottom + 15;
-      ctx.fillStyle = isToday ? themeColor('--bad') : themeColor('--muted');
+      ctx.fillStyle = isToday ? themeColor('--live') : themeColor('--muted');
       if (isToday){
         var labelWidth = ctx.measureText(label).width;
         ctx.beginPath();
