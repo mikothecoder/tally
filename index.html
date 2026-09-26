@@ -1986,11 +1986,11 @@ function renderPeriods(){
         if(themeMotion)themeMotion.cancel();
       };
     }else if(wasHidden&&!isDefault){
+      var targetWidth=isMobileActionDock() ? 52 : 48;
+      var startingMargin=isMobileActionDock() ? '-3px' : '-5px';
       resetButton.classList.remove('is-hidden');
       resetButton.disabled=false;resetButton.setAttribute('aria-hidden','false');
       if(dock)dock.classList.add('has-period-reset');
-      var targetWidth=resetButton.getBoundingClientRect().width;
-      var startingMargin=isMobileActionDock() ? '-3px' : '-5px';
       var enterMotion=resetButton.animate([{width:'0px',flexBasis:'0px',marginLeft:startingMargin,marginRight:startingMargin,opacity:0,transform:'translateX(12px)'},{width:targetWidth+'px',flexBasis:targetWidth+'px',marginLeft:'0px',marginRight:'0px',opacity:1,transform:'translateX(0)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
       enterMotion.onfinish=function(){
         enterMotion.cancel();
