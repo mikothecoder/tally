@@ -3571,13 +3571,17 @@ function openPage(page){
   stage.style.minHeight = Math.max(outgoingHeight, incoming.offsetHeight) + 'px';
   incoming.classList.add('page-entering');
   activePage = page;
+  if (page === 'overview') requestAnimationFrame(syncReckCardHeight);
   pageTransitionTimer = setTimeout(function(){
     outgoing.hidden = true;
     outgoing.className = '';
     incoming.classList.remove('page-entering');
     stage.style.minHeight = '';
     pageTransitionTimer = null;
-    if (page === 'overview') renderCharts();
+    if (page === 'overview'){
+      renderCharts();
+      requestAnimationFrame(syncReckCardHeight);
+    }
   }, 410);
 }
 
@@ -4364,9 +4368,9 @@ function renderAll(){
 }
 
 function syncReckCardHeight(){
-  var primary=document.querySelector('.dashboard-primary'),reck=document.querySelector('.reck-card');
+  var dashboard=document.getElementById('dashboardPage'),primary=document.querySelector('.dashboard-primary'),reck=document.querySelector('.reck-card');
   if(!primary||!reck)return;
-  if(window.matchMedia('(min-width:1001px)').matches){
+  if(window.matchMedia('(min-width:1001px)').matches&&!dashboard.hidden&&primary.offsetHeight>0){
     reck.style.height=primary.offsetHeight+'px';
     syncBadTransactionsScrollbar(false);
   } else reck.style.height='';
