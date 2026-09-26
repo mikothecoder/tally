@@ -155,6 +155,7 @@
     cursor:pointer;
   }
   .period-btn svg{width:14px;height:14px;flex:0 0 14px}
+  .period-btn span{min-width:0;overflow:hidden;text-overflow:clip;white-space:nowrap}
   .period-btn:hover{
     background-color:var(--surface-2);
     color:var(--ink);
@@ -1936,24 +1937,12 @@ function resetToDefaultPeriod(){
   toast('Reset to '+getPeriodLabel(state.period)+'.','success');
 }
 
-function animateThemeShift(firstRect){
-  var themeButton=document.getElementById('themeToggle');
-  if(!themeButton||!firstRect)return;
-  requestAnimationFrame(function(){
-    var lastRect=themeButton.getBoundingClientRect();
-    var distance=firstRect.left-lastRect.left;
-    if(Math.abs(distance)<1)return;
-    themeButton.getAnimations().forEach(function(animation){animation.cancel();});
-    var motion=themeButton.animate([{transform:'translateX('+distance+'px)'},{transform:'translateX(0)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)'});
-    motion.onfinish=function(){motion.cancel();};
-  });
-}
-
 function animatePeriodWidth(periodButton, firstWidth){
   if(!periodButton||!firstWidth||isMobileActionDock())return;
   var targetWidth=periodButton.getBoundingClientRect().width;
   if(Math.abs(targetWidth-firstWidth)<1)return;
   if(periodButton._widthAnimationTimer)clearTimeout(periodButton._widthAnimationTimer);
+  periodButton.dataset.resizing='true';
   periodButton.style.transition='none';
   periodButton.style.width=firstWidth+'px';
   void periodButton.offsetWidth;
@@ -1964,6 +1953,7 @@ function animatePeriodWidth(periodButton, firstWidth){
       periodButton.style.width='';
       periodButton.style.transition='';
       periodButton._widthAnimationTimer=null;
+      delete periodButton.dataset.resizing;
     },480);
   });
 }
@@ -1971,7 +1961,6 @@ function animatePeriodWidth(periodButton, firstWidth){
 function renderPeriods(){
   var lbl = document.getElementById('periodLabel');
   var periodButton=document.getElementById('periodBtn'), resetButton=document.getElementById('resetPeriodBtn');
-  var themeButton=document.getElementById('themeToggle');
   var isDefault=!!state.period&&state.period===defaultPeriod();
   var previousPeriodWidth=periodButton&&periodButton.getBoundingClientRect().width;
   if (lbl){
@@ -1983,7 +1972,6 @@ function renderPeriods(){
     var wasHidden=resetButton.classList.contains('is-hidden');
     var dock=document.querySelector('.page-actions');
     if(isDefault&&!wasHidden&&resetButton.dataset.hiding!=='true'){
-      var exitThemeRect=themeButton&&themeButton.getBoundingClientRect();
       resetButton.dataset.hiding='true';
       resetButton.disabled=true;resetButton.setAttribute('aria-hidden','true');
       var exitMotion=resetButton.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(12px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
@@ -1992,11 +1980,9 @@ function renderPeriods(){
         if(dock)dock.classList.remove('has-period-reset');
         delete resetButton.dataset.hiding;
         syncMobileActionDockWidth(true);
-        animateThemeShift(exitThemeRect);
         exitMotion.cancel();
       };
     }else if(wasHidden&&!isDefault){
-      var enterThemeRect=themeButton&&themeButton.getBoundingClientRect();
       resetButton.classList.remove('is-hidden');
       resetButton.disabled=false;resetButton.setAttribute('aria-hidden','false');
       if(dock)dock.classList.add('has-period-reset');
@@ -2011,7 +1997,6 @@ function renderPeriods(){
   }
   if(!resetButton||resetButton.dataset.hiding!=='true')document.querySelector('.page-actions').classList.toggle('has-period-reset',!isDefault);
   syncMobileActionDockWidth(true);
-  if(typeof enterThemeRect!=='undefined')animateThemeShift(enterThemeRect);
 }
 function isMobileActionDock(){
   return window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches;
@@ -2027,7 +2012,7 @@ function syncMobileActionDockWidth(animate, fromSizes){
   if (!dock || !period) return;
   if (!isMobileActionDock()){
     dock.style.width = '';
-    period.style.width = '';
+    if(period.dataset.resizing!=='true')period.style.width = '';
     if (label) label.style.opacity = '';
     return;
   }
