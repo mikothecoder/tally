@@ -765,10 +765,6 @@
     .page-actions .period-btn{position:relative;width:fit-content;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 14px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0)}
     .page-actions .period-btn span{display:inline-block;max-width:none;margin-left:40px;opacity:1;overflow:hidden;text-overflow:clip;white-space:nowrap;transform:none;transition:opacity .18s ease}
-    .page-actions.action-bar-compact,.page-actions.action-bar-compact.has-period-reset{width:100%!important}
-    .page-actions.action-bar-compact .period-btn{width:52px}
-    .page-actions.action-bar-compact .period-btn svg{left:19px}
-    .page-actions.action-bar-compact .period-btn span{max-width:none;opacity:0;transform:none}
     .persistent-page-heading,#dashboardPage > .section-heading:first-child,#transactionsPage > .section-heading:first-child,#settingsPage .page-title,#settingsPage .settings-intro{display:none}
     .period-btn{width:36px;height:36px;padding:0;justify-content:center}
     .period-btn span{display:none}
@@ -1940,7 +1936,7 @@ function resetToDefaultPeriod(){
 }
 
 function animatePeriodWidth(periodButton, firstWidth){
-  if(!periodButton||!firstWidth||isMobileActionDock())return;
+  if(!periodButton||!firstWidth)return;
   var targetWidth=periodButton.getBoundingClientRect().width;
   if(Math.abs(targetWidth-firstWidth)<1)return;
   if(periodButton._widthAnimationTimer)clearTimeout(periodButton._widthAnimationTimer);
@@ -2031,7 +2027,7 @@ function syncMobileActionDockWidth(animate, fromSizes){
   // anchors, so the old floating-dock width choreography would only cause
   // unnecessary jumps.
   dock.style.width = '';
-  period.style.width = '';
+  if(period.dataset.resizing!=='true')period.style.width = '';
   if(label)label.style.opacity='';
 }
 
@@ -5115,26 +5111,9 @@ function wire(){
   var mobilePageNavTravel = 0;
   var actionBarFrame = null;
   var actionBarLockedUntil = 0;
-  function setActionBarCompact(compact){
+  function setActionBarCompact(){
     var dock = document.querySelector('.page-actions');
-    // WebKit keeps the useful expanded date control at all scroll positions.
-    // This avoids resizing its pill during a scroll altogether.
-    if (usesSafariExpandedDock()){
-      if (dock.classList.contains('action-bar-compact')){
-        dock.classList.remove('action-bar-compact');
-        syncMobileActionDockWidth(false);
-      }
-      return;
-    }
-    if (dock.classList.contains('action-bar-compact') === compact) return;
-    var period = dock.querySelector('.period-btn');
-    var fromSizes = {
-      dock: dock.getBoundingClientRect().width,
-      period: period.getBoundingClientRect().width
-    };
-    dock.classList.toggle('action-bar-compact', compact);
-    syncMobileActionDockWidth(true, fromSizes);
-    actionBarLockedUntil = performance.now() + 620;
+    if(dock)dock.classList.remove('action-bar-compact');
   }
   function setMobilePageNavHidden(hidden){
     var nav = document.getElementById('mobilePageNav');
@@ -5157,13 +5136,6 @@ function wire(){
         } else if (Math.abs(delta) >= 1){
           actionBarTravel = (actionBarTravel && ((actionBarTravel > 0) !== (delta > 0))) ? delta : actionBarTravel + delta;
           mobilePageNavTravel = (mobilePageNavTravel && ((mobilePageNavTravel > 0) !== (delta > 0))) ? delta : mobilePageNavTravel + delta;
-          if (performance.now() >= actionBarLockedUntil && actionBarTravel >= 14){
-            setActionBarCompact(true);
-            actionBarTravel = 0;
-          } else if (performance.now() >= actionBarLockedUntil && actionBarTravel <= -14){
-            setActionBarCompact(false);
-            actionBarTravel = 0;
-          }
           if (mobilePageNavTravel >= 72){
             setMobilePageNavHidden(true);
             mobilePageNavTravel = 0;
