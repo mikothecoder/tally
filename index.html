@@ -3845,9 +3845,13 @@ function sizeBorderTrace(trace){
   traceRect.setAttribute('rx',Math.max(0,(trace.clientHeight-traceInset*2)/2));
 }
 var actionBorderResizeObserver=null;
-function initActionBorderTraces(){
+function syncActionBorderTraces(){
   var buttons=Array.prototype.slice.call(document.querySelectorAll('.page-actions-right > button .action-border-trace')).map(function(trace){return trace.parentElement;});
   buttons.forEach(function(button){sizeBorderTrace(button.querySelector('.action-border-trace'));});
+}
+function initActionBorderTraces(){
+  var buttons=Array.prototype.slice.call(document.querySelectorAll('.page-actions-right > button .action-border-trace')).map(function(trace){return trace.parentElement;});
+  syncActionBorderTraces();
   if(typeof ResizeObserver==='undefined')return;
   actionBorderResizeObserver=new ResizeObserver(function(entries){
     entries.forEach(function(entry){sizeBorderTrace(entry.target.querySelector('.action-border-trace'));});
@@ -3855,6 +3859,9 @@ function initActionBorderTraces(){
   buttons.forEach(function(button){actionBorderResizeObserver.observe(button);});
 }
 function updatePageNavIndicator(immediate){
+  // This also runs after the hidden app is revealed, which guarantees the
+  // action traces receive real button dimensions even without ResizeObserver.
+  syncActionBorderTraces();
   document.querySelectorAll('.page-nav').forEach(function(nav){
     var trace = nav.querySelector('.page-nav-trace');
     sizeBorderTrace(trace);
