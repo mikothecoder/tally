@@ -532,7 +532,7 @@
   .reck-head p b{color:var(--bad);font-weight:700}
   .reck-head .big{font-size:27px;font-weight:900;letter-spacing:-.02em;color:var(--bad);margin:4px 0 0}
   .reck-head .big .bad-total-out{font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--muted)}
-  .qbar{height:28px;border-radius:999px;background:var(--normal);overflow:hidden;display:flex;margin:12px 0 0}
+  .qbar{height:14px;min-height:14px;max-height:14px;flex:0 0 14px;border-radius:999px;background:var(--normal);overflow:hidden;display:flex;margin:12px 0 0}
   .qbar i{display:block;height:100%;background:var(--bad);border-radius:999px 0 0 999px}
   .reck-divider{height:1px;background:var(--line);margin:16px 0 0;flex:0 0 auto}
   .reck-transactions{position:relative;flex:1 1 0;min-height:0;overflow:hidden;padding-right:8px}
@@ -714,7 +714,6 @@
     .stat-value{font-size:18px}
     .daily-spending-card{padding:22px 20px 20px}
     .reck-card{height:374px}
-    .reck-card .qbar{height:28px}
     .range-selected-date input{font-size:16px;height:22px;line-height:22px}
     .grid-even > .panel-card{padding:22px 20px 20px}
     .daily-series-trigger{width:36px;height:36px;justify-content:center;padding:0}
@@ -877,7 +876,7 @@
     #dateRangeModal .modal-actions .action-label{display:none}
     .range-calendar-day{height:42px;font-size:13px}
   }
-  @media (max-width:720px){.reck-card .qbar{height:72px}}
+  @media (max-width:720px){.reck-card .qbar{height:20px;min-height:20px;max-height:20px;flex-basis:20px}}
 </style>
 </head>
 <body>
