@@ -750,11 +750,12 @@
     .page-nav.scrolled button{padding:8px 11px}
     .toast{bottom:calc(98px + env(safe-area-inset-bottom))}
 
-    /* Mobile action dock: contextual controls stay above the safe area. */
-    .content{padding-bottom:132px}
-    .page-actions{position:fixed;top:auto;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;z-index:45;width:fit-content;max-width:calc(100vw - 16px);margin:0;padding:6px;overflow:hidden;transform:translate3d(-50%,0,0);background:rgba(114,114,121,.24);border:1px solid rgba(255,255,255,.1);border-radius:var(--radius-pill);box-shadow:0 10px 24px var(--menu-shadow);backdrop-filter:blur(9px) saturate(112%);-webkit-backdrop-filter:blur(9px) saturate(112%);will-change:width,transform;transition:width .6s cubic-bezier(.22,.72,.22,1)}
-    body.light .page-actions{background:rgba(190,190,196,.38);border-color:rgba(255,255,255,.48)}
-    .page-actions-left,.page-actions-right{flex:0 0 auto;gap:6px}
+    /* Mobile action navbar: fixed to the bottom edge, not a floating dock. */
+    .content{padding-bottom:100px}
+    .page-actions{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:45;width:100%!important;max-width:none;margin:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));overflow:hidden;transform:none;background:var(--surface);border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;will-change:auto;transition:none}
+    body.light .page-actions{background:var(--surface);border-color:var(--line)}
+    .page-actions-left{display:none}
+    .page-actions-right{width:100%;margin-left:0;justify-content:space-between;flex:1 1 auto;gap:8px}
     .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
     .page-actions .theme-toggle,.page-actions .add-tx-btn,.page-actions .reset-period-btn{width:52px;height:52px;min-width:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none;transform:translateZ(0)}
     .page-actions .add-tx-btn.btn.primary,.page-actions .reset-period-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
@@ -763,8 +764,7 @@
     .page-actions .period-btn{position:relative;width:fit-content;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 14px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0)}
     .page-actions .period-btn span{display:inline-block;max-width:none;margin-left:40px;opacity:1;overflow:hidden;text-overflow:clip;white-space:nowrap;transform:none;transition:opacity .18s ease}
-    .page-actions.action-bar-compact{width:180px}
-    .page-actions.action-bar-compact.has-period-reset{width:238px}
+    .page-actions.action-bar-compact,.page-actions.action-bar-compact.has-period-reset{width:100%!important}
     .page-actions.action-bar-compact .period-btn{width:52px}
     .page-actions.action-bar-compact .period-btn svg{left:19px}
     .page-actions.action-bar-compact .period-btn span{max-width:none;opacity:0;transform:none}
