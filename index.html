@@ -780,6 +780,9 @@
     .page-actions.mobile-actions-collapsed .reset-period-btn:not(.is-hidden){opacity:0;transform:translateX(120px);pointer-events:none}
     .page-actions.mobile-actions-collapsed .period-btn{opacity:0;transform:translateX(60px);pointer-events:none}
     .page-actions.mobile-actions-collapsed .period-btn span{opacity:0}
+    /* Scroll-only choreography: slower than date-filter layout changes. */
+    .page-actions.mobile-actions-scroll-motion .theme-toggle,.page-actions.mobile-actions-scroll-motion .reset-period-btn,.page-actions.mobile-actions-scroll-motion .period-btn{transition:opacity .52s ease,transform .68s cubic-bezier(.22,.8,.2,1)}
+    .page-actions.mobile-actions-scroll-motion .period-btn span{transition:opacity .46s ease}
     .persistent-page-heading,#dashboardPage > .section-heading:first-child,#transactionsPage > .section-heading:first-child,#settingsPage .page-title,#settingsPage .settings-intro{display:none}
     .period-btn{width:36px;height:36px;padding:0;justify-content:center}
     .period-btn span{display:none}
@@ -5270,6 +5273,7 @@ function wire(){
   function setMobileActionsCollapsed(collapsed){
     var dock = document.querySelector('.page-actions');
     var reset = document.getElementById('resetPeriodBtn');
+    if(!dock||dock.classList.contains('mobile-actions-collapsed')===collapsed)return;
     // Safari keeps the completed entry animation composited. Release that
     // layer before the scroll state takes over its opacity and transform.
     if(collapsed && reset && reset._entryMotion){
@@ -5278,7 +5282,13 @@ function wire(){
       reset.style.opacity='';
       reset.style.transform='';
     }
-    if(dock)dock.classList.toggle('mobile-actions-collapsed',collapsed);
+    if(dock._scrollMotionTimer)clearTimeout(dock._scrollMotionTimer);
+    dock.classList.add('mobile-actions-scroll-motion');
+    dock.classList.toggle('mobile-actions-collapsed',collapsed);
+    dock._scrollMotionTimer=setTimeout(function(){
+      dock.classList.remove('mobile-actions-scroll-motion');
+      dock._scrollMotionTimer=null;
+    },720);
   }
   function setMobilePageNavHidden(hidden){
     var nav = document.getElementById('mobilePageNav');
