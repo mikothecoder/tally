@@ -171,6 +171,7 @@
   .reset-period-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;border-radius:50%!important;overflow:hidden;will-change:width,opacity,transform;transition:width .46s cubic-bezier(.22,.8,.2,1),flex-basis .46s cubic-bezier(.22,.8,.2,1),margin .46s cubic-bezier(.22,.8,.2,1),padding .46s cubic-bezier(.22,.8,.2,1),border-width .26s ease,opacity .46s cubic-bezier(.22,.8,.2,1),transform .46s cubic-bezier(.22,.8,.2,1)}
   .reset-period-btn svg{width:20px!important;height:20px!important}
   .reset-period-btn.is-hidden{width:0!important;min-width:0;flex-basis:0!important;margin-left:-5px;margin-right:-5px;padding:0!important;border-width:0;opacity:0;transform:translateX(12px);pointer-events:none}
+  .reset-period-btn.is-entering{transition:width .46s cubic-bezier(.22,.8,.2,1),flex-basis .46s cubic-bezier(.22,.8,.2,1),margin .46s cubic-bezier(.22,.8,.2,1),padding .46s cubic-bezier(.22,.8,.2,1),border-width .26s ease}
   .reset-period-ghost{position:fixed!important;z-index:120!important;margin:0!important;pointer-events:none!important;transition:none!important;will-change:transform,opacity}
 
   .search{
@@ -2000,9 +2001,15 @@ function renderPeriods(){
         delete resetButton.dataset.hiding;
       },460);
     }else if(wasHidden&&!isDefault){
+      resetButton.classList.add('is-entering');
       resetButton.classList.remove('is-hidden');
       resetButton.disabled=false;resetButton.setAttribute('aria-hidden','false');
       if(dock)dock.classList.add('has-period-reset');
+      var enterMotion=resetButton.animate([{opacity:0,transform:'translateX(12px)'},{opacity:1,transform:'translateX(0)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+      enterMotion.onfinish=function(){
+        resetButton.classList.remove('is-entering');
+        enterMotion.cancel();
+      };
     }else if(resetButton.dataset.hiding!=='true'){
       resetButton.classList.toggle('is-hidden',isDefault);resetButton.disabled=isDefault;resetButton.setAttribute('aria-hidden',String(isDefault));
       if(dock)dock.classList.toggle('has-period-reset',!isDefault);
