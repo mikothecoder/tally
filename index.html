@@ -123,10 +123,9 @@
   .mobile-page-nav{display:none}
   .page-stage{position:relative;min-width:0;overflow:hidden}
   .page-stage > section{width:100%}
-  .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none;animation:page-fade-out .3s linear both}
-  .page-stage > section.page-entering{position:relative;z-index:2;background:var(--bg)}
-  .page-stage > section.page-entering > *{animation:page-content-in .3s linear both}
-  @keyframes page-content-in{from{opacity:0}to{opacity:1}}
+  .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none;animation:page-fade-out .38s cubic-bezier(.22,.8,.2,1) both}
+  .page-stage > section.page-entering{position:relative;z-index:1;opacity:0;animation:page-fade-in .38s cubic-bezier(.22,.8,.2,1) both}
+  @keyframes page-fade-in{from{opacity:0}to{opacity:1}}
   @keyframes page-fade-out{from{opacity:1}to{opacity:0}}
 
 
@@ -3565,9 +3564,11 @@ function openPage(page){
     return;
   }
   var stage = document.getElementById('pageStage');
-  stage.style.minHeight = outgoing.offsetHeight + 'px';
-  incoming.hidden = false;
+  var outgoingHeight = outgoing.offsetHeight;
   outgoing.classList.add('page-leaving');
+  stage.style.minHeight = outgoingHeight + 'px';
+  incoming.hidden = false;
+  stage.style.minHeight = Math.max(outgoingHeight, incoming.offsetHeight) + 'px';
   incoming.classList.add('page-entering');
   activePage = page;
   pageTransitionTimer = setTimeout(function(){
@@ -3577,7 +3578,7 @@ function openPage(page){
     stage.style.minHeight = '';
     pageTransitionTimer = null;
     if (page === 'overview') renderCharts();
-  }, 320);
+  }, 410);
 }
 
 function openSettings(){ openPage('settings'); }
