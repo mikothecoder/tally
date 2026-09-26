@@ -187,6 +187,7 @@
   .settings-intro{color:var(--muted);font-size:13px;margin:-12px 0 24px}
   .settings-stack{display:flex;flex-direction:column;gap:16px}
   .settings-panel{padding:0;overflow:hidden}
+  .settings-panel.dashboard-settings-panel{overflow:visible}
   .settings-panel-head{padding:18px 20px 12px;border-bottom:1px solid var(--line)}
   .settings-panel-head h2{font-size:14.5px;font-weight:700}
   .settings-panel-head p{margin:4px 0 0;color:var(--muted);font-size:12px}
@@ -1115,7 +1116,7 @@
               </div>
             </section>
 
-            <section class="card settings-panel" aria-labelledby="dashboardSettingsTitle">
+            <section class="card settings-panel dashboard-settings-panel" aria-labelledby="dashboardSettingsTitle">
               <div class="settings-panel-head"><h2 id="dashboardSettingsTitle">Dashboard</h2></div>
               <div class="settings-row settings-dashboard-row">
                 <div class="settings-row-title">Default date range</div>
@@ -3483,11 +3484,11 @@ function renderDatePreferences(){
     item.querySelector('.preset-item-name').textContent=p.name;item.querySelector('.preset-item-rule').textContent=presetSummary(p);list.appendChild(item);
   });
 }
-function saveDatePreferences(message){
+function saveDatePreferences(message, tone){
   if(!currentUser)return Promise.resolve();
   return supabase.from('profiles').update({default_date_range:state.defaultDateRange,date_presets:state.datePresets}).eq('id',currentUser.id).then(function(res){
     if(res.error)throw res.error;
-    if(message)toast(message,'success');
+    if(message)toast(message,tone||'success');
   }).catch(function(err){toast((err&&err.message)||'Could not save date preferences.','danger');throw err;});
 }
 function syncPresetTypeFields(){
@@ -3525,7 +3526,7 @@ function createDatePreset(e){
 function deleteDatePreset(id){
   state.datePresets=state.datePresets.filter(function(p){return p.id!==id;});
   if(dateRangeId(state.defaultDateRange)===id)state.defaultDateRange='thisMonth';
-  renderDatePreferences();renderCustomDateRangePresets();saveDatePreferences('Preset deleted.').catch(function(){});
+  renderDatePreferences();renderCustomDateRangePresets();saveDatePreferences('Preset deleted.','danger').catch(function(){});
 }
 function showCardMsg(elId, text, isErr){
   var m = document.getElementById(elId);
