@@ -1936,9 +1936,23 @@ function resetToDefaultPeriod(){
   toast('Reset to '+getPeriodLabel(state.period)+'.','success');
 }
 
+function animateThemeShift(firstRect){
+  var themeButton=document.getElementById('themeToggle');
+  if(!themeButton||!firstRect)return;
+  requestAnimationFrame(function(){
+    var lastRect=themeButton.getBoundingClientRect();
+    var distance=firstRect.left-lastRect.left;
+    if(Math.abs(distance)<1)return;
+    themeButton.getAnimations().forEach(function(animation){animation.cancel();});
+    var motion=themeButton.animate([{transform:'translateX('+distance+'px)'},{transform:'translateX(0)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)'});
+    motion.onfinish=function(){motion.cancel();};
+  });
+}
+
 function renderPeriods(){
   var lbl = document.getElementById('periodLabel');
   var periodButton=document.getElementById('periodBtn'), resetButton=document.getElementById('resetPeriodBtn');
+  var themeButton=document.getElementById('themeToggle');
   var isDefault=!!state.period&&state.period===defaultPeriod();
   if (lbl){
     lbl.textContent = getPeriodLabel(state.period);
@@ -1948,24 +1962,24 @@ function renderPeriods(){
     var wasHidden=resetButton.classList.contains('is-hidden');
     var dock=document.querySelector('.page-actions');
     if(isDefault&&!wasHidden&&resetButton.dataset.hiding!=='true'){
+      var exitThemeRect=themeButton&&themeButton.getBoundingClientRect();
       resetButton.dataset.hiding='true';
       resetButton.disabled=true;resetButton.setAttribute('aria-hidden','true');
       var exitMotion=resetButton.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(12px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
-      // Collapse the slot while the reset icon is still animating. The flex
-      // layout then carries the theme button along instead of leaving it static.
-      requestAnimationFrame(function(){
+      exitMotion.onfinish=function(){
         resetButton.classList.add('is-hidden');
         if(dock)dock.classList.remove('has-period-reset');
-        syncMobileActionDockWidth(true);
-      });
-      exitMotion.onfinish=function(){
         delete resetButton.dataset.hiding;
+        syncMobileActionDockWidth(true);
+        animateThemeShift(exitThemeRect);
         exitMotion.cancel();
       };
     }else if(wasHidden&&!isDefault){
+      var enterThemeRect=themeButton&&themeButton.getBoundingClientRect();
       resetButton.classList.remove('is-hidden');
       resetButton.disabled=false;resetButton.setAttribute('aria-hidden','false');
       if(dock)dock.classList.add('has-period-reset');
+      animateThemeShift(enterThemeRect);
       requestAnimationFrame(function(){
         var motion=resetButton.animate([{opacity:0,transform:'translateX(12px)'},{opacity:1,transform:'translateX(0)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)'});
         motion.onfinish=function(){motion.cancel();};
