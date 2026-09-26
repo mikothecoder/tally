@@ -168,9 +168,10 @@
   }
   .add-tx-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
   .add-tx-btn svg{width:24px !important;height:24px !important;min-width:24px;min-height:24px;flex:0 0 24px;stroke-width:2.5}
-  .reset-period-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;border-radius:50%!important;overflow:hidden;will-change:width,opacity,transform;transition:width .46s cubic-bezier(.22,.8,.2,1),flex-basis .46s cubic-bezier(.22,.8,.2,1),margin .46s cubic-bezier(.22,.8,.2,1),padding .46s cubic-bezier(.22,.8,.2,1),border-width .26s ease,opacity .4s ease,transform .46s cubic-bezier(.22,.8,.2,1)}
+  .reset-period-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;border-radius:50%!important;overflow:hidden;will-change:width,opacity,transform;transition:width .46s cubic-bezier(.22,.8,.2,1),flex-basis .46s cubic-bezier(.22,.8,.2,1),margin .46s cubic-bezier(.22,.8,.2,1),padding .46s cubic-bezier(.22,.8,.2,1),border-width .26s ease,opacity .46s cubic-bezier(.22,.8,.2,1),transform .46s cubic-bezier(.22,.8,.2,1)}
   .reset-period-btn svg{width:20px!important;height:20px!important}
   .reset-period-btn.is-hidden{width:0!important;min-width:0;flex-basis:0!important;margin-left:-5px;margin-right:-5px;padding:0!important;border-width:0;opacity:0;transform:translateX(12px);pointer-events:none}
+  .reset-period-ghost{position:fixed!important;z-index:120!important;margin:0!important;pointer-events:none!important;transition:none!important;will-change:transform,opacity}
 
   .search{
     display:flex;align-items:center;gap:8px;background:var(--surface-2);
@@ -1958,6 +1959,23 @@ function animatePeriodWidth(periodButton, firstWidth){
   });
 }
 
+function animateResetExit(resetButton){
+  var rect=resetButton.getBoundingClientRect();
+  var ghost=resetButton.cloneNode(true);
+  ghost.removeAttribute('id');
+  ghost.removeAttribute('disabled');
+  ghost.removeAttribute('aria-hidden');
+  ghost.classList.remove('is-hidden');
+  ghost.classList.add('reset-period-ghost');
+  ghost.style.left=rect.left+'px';
+  ghost.style.top=rect.top+'px';
+  ghost.style.width=rect.width+'px';
+  ghost.style.height=rect.height+'px';
+  document.body.appendChild(ghost);
+  var motion=ghost.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(12px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+  motion.onfinish=function(){ghost.remove();};
+}
+
 function renderPeriods(){
   var lbl = document.getElementById('periodLabel');
   var periodButton=document.getElementById('periodBtn'), resetButton=document.getElementById('resetPeriodBtn');
@@ -1973,23 +1991,18 @@ function renderPeriods(){
     var dock=document.querySelector('.page-actions');
     if(isDefault&&!wasHidden&&resetButton.dataset.hiding!=='true'){
       resetButton.dataset.hiding='true';
+      animateResetExit(resetButton);
       resetButton.disabled=true;resetButton.setAttribute('aria-hidden','true');
-      var exitMotion=resetButton.animate([{opacity:1,transform:'translateX(0)'},{opacity:0,transform:'translateX(12px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
-      exitMotion.onfinish=function(){
-        resetButton.classList.add('is-hidden');
-        if(dock)dock.classList.remove('has-period-reset');
+      resetButton.classList.add('is-hidden');
+      if(dock)dock.classList.remove('has-period-reset');
+      syncMobileActionDockWidth(true);
+      setTimeout(function(){
         delete resetButton.dataset.hiding;
-        syncMobileActionDockWidth(true);
-        exitMotion.cancel();
-      };
+      },460);
     }else if(wasHidden&&!isDefault){
       resetButton.classList.remove('is-hidden');
       resetButton.disabled=false;resetButton.setAttribute('aria-hidden','false');
       if(dock)dock.classList.add('has-period-reset');
-      requestAnimationFrame(function(){
-        var motion=resetButton.animate([{opacity:0,transform:'translateX(12px)'},{opacity:1,transform:'translateX(0)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)'});
-        motion.onfinish=function(){motion.cancel();};
-      });
     }else if(resetButton.dataset.hiding!=='true'){
       resetButton.classList.toggle('is-hidden',isDefault);resetButton.disabled=isDefault;resetButton.setAttribute('aria-hidden',String(isDefault));
       if(dock)dock.classList.toggle('has-period-reset',!isDefault);
