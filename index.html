@@ -4316,8 +4316,11 @@ function openDateRangeModal(){
   document.body.classList.add('date-range-open');
 }
 
-function closeDateRangeModal(){
-  closeModalAnimated('dateRangeModal', function(){ document.body.classList.remove('date-range-open'); });
+function closeDateRangeModal(applied){
+  closeModalAnimated('dateRangeModal', function(){
+    document.body.classList.remove('date-range-open');
+    if (!applied) toast('Date range unchanged');
+  });
 }
 
 function applyPreset(preset){
@@ -4385,9 +4388,9 @@ function handleDateRangeSubmit(e){
     state.period = 'custom:' + start + ':' + end;
   }
 
-  closeDateRangeModal();
+  closeDateRangeModal(true);
   renderAll();
-  toast('Showing ' + getPeriodLabel(state.period));
+  toast('Showing ' + getPeriodLabel(state.period), 'success');
 }
 
 /* ---------- wiring ---------- */
