@@ -1972,6 +1972,7 @@ function renderPeriods(){
   if(resetButton){
     var wasHidden=resetButton.classList.contains('is-hidden');
     var dock=document.querySelector('.page-actions');
+    var themeButton=document.getElementById('themeToggle');
     if(isDefault&&!wasHidden&&resetButton.dataset.hiding!=='true'){
       resetButton.dataset.hiding='true';
       resetButton.disabled=true;resetButton.setAttribute('aria-hidden','true');
@@ -1979,11 +1980,13 @@ function renderPeriods(){
       var hiddenMargin=isMobileActionDock() ? '-3px' : '-5px';
       if(dock)dock.classList.remove('has-period-reset');
       syncMobileActionDockWidth(true);
+      var themeMotion=!isMobileActionDock()&&themeButton&&themeButton.animate([{transform:'translateX(0)'},{transform:'translateX('+currentWidth+'px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
       var exitMotion=resetButton.animate([{width:currentWidth+'px',flexBasis:currentWidth+'px',marginLeft:'0px',marginRight:'0px',opacity:1,transform:'translateX(0)'},{width:'0px',flexBasis:'0px',marginLeft:hiddenMargin,marginRight:hiddenMargin,opacity:0,transform:'translateX(12px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
       exitMotion.onfinish=function(){
         resetButton.classList.add('is-hidden');
         delete resetButton.dataset.hiding;
         exitMotion.cancel();
+        if(themeMotion)themeMotion.cancel();
       };
     }else if(wasHidden&&!isDefault){
       resetButton.classList.remove('is-hidden');
