@@ -4751,37 +4751,25 @@ function handleDateRangeSubmit(e){
 /* ---------- wiring ---------- */
 var dataRefreshTimer=null;
 var dataRefreshSequence=0;
-var mobileDataFadeDuration=280;
 var dataRefreshSelector='#dashboardPage .stat-card .stat-body,#dashboardPage .daily-spending-card .burn,#dashboardPage .daily-spending-card .chart-box,#dashboardPage .daily-spending-card .legend,#dashboardPage .reck-head .big,#dashboardPage .reck-head p,#dashboardPage .reck-card .qbar,#dashboardPage .reck-card .reck-divider,#dashboardPage .reck-card .reck-transactions,#dashboardPage .grid-even > .panel-card .sub,#dashboardPage .grid-even > .panel-card .chart-box,#dashboardPage .grid-even > .panel-card .legend,#transactionsPage .txns-card > table,#transactionsPage .txns-card > .table-empty,#transactionsPage .txns-card > .count-note';
 function dataRefreshTargets(){return Array.prototype.slice.call(document.querySelectorAll(dataRefreshSelector));}
-function animateMobileDataRefresh(targets, from, to, done){
-  var remaining=targets.length;
-  if(!remaining){if(done)done();return;}
-  targets.forEach(function(target){
-    // Set a real starting value before the next paint. Safari otherwise
-    // batches the redraw and both animation endpoints into one frame.
-    target.style.opacity=String(from);
-    // Give Safari a matching normal style before releasing an older held
-    // animation. Cancelling first causes a one-frame flash to base opacity.
-    if(target._dataRefreshMotion)target._dataRefreshMotion.cancel();
-    target.style.willChange='opacity';
-  });
-  requestAnimationFrame(function(){
-    requestAnimationFrame(function(){
-      targets.forEach(function(target){
-        var motion=target.animate([{opacity:from},{opacity:to}],{duration:mobileDataFadeDuration,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
-        target._dataRefreshMotion=motion;
-        motion.onfinish=function(){
-          // Keep Safari on the finished compositor frame. Cancelling here or
-          // clearing opacity makes WebKit flash the underlying content once.
-          target.style.opacity=String(to);
-          target.style.willChange='';
-          remaining--;
-          if(!remaining&&done)done();
-        };
-      });
-    });
-  });
+function visibleDataRefreshTargets(){
+  return dataRefreshTargets().filter(function(target){return target.getClientRects().length>0;});
+}
+function waitForMobileDataFade(targets, done){
+  var target=targets[0],finished=false;
+  function finish(){
+    if(finished)return;
+    finished=true;
+    if(target)target.removeEventListener('transitionend',onEnd);
+    if(dataRefreshTimer)clearTimeout(dataRefreshTimer);
+    dataRefreshTimer=null;
+    done();
+  }
+  function onEnd(event){if(event.propertyName==='opacity')finish();}
+  if(!target){done();return;}
+  target.addEventListener('transitionend',onEnd);
+  dataRefreshTimer=setTimeout(finish,360);
 }
 function renderAllNow(){
   renderPeriods();
@@ -4812,14 +4800,25 @@ function renderAll(animateDataRefresh){
   if(dataRefreshTimer)clearTimeout(dataRefreshTimer);
   if(isMobileActionDock()){
     var refreshSequence=++dataRefreshSequence;
-    animateMobileDataRefresh(dataRefreshTargets(),1,0,function(){
+    var mobileTargets=visibleDataRefreshTargets();
+    // Reading layout commits opacity 1 before Safari receives the class that
+    // starts the CSS transition to opacity 0.
+    if(mobileTargets[0])void mobileTargets[0].offsetWidth;
+    dashboard.classList.add('data-refreshing');
+    transactions.classList.add('data-refreshing');
+    waitForMobileDataFade(mobileTargets,function(){
       if(refreshSequence!==dataRefreshSequence)return;
-      dataRefreshTimer=null;
       renderAllNow();
-      // Query again after rendering: a table empty-state or a chart canvas can
-      // have changed, and each new piece must begin fully transparent.
-      animateMobileDataRefresh(dataRefreshTargets(),0,1,function(){
-        if(refreshSequence!==dataRefreshSequence)return;
+      // Keep the redrawn charts and text at opacity 0 for two real paint
+      // frames. WebKit otherwise merges the redraw with the fade-in endpoint.
+      void dashboard.offsetWidth;
+      void transactions.offsetWidth;
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          if(refreshSequence!==dataRefreshSequence)return;
+          dashboard.classList.remove('data-refreshing');
+          transactions.classList.remove('data-refreshing');
+        });
       });
     });
     return;
