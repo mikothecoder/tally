@@ -166,8 +166,8 @@
   }
   .add-tx-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center}
   .add-tx-btn svg{width:24px !important;height:24px !important;min-width:24px;min-height:24px;flex:0 0 24px;stroke-width:2.5}
-  .reset-period-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;overflow:hidden;transition:width .28s cubic-bezier(.22,.8,.2,1),flex-basis .28s cubic-bezier(.22,.8,.2,1),margin .28s cubic-bezier(.22,.8,.2,1),padding .28s cubic-bezier(.22,.8,.2,1),border-width .18s ease,opacity .18s ease,transform .28s cubic-bezier(.22,.8,.2,1)}
-  .reset-period-btn svg{width:17px;height:17px}
+  .reset-period-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;border-radius:50%!important;overflow:hidden;transition:width .28s cubic-bezier(.22,.8,.2,1),flex-basis .28s cubic-bezier(.22,.8,.2,1),margin .28s cubic-bezier(.22,.8,.2,1),padding .28s cubic-bezier(.22,.8,.2,1),border-width .18s ease,opacity .18s ease,transform .28s cubic-bezier(.22,.8,.2,1)}
+  .reset-period-btn svg{width:20px;height:20px}
   .reset-period-btn.is-hidden{width:0!important;min-width:0;flex-basis:0!important;margin-left:-10px;margin-right:-10px;padding:0!important;border-width:0;opacity:0;transform:scale(.78);pointer-events:none}
 
   .search{
@@ -756,6 +756,7 @@
     .page-actions .theme-toggle,.page-actions .add-tx-btn,.page-actions .reset-period-btn{width:52px;height:52px;min-height:52px;flex:0 0 52px;padding:0;border-radius:50%;background:var(--surface);box-shadow:none;transform:translateZ(0)}
     .page-actions .add-tx-btn.btn.primary,.page-actions .reset-period-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     .page-actions .reset-period-btn.is-hidden{margin-left:-6px;margin-right:-6px;transform:scale(.78)}
+    .page-actions .reset-period-btn svg{width:22px;height:22px}
     .page-actions .period-btn{position:relative;width:fit-content;height:52px;min-height:52px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 14px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:none;will-change:width;transition:width .6s cubic-bezier(.22,.72,.22,1);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .page-actions .period-btn svg{position:absolute;left:14px;width:14px;height:14px;transform:translateZ(0)}
     .page-actions .period-btn span{display:inline-block;max-width:none;margin-left:40px;opacity:1;overflow:hidden;text-overflow:clip;white-space:nowrap;transform:none;transition:opacity .18s ease}
@@ -4559,10 +4560,11 @@ function openDateRangeModal(){
   document.body.classList.add('date-range-open');
 }
 
-function closeDateRangeModal(applied){
+function closeDateRangeModal(applied, afterClose){
   closeModalAnimated('dateRangeModal', function(){
     document.body.classList.remove('date-range-open');
     if (!applied) toast('Date range unchanged');
+    if (afterClose) afterClose();
   });
 }
 
@@ -4651,9 +4653,10 @@ function handleDateRangeSubmit(e){
     state.activeDatePreset = null;
   }
 
-  closeDateRangeModal(true);
-  renderAll();
-  toast('Showing ' + getPeriodLabel(state.period), 'success');
+  closeDateRangeModal(true, function(){
+    renderAll();
+    toast('Showing ' + getPeriodLabel(state.period), 'success');
+  });
 }
 
 /* ---------- wiring ---------- */
