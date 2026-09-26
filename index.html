@@ -214,6 +214,9 @@
   .preset-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
   .preset-field{min-width:0}.preset-field label{display:block;margin:0 0 5px;font-size:12px;color:var(--muted)}
   .preset-field.full{grid-column:1/-1}.preset-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end}
+  .preset-type-field .settings-dropdown{width:max-content;min-width:190px;max-width:100%}
+  .preset-conditional-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .preset-conditional-fields #presetRollingField{max-width:150px}
 
   .btn{
     background:transparent;border:1px solid var(--accent);color:var(--accent);
@@ -1127,12 +1130,14 @@
                 <div class="preset-list" id="datePresetList"></div>
                 <form class="preset-form" id="datePresetForm">
                   <div class="preset-field full"><label for="datePresetName">Preset name</label><input id="datePresetName" maxlength="40" placeholder="e.g. Payday to payday" required></div>
-                  <div class="preset-field"><label for="datePresetTypeButton">Range type</label><div class="settings-dropdown"><button type="button" class="filter-trigger" id="datePresetTypeButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="repeat-2" aria-hidden="true"></i></span><span id="datePresetTypeLabel">Rolling days</span></button><div class="filter-menu" id="datePresetTypeMenu" hidden></div><input id="datePresetType" type="hidden" value="rolling"></div></div>
-                  <div class="preset-field" id="presetRollingField"><label for="datePresetDays">Days</label><input id="datePresetDays" type="number" min="1" max="3650" value="30" inputmode="numeric"></div>
-                  <div class="preset-field" id="presetFixedStartField" hidden><label for="datePresetStart">Start date</label><input id="datePresetStart" type="date"></div>
-                  <div class="preset-field" id="presetFixedEndField" hidden><label for="datePresetEnd">End date</label><input id="datePresetEnd" type="date"></div>
-                  <div class="preset-field" id="presetMonthlyStartField" hidden><label for="datePresetMonthStart">Start day</label><input id="datePresetMonthStart" type="number" min="1" max="31" value="25" inputmode="numeric"></div>
-                  <div class="preset-field" id="presetMonthlyEndField" hidden><label for="datePresetMonthEnd">End day</label><input id="datePresetMonthEnd" type="number" min="1" max="31" value="24" inputmode="numeric"></div>
+                  <div class="preset-field full preset-type-field"><label for="datePresetTypeButton">Range type</label><div class="settings-dropdown"><button type="button" class="filter-trigger" id="datePresetTypeButton" aria-expanded="false"><span class="filter-icon"><i data-lucide="repeat-2" aria-hidden="true"></i></span><span id="datePresetTypeLabel">Rolling days</span></button><div class="filter-menu" id="datePresetTypeMenu" hidden></div><input id="datePresetType" type="hidden" value="rolling"></div></div>
+                  <div class="preset-conditional-fields preset-field full">
+                    <div class="preset-field" id="presetRollingField"><label for="datePresetDays">Days</label><input id="datePresetDays" type="number" min="1" max="3650" value="30" inputmode="numeric"></div>
+                    <div class="preset-field" id="presetFixedStartField" hidden><label for="datePresetStart">Start date</label><input id="datePresetStart" type="date"></div>
+                    <div class="preset-field" id="presetFixedEndField" hidden><label for="datePresetEnd">End date</label><input id="datePresetEnd" type="date"></div>
+                    <div class="preset-field" id="presetMonthlyStartField" hidden><label for="datePresetMonthStart">Start day</label><input id="datePresetMonthStart" type="number" min="1" max="31" value="25" inputmode="numeric"></div>
+                    <div class="preset-field" id="presetMonthlyEndField" hidden><label for="datePresetMonthEnd">End day</label><input id="datePresetMonthEnd" type="number" min="1" max="31" value="24" inputmode="numeric"></div>
+                  </div>
                   <div class="preset-form-actions"><button class="btn" type="submit">Create preset</button></div>
                 </form>
               </div>
