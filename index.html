@@ -555,8 +555,8 @@
   .reck-head .big .bad-total-out{font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--muted)}
   .qbar{position:relative;height:10px;min-height:10px;max-height:10px;flex:0 0 10px;border-radius:999px;background:var(--normal);overflow:visible;display:flex;margin:12px 0 0}
   .qbar > i{display:block;height:100%;background:var(--bad);border-radius:999px 0 0 999px}
-  .qbar-alert{position:absolute;z-index:1;top:50%;left:0;width:22px;height:20px;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);color:var(--bad);pointer-events:none}
-  .qbar-alert svg{width:22px;height:20px;display:block}
+  .qbar-alert{position:absolute;z-index:1;top:50%;left:0;width:25px;height:23px;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);color:var(--bad);pointer-events:none}
+  .qbar-alert svg{width:25px;height:23px;display:block}
   .reck-divider{height:1px;background:var(--line);margin:16px 0 0;flex:0 0 auto}
   .reck-transactions{position:relative;flex:1 1 0;min-height:0;overflow:hidden;padding-right:8px}
   .reck-list{height:100%;min-height:0;overflow:auto;scrollbar-width:none}
@@ -1008,7 +1008,7 @@
               <div class="big num" id="badTotal">Rp0</div>
               <p id="badShare"></p>
             </div>
-            <div class="qbar" aria-hidden="true"><i id="qbarBad" style="width:0%"></i><span class="qbar-alert" id="qbarAlert" hidden><svg viewBox="0 0 24 22" aria-hidden="true"><path fill="currentColor" d="M12 1.5 23 20.5H1z"></path><path d="M12 7.2v6.2m0 3.05v.1" stroke="#fff" stroke-width="2.2" stroke-linecap="round"></path></svg></span></div>
+            <div class="qbar" aria-hidden="true"><i id="qbarBad" style="width:0%"></i><span class="qbar-alert" id="qbarAlert" hidden><svg viewBox="0 0 24 22" aria-hidden="true"><path fill="currentColor" d="M10.29 2.86 1.82 17A2 2 0 0 0 3.53 20h16.94A2 2 0 0 0 22.18 17L13.71 2.86a2 2 0 0 0-3.42 0Z"></path><path d="M12 8v5.7m0 3v.1" stroke="#fff" stroke-width="2.3" stroke-linecap="round"></path></svg></span></div>
             <div class="reck-divider" aria-hidden="true"></div>
             <div class="reck-transactions"><div class="reck-list" id="badTransactionsScroll"><table class="reck-table"><tbody id="badTransactionsList"></tbody></table></div><div class="reck-list-scrollbar" id="badTransactionsScrollbar" aria-hidden="true"><i></i></div><div class="reck-empty" id="reasonsEmpty" hidden>Nothing flagged bad in this period.</div></div>
           </div>
