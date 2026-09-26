@@ -553,8 +553,10 @@
   .reck-head p b{color:var(--bad);font-weight:700}
   .reck-head .big{font-size:27px;font-weight:900;letter-spacing:-.02em;color:var(--bad);margin:4px 0 0}
   .reck-head .big .bad-total-out{font-size:12.5px;font-weight:400;letter-spacing:0;color:var(--muted)}
-  .qbar{height:10px;min-height:10px;max-height:10px;flex:0 0 10px;border-radius:999px;background:var(--normal);overflow:hidden;display:flex;margin:12px 0 0}
-  .qbar i{display:block;height:100%;background:var(--bad);border-radius:999px 0 0 999px}
+  .qbar{position:relative;height:10px;min-height:10px;max-height:10px;flex:0 0 10px;border-radius:999px;background:var(--normal);overflow:visible;display:flex;margin:12px 0 0}
+  .qbar > i{display:block;height:100%;background:var(--bad);border-radius:999px 0 0 999px}
+  .qbar-flag{position:absolute;z-index:1;top:50%;left:0;width:20px;height:20px;display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%);color:var(--bad);pointer-events:none}
+  .qbar-flag svg{width:19px;height:19px;stroke-width:2.5}
   .reck-divider{height:1px;background:var(--line);margin:16px 0 0;flex:0 0 auto}
   .reck-transactions{position:relative;flex:1 1 0;min-height:0;overflow:hidden;padding-right:8px}
   .reck-list{height:100%;min-height:0;overflow:auto;scrollbar-width:none}
@@ -1006,7 +1008,7 @@
               <div class="big num" id="badTotal">Rp0</div>
               <p id="badShare"></p>
             </div>
-            <div class="qbar" aria-hidden="true"><i id="qbarBad" style="width:0%"></i></div>
+            <div class="qbar" aria-hidden="true"><i id="qbarBad" style="width:0%"></i><span class="qbar-flag" id="qbarFlag" hidden><i data-lucide="flag" aria-hidden="true"></i></span></div>
             <div class="reck-divider" aria-hidden="true"></div>
             <div class="reck-transactions"><div class="reck-list" id="badTransactionsScroll"><table class="reck-table"><tbody id="badTransactionsList"></tbody></table></div><div class="reck-list-scrollbar" id="badTransactionsScrollbar" aria-hidden="true"><i></i></div><div class="reck-empty" id="reasonsEmpty" hidden>Nothing flagged bad in this period.</div></div>
           </div>
@@ -2208,6 +2210,10 @@ function renderReckoning(){
   document.getElementById('badTotal').innerHTML='−'+rp(t.bad)+'<span class="bad-total-out">/'+rp(t.outflow)+'</span>';
   document.getElementById('badShare').innerHTML = t.outflow > 0 ? '<b>' + pct + '%</b> of total out was flagged bad.' : 'No spending in this period.';
   document.getElementById('qbarBad').style.width=pct+'%';
+  var qbarFlag=document.getElementById('qbarFlag');
+  qbarFlag.hidden=pct<=0;
+  qbarFlag.style.left=Math.max(0,Math.min(100,pct))+'%';
+  refreshIcons();
   setFilterTrigger('badSortButton','arrow-down-up',sortLabel(state.badSort),state.badSort!=='date');
   document.querySelectorAll('#badSortMenu [data-bad-sort]').forEach(function(option){ option.classList.toggle('selected',option.dataset.badSort===state.badSort); });
 
