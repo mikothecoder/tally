@@ -2045,7 +2045,8 @@ var heroDashedGrid = {
     var area = chart.chartArea;
     var ctx = chart.ctx;
     ctx.save();
-    ctx.strokeStyle = themeColor('--line');
+    ctx.strokeStyle = themeColor('--muted');
+    ctx.globalAlpha = .5;
     ctx.lineWidth = 1.5;
     ctx.lineCap = 'round';
     ctx.setLineDash([1, 22]);
@@ -2065,7 +2066,8 @@ var categoryDashedGrid = {
   beforeDatasetsDraw: function(chart){
     var area = chart.chartArea, ctx = chart.ctx;
     ctx.save();
-    ctx.strokeStyle = themeColor('--line');
+    ctx.strokeStyle = themeColor('--muted');
+    ctx.globalAlpha = .5;
     ctx.lineWidth = 1.5;
     ctx.lineCap = 'round';
     ctx.setLineDash([1, 22]);
@@ -2079,7 +2081,7 @@ var categoryDashedGrid = {
 
 var balanceDashedGrid = { id:'balanceDashedGrid', beforeDatasetsDraw:function(chart){
   var area=chart.chartArea, ctx=chart.ctx;
-  ctx.save(); ctx.strokeStyle=themeColor('--line'); ctx.lineWidth=1.5; ctx.lineCap='round'; ctx.setLineDash([1,22]);
+  ctx.save(); ctx.strokeStyle=themeColor('--muted'); ctx.globalAlpha=.5; ctx.lineWidth=1.5; ctx.lineCap='round'; ctx.setLineDash([1,22]);
   for(var i=0;i<5;i++){var py=area.top+area.height*i/4;ctx.beginPath();ctx.moveTo(area.left,py);ctx.lineTo(area.right,py);ctx.stroke();} ctx.restore();
 } };
 
