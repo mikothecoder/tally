@@ -1960,6 +1960,7 @@ function renderPeriods(){
   var lbl = document.getElementById('periodLabel');
   var periodButton=document.getElementById('periodBtn'), resetButton=document.getElementById('resetPeriodBtn');
   var isDefault=!!state.period&&state.period===defaultPeriod();
+  var resetMotionDuration=isMobileActionDock() ? 650 : 460;
   var previousPeriodWidth=periodButton&&periodButton.getBoundingClientRect().width;
   if (lbl){
     lbl.textContent = getPeriodLabel(state.period);
@@ -1978,7 +1979,7 @@ function renderPeriods(){
       if(dock)dock.classList.remove('has-period-reset');
       syncMobileActionDockWidth(true);
       var themeMotion=!isMobileActionDock()&&themeButton&&themeButton.animate([{transform:'translateX(0)'},{transform:'translateX('+currentWidth+'px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
-      var exitMotion=resetButton.animate([{width:currentWidth+'px',flexBasis:currentWidth+'px',marginLeft:'0px',marginRight:'0px',opacity:1,transform:'translateX(0)'},{width:'0px',flexBasis:'0px',marginLeft:hiddenMargin,marginRight:hiddenMargin,opacity:0,transform:'translateX(12px)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+      var exitMotion=resetButton.animate([{width:currentWidth+'px',flexBasis:currentWidth+'px',marginLeft:'0px',marginRight:'0px',opacity:1,transform:'translateX(0)'},{width:'0px',flexBasis:'0px',marginLeft:hiddenMargin,marginRight:hiddenMargin,opacity:0,transform:'translateX(12px)'}],{duration:resetMotionDuration,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
       exitMotion.onfinish=function(){
         resetButton.classList.add('is-hidden');
         delete resetButton.dataset.hiding;
@@ -1995,7 +1996,7 @@ function renderPeriods(){
       resetButton.style.transform='translateX(12px)';
       void resetButton.offsetWidth;
       requestAnimationFrame(function(){
-        var enterMotion=resetButton.animate([{width:'0px',flexBasis:'0px',marginLeft:startingMargin,marginRight:startingMargin,opacity:0,transform:'translateX(12px)'},{width:targetWidth+'px',flexBasis:targetWidth+'px',marginLeft:'0px',marginRight:'0px',opacity:1,transform:'translateX(0)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+        var enterMotion=resetButton.animate([{width:'0px',flexBasis:'0px',marginLeft:startingMargin,marginRight:startingMargin,opacity:0,transform:'translateX(12px)'},{width:targetWidth+'px',flexBasis:targetWidth+'px',marginLeft:'0px',marginRight:'0px',opacity:1,transform:'translateX(0)'}],{duration:resetMotionDuration,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
         enterMotion.onfinish=function(){
           resetButton.style.opacity='';
           resetButton.style.transform='';
