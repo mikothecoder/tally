@@ -423,9 +423,9 @@
     border-radius:var(--radius);padding:20px;
   }
   /* Date-range refresh: keep layout stable while the data swaps underneath. */
-  #dashboardPage .stat-cards,#dashboardPage .daily-spending-card,#dashboardPage .reck-card,#dashboardPage .grid-even > .panel-card,#transactionsPage .txns-card > table,#transactionsPage .txns-card > .table-empty,#transactionsPage .txns-card > .count-note{transition:opacity .2s cubic-bezier(.22,.8,.2,1)}
-  #dashboardPage.data-refreshing .stat-cards,#dashboardPage.data-refreshing .daily-spending-card,#dashboardPage.data-refreshing .reck-card,#dashboardPage.data-refreshing .grid-even > .panel-card,#transactionsPage.data-refreshing .txns-card > table,#transactionsPage.data-refreshing .txns-card > .table-empty,#transactionsPage.data-refreshing .txns-card > .count-note{opacity:0;pointer-events:none}
-  @media (prefers-reduced-motion:reduce){#dashboardPage .stat-cards,#dashboardPage .daily-spending-card,#dashboardPage .reck-card,#dashboardPage .grid-even > .panel-card,#transactionsPage .txns-card > table,#transactionsPage .txns-card > .table-empty,#transactionsPage .txns-card > .count-note{transition:none}}
+  #dashboardPage .stat-card .stat-body,#dashboardPage .daily-spending-card .burn,#dashboardPage .daily-spending-card .chart-box,#dashboardPage .daily-spending-card .legend,#dashboardPage .reck-head .big,#dashboardPage .reck-head p,#dashboardPage .reck-card .qbar,#dashboardPage .reck-card .reck-divider,#dashboardPage .reck-card .reck-transactions,#dashboardPage .grid-even > .panel-card .sub,#dashboardPage .grid-even > .panel-card .chart-box,#dashboardPage .grid-even > .panel-card .legend,#transactionsPage .txns-card > table,#transactionsPage .txns-card > .table-empty,#transactionsPage .txns-card > .count-note{transition:opacity .24s cubic-bezier(.22,.8,.2,1)}
+  #dashboardPage.data-refreshing .stat-card .stat-body,#dashboardPage.data-refreshing .daily-spending-card .burn,#dashboardPage.data-refreshing .daily-spending-card .chart-box,#dashboardPage.data-refreshing .daily-spending-card .legend,#dashboardPage.data-refreshing .reck-head .big,#dashboardPage.data-refreshing .reck-head p,#dashboardPage.data-refreshing .reck-card .qbar,#dashboardPage.data-refreshing .reck-card .reck-divider,#dashboardPage.data-refreshing .reck-card .reck-transactions,#dashboardPage.data-refreshing .grid-even > .panel-card .sub,#dashboardPage.data-refreshing .grid-even > .panel-card .chart-box,#dashboardPage.data-refreshing .grid-even > .panel-card .legend,#transactionsPage.data-refreshing .txns-card > table,#transactionsPage.data-refreshing .txns-card > .table-empty,#transactionsPage.data-refreshing .txns-card > .count-note{opacity:0;pointer-events:none}
+  @media (prefers-reduced-motion:reduce){#dashboardPage .stat-card .stat-body,#dashboardPage .daily-spending-card .burn,#dashboardPage .daily-spending-card .chart-box,#dashboardPage .daily-spending-card .legend,#dashboardPage .reck-head .big,#dashboardPage .reck-head p,#dashboardPage .reck-card .qbar,#dashboardPage .reck-card .reck-divider,#dashboardPage .reck-card .reck-transactions,#dashboardPage .grid-even > .panel-card .sub,#dashboardPage .grid-even > .panel-card .chart-box,#dashboardPage .grid-even > .panel-card .legend,#transactionsPage .txns-card > table,#transactionsPage .txns-card > .table-empty,#transactionsPage .txns-card > .count-note{transition:none}}
   .card h3{font-size:14.5px;font-weight:700;margin-bottom:4px}
   .card p.sub,.modal-card p.sub{color:var(--muted);font-size:12px;margin-bottom:14px}
 
@@ -4782,6 +4782,10 @@ function renderAll(animateDataRefresh){
   dataRefreshTimer=setTimeout(function(){
     dataRefreshTimer=null;
     renderAllNow();
+    // Ensure mobile Safari/Chrome paint the new data at opacity 0 before
+    // removing the class; otherwise they coalesce both states into a flash.
+    void dashboard.offsetWidth;
+    void transactions.offsetWidth;
     requestAnimationFrame(function(){
       requestAnimationFrame(function(){
         dashboard.classList.remove('data-refreshing');
