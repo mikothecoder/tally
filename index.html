@@ -1516,6 +1516,7 @@ var state = {
   balanceSeriesMode: 'day',
   defaultDateRange: 'thisMonth',
   datePresets: [],
+  activeDatePreset: null,
   balanceShowAll: true,
   balanceAccounts: [],
   collapsedGroups: {},
@@ -1774,7 +1775,7 @@ function chartDateRange(periodKey){
     var parts = key.split('-'); var y = Number(parts[0]), m = Number(parts[1]) - 1;
     start = new Date(y, m, 1); end = new Date(y, m + 1, 0);
   }
-  if (end > today && key.indexOf('custom:') !== 0) end = today;
+  if (end > today) end = today;
   if (end < start) return [];
   var dates = [], cursor = new Date(start);
   while (cursor <= end){ dates.push(localISO(cursor)); cursor.setDate(cursor.getDate() + 1); }
@@ -1828,6 +1829,10 @@ function renderBalanceAccountFilter(){
 
 /* ---------- rendering: header / periods ---------- */
 function getPeriodLabel(periodKey){
+  if(periodKey===state.period && state.activeDatePreset){
+    var activeSavedPreset=state.datePresets.filter(function(p){return p.id===state.activeDatePreset;})[0];
+    if(activeSavedPreset && presetPeriod(activeSavedPreset)===periodKey)return activeSavedPreset.name;
+  }
   if (!periodKey || periodKey === currentYM()) return 'Month';
   if (periodKey === 'all') return 'All time';
   if (periodKey.indexOf('y-') === 0) return periodKey.slice(2) === String(new Date().getFullYear()) ? 'Year' : periodKey.slice(2);
@@ -1899,6 +1904,7 @@ function normalizeDatePresets(value){
 function applyDefaultDateRange(){
   var id=dateRangeId(state.defaultDateRange), preset=state.datePresets.filter(function(p){return p.id===id;})[0];
   state.period=preset ? presetPeriod(preset) : periodForBuiltin(id);
+  state.activeDatePreset=preset ? preset.id : null;
 }
 
 function renderPeriods(){
@@ -2311,6 +2317,7 @@ function applyDailyBarRange(chart, index){
   var bucket = (chart.$dailySeries || [])[index];
   if (!bucket || !bucket.start || !bucket.end) return;
   state.period = 'custom:' + bucket.start + ':' + bucket.end;
+  state.activeDatePreset = null;
   renderAll();
   toast('Showing ' + getPeriodLabel(state.period));
 }
@@ -4368,6 +4375,7 @@ function renderDateRangeSelection(){
   document.getElementById('rangeEndTrigger').classList.toggle('active', dateRangeTarget === 'end');
 }
 function selectDateRangeDay(iso){
+  state.activeDatePreset = null;
   var start = document.getElementById('rangeStartDate').value;
   document.querySelectorAll('#dateRangePresets button').forEach(function(b){ b.classList.remove('on'); });
   if (dateRangeTarget === 'start' || !start){
@@ -4386,6 +4394,7 @@ function selectDateRangeDay(iso){
   renderDateRangeCalendar();
 }
 function setDraggedDateRange(first, last){
+  state.activeDatePreset = null;
   document.querySelectorAll('#dateRangePresets button').forEach(function(b){ b.classList.remove('on'); });
   document.getElementById('rangeStartDate').value = first < last ? first : last;
   document.getElementById('rangeEndDate').value = first < last ? last : first;
@@ -4493,6 +4502,7 @@ function closeDateRangeModal(applied){
 }
 
 function applyPreset(preset){
+  state.activeDatePreset = null;
   var today = new Date();
   var start = null, end = today;
   if (preset === '7d'){
@@ -4560,6 +4570,7 @@ function handleDateRangeSubmit(e){
   var activePreset = document.querySelector('#dateRangePresets button.on');
   var presetKey = activePreset ? activePreset.dataset.preset : null;
   var customPresetId = activePreset ? activePreset.dataset.customPreset : null;
+  state.activeDatePreset = null;
   if (presetKey === 'thisMonth'){
     state.period = currentYM();
   } else if (presetKey === 'thisYear'){
@@ -4569,8 +4580,10 @@ function handleDateRangeSubmit(e){
   } else if(customPresetId){
     var savedPreset=state.datePresets.filter(function(p){return p.id===customPresetId;})[0];
     state.period=savedPreset ? presetPeriod(savedPreset) : 'custom:' + start + ':' + end;
+    state.activeDatePreset=savedPreset ? savedPreset.id : null;
   } else {
     state.period = 'custom:' + start + ':' + end;
+    state.activeDatePreset = null;
   }
 
   closeDateRangeModal(true);
