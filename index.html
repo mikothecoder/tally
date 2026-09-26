@@ -127,8 +127,9 @@
   .action-border-trace{display:none;position:absolute;z-index:3;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);overflow:visible;pointer-events:none}
   .page-actions-right > button > svg.action-border-trace{position:absolute;inset:-1px;width:calc(100% + 2px)!important;height:calc(100% + 2px)!important;min-width:0;min-height:0;flex:none}
   .action-border-trace rect{fill:none;stroke:var(--line);stroke-width:1.25;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;vector-effect:non-scaling-stroke;transition:stroke-dashoffset 1.2s cubic-bezier(.22,.8,.2,1)}
+  body:not(.light) .action-border-trace rect{stroke:rgba(255,255,255,.28)}
   @media (min-width:721px) and (min-height:501px){
-    body:not(.light) .page-actions-right > .theme-toggle,body:not(.light) .page-actions-right > .period-btn{position:relative;border-color:transparent}
+    body:not(.light) .page-actions-right > .theme-toggle,body:not(.light) .page-actions-right > .period-btn{position:relative}
     body:not(.light) .page-actions-right > .period-btn.non-default{border-color:var(--accent)}
     body:not(.light) .page-actions-right > button .action-border-trace{display:block}
     body:not(.light) .page-actions.scrolled .page-actions-right > button .action-border-trace rect{stroke-dashoffset:0}
