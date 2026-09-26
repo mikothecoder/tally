@@ -684,7 +684,7 @@
     thead th:nth-child(5),tbody td.account{display:none}
   }
   @media (max-width:720px), (max-height:500px) and (orientation:landscape){
-    body.date-range-open,body.mobile-filters-open{overflow:hidden;overscroll-behavior:none}
+    body.date-range-open,body.mobile-filters-open,body.transaction-sheet-open{overflow:hidden;overscroll-behavior:none}
     /* Two compact columns keep all four summaries visible without horizontal scrolling. */
     .stat-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
     .stat-cards .stat-card{min-width:0}
@@ -3875,12 +3875,14 @@ function openAddModal(){
   Object.keys(pickerConfigs).forEach(syncPickerFieldIcon);
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
+  document.body.classList.add('transaction-sheet-open');
   var addCard = document.getElementById('addForm');
   addCard.scrollTop = 0;
   requestAnimationFrame(lockDesktopAddModalHeight);
 }
 function closeAddModal(discarded){
   closeModalAnimated('addModal', function(){
+    document.body.classList.remove('transaction-sheet-open');
     var card = document.querySelector('#addModal .modal-card');
     card.style.minHeight = '';
     card.style.height = '';
@@ -3955,6 +3957,7 @@ function openTransactionModal(t){
   Object.keys(pickerConfigs).forEach(syncPickerFieldIcon);
   fillCategoryList();
   document.getElementById('addModal').hidden = false;
+  document.body.classList.add('transaction-sheet-open');
   var addCard = document.getElementById('addForm');
   addCard.scrollTop = 0;
   requestAnimationFrame(lockDesktopAddModalHeight);
