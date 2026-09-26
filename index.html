@@ -769,6 +769,8 @@
     .page-actions .period-btn svg{position:absolute;left:17px;width:16px;height:16px;transform:translateZ(0)}
     .page-actions .period-btn span{display:inline-block;max-width:none;margin-left:46px;opacity:1;overflow:hidden;text-overflow:clip;white-space:nowrap;transform:none;transition:opacity .18s ease}
     .page-actions .theme-toggle,.page-actions .reset-period-btn,.page-actions .period-btn{transition:width .46s cubic-bezier(.22,.8,.2,1),flex-basis .46s cubic-bezier(.22,.8,.2,1),margin .46s cubic-bezier(.22,.8,.2,1),padding .46s cubic-bezier(.22,.8,.2,1),opacity .3s ease,transform .46s cubic-bezier(.22,.8,.2,1)}
+    /* Keep reset's circle rigid; it only ever slides and fades. */
+    .page-actions .reset-period-btn{transition:opacity .3s ease,transform .46s cubic-bezier(.22,.8,.2,1)}
     .page-actions.mobile-actions-collapsed .theme-toggle{opacity:0;transform:translateX(180px);pointer-events:none}
     .page-actions.mobile-actions-collapsed .reset-period-btn:not(.is-hidden){opacity:0;transform:translateX(120px);pointer-events:none}
     .page-actions.mobile-actions-collapsed .period-btn{opacity:0;transform:translateX(60px);pointer-events:none}
@@ -1981,8 +1983,11 @@ function animateMobileActionPositions(before){
       if(!el||!rect||item.width<8||rect.width<8)return;
       var distance=item.left-rect.left;
       if(Math.abs(distance)<1)return;
-      var motion=el.animate([{translate:distance+'px 0'},{translate:'0 0'}],{duration:650,easing:'cubic-bezier(.22,.8,.2,1)'});
-      motion.onfinish=function(){motion.cancel();};
+      if(el._positionMotion)el._positionMotion.cancel();
+      // Hold the completed zero-translate state. Cancelling exactly on the
+      // final frame was briefly restoring the old layout, then snapping back.
+      var motion=el.animate([{translate:distance+'px 0'},{translate:'0 0'}],{duration:650,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+      el._positionMotion=motion;
     });
   });
 }
