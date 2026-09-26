@@ -3928,9 +3928,20 @@ function fetchData(isRefresh, isRetry){
 
       document.getElementById('errorPanel').hidden = true;
       document.getElementById('app').hidden = false;
-      renderAll();
-      requestAnimationFrame(function(){ updatePageNavIndicator(true); });
-      document.getElementById('splash').classList.add('hide');
+      requestAnimationFrame(function(){
+        requestAnimationFrame(function(){
+          renderAll();
+          updatePageNavIndicator(true);
+          requestAnimationFrame(function(){
+            if(charts.hero) charts.hero.resize();
+            if(charts.balance) charts.balance.resize();
+            if(charts.cat) charts.cat.resize();
+            syncBalanceChartScrollbar(false);
+            syncDailyChartScrollbar(false);
+          });
+          document.getElementById('splash').classList.add('hide');
+        });
+      });
     })
     .catch(function(err){
       var msg = (err && err.message) ? err.message : 'Something went wrong reading Gagtally.';
