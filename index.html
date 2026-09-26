@@ -1963,11 +1963,34 @@ function animatePeriodWidth(periodButton, firstWidth){
   });
 }
 
+function captureMobileActionPositions(){
+  if(!isMobileActionDock())return null;
+  return ['themeToggle','resetPeriodBtn','periodBtn'].map(function(id){
+    var el=document.getElementById(id), rect=el&&el.getBoundingClientRect();
+    return rect ? {id:id,left:rect.left,width:rect.width} : null;
+  }).filter(Boolean);
+}
+
+function animateMobileActionPositions(before){
+  if(!before)return;
+  requestAnimationFrame(function(){
+    before.forEach(function(item){
+      var el=document.getElementById(item.id), rect=el&&el.getBoundingClientRect();
+      if(!el||!rect||item.width<8||rect.width<8)return;
+      var distance=item.left-rect.left;
+      if(Math.abs(distance)<1)return;
+      var motion=el.animate([{translate:distance+'px 0'},{translate:'0 0'}],{duration:650,easing:'cubic-bezier(.22,.8,.2,1)'});
+      motion.onfinish=function(){motion.cancel();};
+    });
+  });
+}
+
 function renderPeriods(){
   var lbl = document.getElementById('periodLabel');
   var periodButton=document.getElementById('periodBtn'), resetButton=document.getElementById('resetPeriodBtn');
   var isDefault=!!state.period&&state.period===defaultPeriod();
   var resetMotionDuration=isMobileActionDock() ? 650 : 460;
+  var mobileActionPositions=captureMobileActionPositions();
   var previousPeriodWidth=periodButton&&periodButton.getBoundingClientRect().width;
   if (lbl){
     lbl.textContent = getPeriodLabel(state.period);
@@ -2019,6 +2042,7 @@ function renderPeriods(){
     document.querySelector('.page-actions').classList.toggle('has-period-reset',!isDefault);
     syncMobileActionDockWidth(true);
   }
+  animateMobileActionPositions(mobileActionPositions);
 }
 function isMobileActionDock(){
   return window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches;
