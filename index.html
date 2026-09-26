@@ -124,6 +124,15 @@
   .page-nav.scrolled{box-shadow:var(--page-nav-shadow)}
   body:not(.light) .page-nav.scrolled{border-color:transparent;box-shadow:none}
   @media (prefers-reduced-motion:reduce){.page-nav-trace rect{transition:none}}
+  .action-border-trace{display:none;position:absolute;z-index:3;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);overflow:visible;pointer-events:none}
+  .action-border-trace rect{fill:none;stroke:var(--line);stroke-width:1.25;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;vector-effect:non-scaling-stroke;transition:stroke-dashoffset 1.2s cubic-bezier(.22,.8,.2,1)}
+  @media (min-width:721px) and (min-height:501px){
+    body:not(.light) .page-actions-right > button{position:relative;border-color:transparent}
+    body:not(.light) .page-actions-right > .period-btn.non-default{border-color:var(--accent)}
+    body:not(.light) .page-actions-right > button .action-border-trace{display:block}
+    body:not(.light) .page-actions.scrolled .page-actions-right > button .action-border-trace rect{stroke-dashoffset:0}
+  }
+  @media (prefers-reduced-motion:reduce){.action-border-trace rect{transition:none}}
   .desktop-page-nav{position:absolute;top:50%;left:50%;flex:0 0 390px;width:390px;margin:0;transform:translate(-50%,-50%)}
   .page-actions-right{margin-left:auto}
   .page-actions .settings-trigger,.page-actions .profile-trigger{display:none}
@@ -931,16 +940,18 @@
         </nav>
         <div class="page-actions-right">
           <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">
+            <svg class="action-border-trace" aria-hidden="true"><rect pathLength="100"></rect></svg>
             <i data-lucide="sun" aria-hidden="true"></i>
           </button>
-          <button class="btn primary reset-period-btn is-hidden" id="resetPeriodBtn" type="button" aria-label="Reset to default date range" title="Reset to default date range" aria-hidden="true" disabled><i data-lucide="rotate-ccw" aria-hidden="true"></i></button>
+          <button class="btn primary reset-period-btn is-hidden" id="resetPeriodBtn" type="button" aria-label="Reset to default date range" title="Reset to default date range" aria-hidden="true" disabled><svg class="action-border-trace" aria-hidden="true"><rect pathLength="100"></rect></svg><i data-lucide="rotate-ccw" aria-hidden="true"></i></button>
           <button class="period-btn" id="periodBtn" type="button" aria-label="Select date range">
+            <svg class="action-border-trace" aria-hidden="true"><rect pathLength="100"></rect></svg>
             <i data-lucide="calendar-days" aria-hidden="true"></i>
             <span id="periodLabel">Loading…</span>
           </button>
           <button class="settings-trigger" id="settingsTrigger" type="button" aria-label="Open settings" title="Settings"><i data-lucide="settings" aria-hidden="true"></i></button>
           <button class="profile-trigger" id="profileTrigger" type="button" aria-label="Open settings"><span class="profile-avatar profile-placeholder" id="profileAvatar"><i data-lucide="user-round" aria-hidden="true"></i></span></button>
-          <button class="btn primary add-tx-btn" id="addTxBtn" type="button" aria-label="Add transaction" title="Add transaction"><i data-lucide="plus" aria-hidden="true"></i></button>
+          <button class="btn primary add-tx-btn" id="addTxBtn" type="button" aria-label="Add transaction" title="Add transaction"><svg class="action-border-trace" aria-hidden="true"><rect pathLength="100"></rect></svg><i data-lucide="plus" aria-hidden="true"></i></button>
         </div>
       </div>
       <nav class="page-nav mobile-page-nav" id="mobilePageNav" aria-label="Pages">
@@ -3822,20 +3833,30 @@ function setProfileIdentity(name, avatarUrl){
 
 var activePage = 'overview';
 var pageTransitionTimer = null;
+function sizeBorderTrace(trace){
+  var traceRect=trace&&trace.querySelector('rect');
+  if(!traceRect||!trace.clientWidth||!trace.clientHeight)return;
+  var traceInset=.625;
+  traceRect.setAttribute('x',traceInset);
+  traceRect.setAttribute('y',traceInset);
+  traceRect.setAttribute('width',Math.max(0,trace.clientWidth-traceInset*2));
+  traceRect.setAttribute('height',Math.max(0,trace.clientHeight-traceInset*2));
+  traceRect.setAttribute('rx',Math.max(0,(trace.clientHeight-traceInset*2)/2));
+}
+var actionBorderResizeObserver=null;
+function initActionBorderTraces(){
+  var buttons=Array.prototype.slice.call(document.querySelectorAll('.page-actions-right > button .action-border-trace')).map(function(trace){return trace.parentElement;});
+  buttons.forEach(function(button){sizeBorderTrace(button.querySelector('.action-border-trace'));});
+  if(typeof ResizeObserver==='undefined')return;
+  actionBorderResizeObserver=new ResizeObserver(function(entries){
+    entries.forEach(function(entry){sizeBorderTrace(entry.target.querySelector('.action-border-trace'));});
+  });
+  buttons.forEach(function(button){actionBorderResizeObserver.observe(button);});
+}
 function updatePageNavIndicator(immediate){
   document.querySelectorAll('.page-nav').forEach(function(nav){
     var trace = nav.querySelector('.page-nav-trace');
-    var traceRect = trace && trace.querySelector('rect');
-    if(traceRect && trace.clientWidth && trace.clientHeight){
-      // Half the 1.25px stroke stays inside the SVG; the other half reaches
-      // the selector's true outer edge without being clipped.
-      var traceInset=.625;
-      traceRect.setAttribute('x',traceInset);
-      traceRect.setAttribute('y',traceInset);
-      traceRect.setAttribute('width',Math.max(0,trace.clientWidth-traceInset*2));
-      traceRect.setAttribute('height',Math.max(0,trace.clientHeight-traceInset*2));
-      traceRect.setAttribute('rx',Math.max(0,(trace.clientHeight-traceInset*2)/2));
-    }
+    sizeBorderTrace(trace);
     var indicator = nav.querySelector('.page-nav-indicator');
     var active = nav.querySelector('[data-page].on');
     if (!indicator || !active || !active.offsetWidth) return;
@@ -5413,6 +5434,7 @@ function wire(){
 
 applyTheme(storedTheme(), false);
 wire();
+initActionBorderTraces();
 requestAnimationFrame(function(){ updatePageNavIndicator(true); });
 window.addEventListener('resize', function(){
   updatePageNavIndicator(true);
