@@ -1991,10 +1991,17 @@ function renderPeriods(){
       resetButton.classList.remove('is-hidden');
       resetButton.disabled=false;resetButton.setAttribute('aria-hidden','false');
       if(dock)dock.classList.add('has-period-reset');
-      var enterMotion=resetButton.animate([{width:'0px',flexBasis:'0px',marginLeft:startingMargin,marginRight:startingMargin,opacity:0,transform:'translateX(12px)'},{width:targetWidth+'px',flexBasis:targetWidth+'px',marginLeft:'0px',marginRight:'0px',opacity:1,transform:'translateX(0)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
-      enterMotion.onfinish=function(){
-        enterMotion.cancel();
-      };
+      resetButton.style.opacity='0';
+      resetButton.style.transform='translateX(12px)';
+      void resetButton.offsetWidth;
+      requestAnimationFrame(function(){
+        var enterMotion=resetButton.animate([{width:'0px',flexBasis:'0px',marginLeft:startingMargin,marginRight:startingMargin,opacity:0,transform:'translateX(12px)'},{width:targetWidth+'px',flexBasis:targetWidth+'px',marginLeft:'0px',marginRight:'0px',opacity:1,transform:'translateX(0)'}],{duration:460,easing:'cubic-bezier(.22,.8,.2,1)',fill:'both'});
+        enterMotion.onfinish=function(){
+          resetButton.style.opacity='';
+          resetButton.style.transform='';
+          enterMotion.cancel();
+        };
+      });
     }else if(resetButton.dataset.hiding!=='true'){
       resetButton.classList.toggle('is-hidden',isDefault);resetButton.disabled=isDefault;resetButton.setAttribute('aria-hidden',String(isDefault));
       if(dock)dock.classList.toggle('has-period-reset',!isDefault);
