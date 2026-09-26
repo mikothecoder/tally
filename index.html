@@ -3766,6 +3766,7 @@ function openPage(page){
   activePage = page;
   if (page === 'overview') requestAnimationFrame(syncReckCardHeight);
   pageTransitionTimer = setTimeout(function(){
+    window.scrollTo(0, 0);
     incoming.classList.remove('page-awaiting');
     incoming.classList.add('page-entering');
     pageTransitionTimer = setTimeout(function(){
