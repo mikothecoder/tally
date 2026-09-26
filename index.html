@@ -117,8 +117,8 @@
   .page-nav button.page-nav-leaving{color:var(--muted);transition:none}
   .page-nav button.page-nav-entering{color:var(--surface);transition:none}
   .page-nav-indicator{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:0;border-radius:var(--radius-pill);background:var(--ink);transform:translate3d(0,0,0);will-change:transform}
-  .page-nav-trace{position:absolute;z-index:3;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-  .page-nav-trace rect{fill:none;stroke:transparent;stroke-width:1.25;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;vector-effect:non-scaling-stroke;transition:stroke-dashoffset .82s cubic-bezier(.22,.8,.2,1),stroke .2s ease}
+  .page-nav-trace{position:absolute;z-index:3;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);overflow:visible;pointer-events:none}
+  .page-nav-trace rect{fill:none;stroke:transparent;stroke-width:1.25;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;vector-effect:non-scaling-stroke;transition:stroke-dashoffset 1.2s cubic-bezier(.22,.8,.2,1),stroke .2s ease}
   body:not(.light) .page-nav-trace rect{stroke:var(--line)}
   body:not(.light) .page-nav.scrolled .page-nav-trace rect{stroke-dashoffset:0}
   .page-nav.scrolled{box-shadow:var(--page-nav-shadow)}
@@ -3824,14 +3824,17 @@ var activePage = 'overview';
 var pageTransitionTimer = null;
 function updatePageNavIndicator(immediate){
   document.querySelectorAll('.page-nav').forEach(function(nav){
-    var traceRect = nav.querySelector('.page-nav-trace rect');
-    if(traceRect && nav.clientWidth && nav.clientHeight){
-      var traceInset=.75;
+    var trace = nav.querySelector('.page-nav-trace');
+    var traceRect = trace && trace.querySelector('rect');
+    if(traceRect && trace.clientWidth && trace.clientHeight){
+      // Half the 1.25px stroke stays inside the SVG; the other half reaches
+      // the selector's true outer edge without being clipped.
+      var traceInset=.625;
       traceRect.setAttribute('x',traceInset);
       traceRect.setAttribute('y',traceInset);
-      traceRect.setAttribute('width',Math.max(0,nav.clientWidth-traceInset*2));
-      traceRect.setAttribute('height',Math.max(0,nav.clientHeight-traceInset*2));
-      traceRect.setAttribute('rx',Math.max(0,(nav.clientHeight-traceInset*2)/2));
+      traceRect.setAttribute('width',Math.max(0,trace.clientWidth-traceInset*2));
+      traceRect.setAttribute('height',Math.max(0,trace.clientHeight-traceInset*2));
+      traceRect.setAttribute('rx',Math.max(0,(trace.clientHeight-traceInset*2)/2));
     }
     var indicator = nav.querySelector('.page-nav-indicator');
     var active = nav.querySelector('[data-page].on');
