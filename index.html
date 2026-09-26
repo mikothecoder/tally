@@ -713,7 +713,7 @@
     .stat-card{padding:14px}
     .stat-value{font-size:18px}
     .daily-spending-card{padding:22px 20px 20px}
-    .reck-card{height:auto;max-height:374px}
+    .reck-card{height:374px}
     .reck-card .qbar{height:72px}
     .range-selected-date input{font-size:16px;height:22px;line-height:22px}
     .grid-even > .panel-card{padding:22px 20px 20px}
@@ -4635,18 +4635,6 @@ function syncReckCardHeight(){
   if(!primary||!reck)return;
   if(window.matchMedia('(min-width:1001px)').matches&&!dashboard.hidden&&primary.offsetHeight>0){
     reck.style.height=primary.offsetHeight+'px';
-    syncBadTransactionsScrollbar(false);
-  } else if(!dashboard.hidden&&window.matchMedia('(max-width:720px), (max-height:500px) and (orientation:landscape)').matches){
-    var transactionsArea=document.querySelector('.reck-transactions'), transactionList=document.getElementById('badTransactionsScroll');
-    reck.style.height='auto';
-    reck.style.maxHeight='none';
-    transactionsArea.style.flex='0 0 auto';
-    transactionList.style.height='auto';
-    var naturalHeight=reck.scrollHeight;
-    transactionsArea.style.flex='';
-    transactionList.style.height='';
-    reck.style.maxHeight='';
-    reck.style.height=Math.min(374,naturalHeight)+'px';
     syncBadTransactionsScrollbar(false);
   } else reck.style.height='';
 }
