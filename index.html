@@ -4051,6 +4051,10 @@ function fetchData(isRefresh, isRetry){
       };
 
       document.getElementById('errorPanel').hidden = true;
+      // The profile and its default period are already loaded at this point.
+      // Set the real label before revealing the app so the HTML placeholder
+      // never appears for a frame, especially on mobile Safari.
+      document.getElementById('periodLabel').textContent = getPeriodLabel(state.period);
       document.getElementById('app').hidden = false;
       requestAnimationFrame(function(){
         requestAnimationFrame(function(){
