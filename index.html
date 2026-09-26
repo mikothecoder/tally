@@ -2082,8 +2082,9 @@ var balanceDashedGrid = { id:'balanceDashedGrid', beforeDatasetsDraw:function(ch
 
 var balanceHoverLine = { id:'balanceHoverLine', afterDraw:function(chart){
   var active=chart.tooltip && chart.tooltip.getActiveElements(); if(!active || !active.length) return;
-  var area=chart.chartArea, x=active[0].element.x, ctx=chart.ctx;
-  ctx.save();ctx.strokeStyle=themeColor('--muted');ctx.globalAlpha=.7;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x,area.top);ctx.lineTo(x,area.bottom);ctx.stroke();ctx.restore();
+  var area=chart.chartArea, index=active[0].index, point=chart.getDatasetMeta(0).data[index], x=point.x, ctx=chart.ctx, accent=themeColor('--accent');
+  ctx.save();ctx.strokeStyle=accent;ctx.globalAlpha=.75;ctx.lineWidth=1;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(x,area.top);ctx.lineTo(x,area.bottom);ctx.stroke();
+  ctx.globalAlpha=1;ctx.fillStyle=accent;ctx.beginPath();ctx.arc(point.x,point.y,4,0,Math.PI*2);ctx.fill();ctx.restore();
 } };
 
 function renderFrozenBalanceYAxis(chart){
