@@ -758,7 +758,6 @@
     .mobile-filter-global-action svg{width:15px;height:15px}
     .filter-drawer-actions{display:flex;justify-content:flex-end;gap:9px;flex:0 0 auto;padding-top:12px;border-top:1px solid var(--line)}
     .filter-drawer-actions .btn{min-height:38px}
-    @media (hover:hover){.mobile-filter-choice:hover{background:var(--accent-soft-hover);border-radius:8px}}
   }
 
   @media (max-width:1000px){
@@ -984,6 +983,9 @@
   }
   @media (max-width:720px){.reck-card .qbar{height:10px;min-height:10px;max-height:10px;flex-basis:10px}}
   /* One option shape and hover treatment across every dropdown. */
+  .mobile-filter-choice{width:100%;margin:0;padding:10px 12px;border-radius:8px;background:transparent;cursor:pointer;transition:background-color .18s ease}
+  @media (hover:hover){.mobile-filter-choice:hover{background:var(--control-hover)}}
+  .mobile-filter-choice:focus-within{background:var(--control-hover)}
   .category-menu,.filter-menu{padding:5px}
   :is(.category-menu,.filter-menu) > :is(.category-option,.filter-row),
   :is(.category-menu,.filter-menu) > .category-option.selected,
