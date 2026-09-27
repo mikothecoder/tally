@@ -819,8 +819,8 @@
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
     .page-actions-left,.page-actions-right{gap:8px}
     .desktop-page-nav{display:none}
-    .mobile-page-nav{display:flex;top:32px;gap:4px;margin:12px auto 20px;will-change:transform;transition:padding .56s cubic-bezier(.22,.72,.22,1),border-color .52s cubic-bezier(.22,.8,.2,1),box-shadow .52s cubic-bezier(.22,.72,.22,1),transform .52s cubic-bezier(.22,.72,.22,1)}
-    .mobile-page-nav.page-nav-hidden{transform:translateY(calc(-100% - 36px));pointer-events:none}
+    .mobile-page-nav{display:flex;top:12px;gap:4px;margin:-8px auto 20px;will-change:transform;transition:padding .56s cubic-bezier(.22,.72,.22,1),border-color .52s cubic-bezier(.22,.8,.2,1),box-shadow .52s cubic-bezier(.22,.72,.22,1),transform .52s cubic-bezier(.22,.72,.22,1)}
+    .mobile-page-nav.page-nav-hidden{transform:translateY(calc(-100% - 18px));pointer-events:none}
     .mobile-page-nav button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .auth-tabs button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
     .page-actions.scrolled .page-actions-right > button{box-shadow:none}
@@ -4227,12 +4227,22 @@ var activePage = 'overview';
 var pageTransitionTimer = null;
 var scrollChromeResetLocked = false;
 var scrollChromeReleaseTimer = null;
+var mobilePageNavRevealDeferred = false;
+function revealDeferredMobilePageNav(){
+  if (!mobilePageNavRevealDeferred) return;
+  mobilePageNavRevealDeferred = false;
+  var mobileNav = document.getElementById('mobilePageNav');
+  if (!mobileNav) return;
+  requestAnimationFrame(function(){ mobileNav.classList.remove('page-nav-hidden'); });
+}
 function resetPageScrollChrome(){
   scrollChromeResetLocked = true;
   var navs=Array.prototype.slice.call(document.querySelectorAll('.page-nav'));
   var actions=document.querySelector('.page-actions');
   var mobileNav=document.getElementById('mobilePageNav');
-  if(mobileNav) mobileNav.classList.remove('page-nav-hidden');
+  // Keep a hidden mobile selector hidden through the scroll reset. Revealing
+  // it here fights the incoming page layout and produces the final-position flash.
+  if(mobileNav && mobileNav.classList.contains('page-nav-hidden')) mobilePageNavRevealDeferred = true;
   navs.forEach(function(nav){
     var wasScrolled=nav.classList.contains('scrolled');
     nav.classList.remove('scrolled');
@@ -4337,6 +4347,7 @@ function openPage(page){
       incoming.classList.remove('page-entering');
       stage.style.minHeight = '';
       pageTransitionTimer = null;
+      revealDeferredMobilePageNav();
       if (page === 'overview'){
         renderCharts();
         requestAnimationFrame(syncReckCardHeight);
@@ -5793,7 +5804,7 @@ function wire(){
           actionBarTravel = 0;
           mobilePageNavTravel = 0;
           setMobileActionsCollapsed(false);
-          setMobilePageNavHidden(false);
+          if (!mobilePageNavRevealDeferred) setMobilePageNavHidden(false);
         } else if (Math.abs(delta) >= 1){
           actionBarTravel = (actionBarTravel && ((actionBarTravel > 0) !== (delta > 0))) ? delta : actionBarTravel + delta;
           mobilePageNavTravel = (mobilePageNavTravel && ((mobilePageNavTravel > 0) !== (delta > 0))) ? delta : mobilePageNavTravel + delta;
