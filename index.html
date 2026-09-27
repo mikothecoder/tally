@@ -407,6 +407,21 @@
   .range-selected-date.active{border-color:var(--accent);background:var(--accent-soft)}
   .range-selected-date label{font-size:11px;color:var(--muted)}
   .range-selected-date input{display:block;width:100%;min-width:0;height:20px;padding:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:600;line-height:20px;text-align:left;outline:none;-webkit-appearance:none;appearance:none}
+  /* Neutral controls use the page background so they read as cut-outs from
+     their cards in both themes. Toolbar and date-preset controls stay scoped
+     out of this rule on purpose. */
+  #transactionsPage .search,
+  #addModal .field input,
+  #addModal .status-trigger:not(.status-normal):not(.status-bad),
+  #addModal .seg,
+  #passwordModal .field input,
+  #settingsUsername,
+  #defaultDateRangeButton,
+  #dateRangeModal .range-selected-date,
+  #dateRangeModal .range-selected-date.active,
+  .auth-panel .field input{background:var(--bg)}
+  #addModal .category-menu,
+  #defaultDateRangeMenu{background:var(--bg)}
   .range-calendar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
   .range-calendar-head b{font-size:13px;font-weight:700}
   .range-calendar-nav{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;background:transparent;border:0;color:var(--ink);cursor:pointer}
