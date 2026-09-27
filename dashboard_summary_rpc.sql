@@ -16,7 +16,14 @@ stable
 security invoker
 set search_path = public
 as $$
-  with current_period as (
+  with bounds as (
+    select
+      p_current_start as current_start,
+      least(coalesce(p_current_end, current_date), current_date) as current_end,
+      p_previous_start as previous_start,
+      case when p_previous_end is null then null else least(p_previous_end, current_date) end as previous_end
+  ),
+  current_period as (
     select
       coalesce(sum(t.amount) filter (where t.amount > 0), 0) as inflow,
       coalesce(-sum(t.amount) filter (where t.amount < 0), 0) as outflow,
@@ -25,9 +32,10 @@ as $$
         where t.amount < 0 and lower(coalesce(t.spending_type, '')) = 'bad'
       ), 0) as bad
     from public.transactions t
+    cross join bounds b
     where t.user_id = auth.uid()
-      and (p_current_start is null or t.date >= p_current_start)
-      and (p_current_end is null or t.date <= p_current_end)
+      and (b.current_start is null or t.date >= b.current_start)
+      and t.date <= b.current_end
   ),
   previous_period as (
     select
@@ -38,21 +46,23 @@ as $$
         where t.amount < 0 and lower(coalesce(t.spending_type, '')) = 'bad'
       ), 0) as bad
     from public.transactions t
-    where p_previous_start is not null
-      and p_previous_end is not null
+    cross join bounds b
+    where b.previous_start is not null
+      and b.previous_end is not null
       and t.user_id = auth.uid()
-      and t.date >= p_previous_start
-      and t.date <= p_previous_end
+      and t.date >= b.previous_start
+      and t.date <= b.previous_end
   ),
   balances as (
     select
       coalesce(sum(t.amount) filter (
-        where p_current_end is null or t.date <= p_current_end
+        where t.date <= b.current_end
       ), 0) as current_balance,
       coalesce(sum(t.amount) filter (
-        where p_previous_end is not null and t.date <= p_previous_end
+        where b.previous_end is not null and t.date <= b.previous_end
       ), 0) as previous_balance
     from public.transactions t
+    cross join bounds b
     where t.user_id = auth.uid()
   )
   select jsonb_build_object(
@@ -63,7 +73,7 @@ as $$
       'bad', current_period.bad,
       'balance', balances.current_balance
     ),
-    'previous', case when p_previous_start is null or p_previous_end is null then null else jsonb_build_object(
+    'previous', case when b.previous_start is null or b.previous_end is null then null else jsonb_build_object(
       'inflow', previous_period.inflow,
       'outflow', previous_period.outflow,
       'net', previous_period.net,
@@ -71,7 +81,7 @@ as $$
       'balance', balances.previous_balance
     ) end
   )
-  from current_period, previous_period, balances;
+  from current_period, previous_period, balances, bounds b;
 $$;
 
 grant execute on function public.get_dashboard_summary(date, date, date, date) to authenticated;

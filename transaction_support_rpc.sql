@@ -64,7 +64,7 @@ as $$
       and t.amount < 0
       and lower(coalesce(t.spending_type, '')) = 'bad'
       and (p_start_date is null or t.date >= p_start_date)
-      and (p_end_date is null or t.date <= p_end_date)
+      and t.date <= least(coalesce(p_end_date, current_date), current_date)
     order by
       case when p_sort = 'amount' then abs(t.amount) end desc nulls last,
       case when p_sort = 'amount-lowest' then abs(t.amount) end asc nulls last,
