@@ -36,9 +36,22 @@ as $$
     select case when lower(coalesce(spending_type, '')) = 'bad' then 'Bad' else 'Normal' end as value, count(*) as count
     from scoped where amount < 0 group by 1
   ),
+  income_categories as (
+    select coalesce(nullif(income_category, ''), 'Uncategorised') as value, count(*) as count
+    from scoped where amount >= 0 group by 1
+  ),
+  expense_categories as (
+    select coalesce(nullif(expense_category, ''), 'Uncategorised') as value, count(*) as count
+    from scoped where amount < 0 group by 1
+  ),
   categories as (
-    select case when amount >= 0 then coalesce(nullif(income_category, ''), 'Uncategorised') else coalesce(nullif(expense_category, ''), 'Uncategorised') end as value, count(*) as count
-    from scoped group by 1
+    select value, sum(count) as count
+    from (
+      select value, count from income_categories
+      union all
+      select value, count from expense_categories
+    ) values_by_type
+    group by value
   ),
   accounts as (
     select coalesce(nullif(account, ''), 'Unspecified') as value, count(*) as count
@@ -52,6 +65,8 @@ as $$
     'types', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from types), '[]'::jsonb),
     'statuses', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from statuses), '[]'::jsonb),
     'categories', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from categories), '[]'::jsonb),
+    'income_categories', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from income_categories), '[]'::jsonb),
+    'expense_categories', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from expense_categories), '[]'::jsonb),
     'accounts', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from accounts), '[]'::jsonb),
     'people', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from people), '[]'::jsonb)
   );

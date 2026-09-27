@@ -1672,6 +1672,10 @@ var state = {
   filterOptionsKey: null,
   filterOptionsPendingKey: null,
   filterOptionsRequest: 0,
+  formOptions: null,
+  formOptionsKey: null,
+  formOptionsPendingKey: null,
+  formOptionsRequest: 0,
   dailySeries: 'day',
   balanceSeriesMode: 'day',
   defaultDateRange: null,
@@ -3576,6 +3580,33 @@ function requestFilterOptions(){
     console.warn('Server filter options unavailable; using local fallback.',err);
   });
 }
+function requestFormOptions(){
+  var key=String(state.dashboardDataVersion);
+  if (state.formOptionsKey === key || state.formOptionsPendingKey === key) return;
+  var request=++state.formOptionsRequest;
+  state.formOptionsPendingKey=key;
+  supabase.rpc('get_transaction_filter_options',{p_start_date:null,p_end_date:null,p_types:null}).then(function(res){
+    if(request !== state.formOptionsRequest)return;
+    if(res.error)throw res.error;
+    var payload=typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
+    state.formOptions={
+      income_categories:payload.income_categories || [],
+      expense_categories:payload.expense_categories || [],
+      accounts:payload.accounts || [],
+      people:payload.people || []
+    };
+    state.formOptionsKey=key;
+    state.formOptionsPendingKey=null;
+    Object.keys(pickerConfigs).forEach(function(kind){
+      var menu=document.getElementById(pickerConfigs[kind].menuId);
+      fillPickerList(kind,!menu.hidden);
+    });
+  }).catch(function(err){
+    if(request !== state.formOptionsRequest)return;
+    state.formOptionsPendingKey=null;
+    console.warn('Server form options unavailable.',err);
+  });
+}
 function summaryTotals(value){
   value=value || {};
   return { inflow:Number(value.inflow)||0, outflow:Number(value.outflow)||0, net:Number(value.net)||0, bad:Number(value.bad)||0, balance:Number(value.balance)||0 };
@@ -4564,20 +4595,18 @@ function syncPickerFieldIcon(kind){
 }
 
 function pickerValues(kind){
-  var server=currentFilterOptions();
-  var key={category:'categories',account:'accounts',people:'people'}[kind];
+  var server=state.formOptions;
+  var key=kind === 'category'
+    ? (addTxType === 'in' ? 'income_categories' : 'expense_categories')
+    : {account:'accounts',people:'people'}[kind];
   if(server && key){
     return (server[key] || []).map(function(item){ return item.value; }).filter(function(value){ return value && value !== 'Unspecified' && value !== 'Uncategorised'; }).sort(function(a,b){ return a.localeCompare(b); });
   }
-  var seen = {};
-  state.data.forEach(function(t){
-    var value = kind === 'category' ? (addTxType === 'in' ? t.ic : t.ec) : (kind === 'account' ? t.acc : t.p);
-    if (value) seen[value] = true;
-  });
-  return Object.keys(seen).sort(function(a, b){ return a.localeCompare(b); });
+  return [];
 }
 
 function fillPickerList(kind, showMenu){
+  requestFormOptions();
   renderPickerMenu(kind, pickerValues(kind), showMenu === true);
 }
 
@@ -5258,6 +5287,7 @@ function renderAllNow(){
   renderTable();
   requestDashboardSummary();
   requestFilterOptions();
+  requestFormOptions();
   requestAnimationFrame(syncReckCardHeight);
 }
 
