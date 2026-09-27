@@ -626,6 +626,18 @@
   tbody tr.inrow{box-shadow:inset 3px 0 0 var(--accent)}
   .table-empty{color:var(--muted);padding:26px 10px;font-size:13px}
   .count-note{color:var(--muted);font-size:12px;margin-top:12px}
+  .table-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .table-page-range{color:var(--muted);font-size:12px;white-space:nowrap}
+  .table-pagination-controls{display:flex;align-items:center;gap:7px}
+  .table-page-size{position:relative}
+  .table-page-size .filter-trigger{height:32px;font-size:12px}
+  .table-page-size .filter-menu{left:auto;right:0;width:max-content;min-width:100%}
+  .table-page-size .category-option{white-space:nowrap}
+  .table-page-button{width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;background:transparent;border:1px solid var(--line);border-radius:50%;color:var(--ink);cursor:pointer}
+  .table-page-button:hover:not(:disabled){border-color:var(--muted)}
+  .table-page-button:disabled{opacity:.35;cursor:default}
+  .table-page-button svg{width:15px;height:15px}
+  .table-page-label{min-width:34px;color:var(--muted);font-size:12px;text-align:center;white-space:nowrap}
 
   /* ---------- states ---------- */
   .splash{display:none}
@@ -1123,6 +1135,23 @@
           </table>
           <div class="table-empty" id="tableEmpty" hidden>No transactions match. Loosen the filters.</div>
           <div class="count-note num" id="countNote"></div>
+          <div class="table-pagination" id="tablePagination" hidden>
+            <span class="table-page-range num" id="tablePageRange"></span>
+            <div class="table-pagination-controls">
+              <div class="table-page-size">
+                <button type="button" class="filter-trigger" id="rowsPerPageButton" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="rows-3" aria-hidden="true"></i></span><span>25 / page</span></button>
+                <div class="filter-menu" id="rowsPerPageMenu" role="listbox" hidden>
+                  <button type="button" class="category-option" data-rows-per-page="10">10 / page</button>
+                  <button type="button" class="category-option selected" data-rows-per-page="25">25 / page</button>
+                  <button type="button" class="category-option" data-rows-per-page="50">50 / page</button>
+                  <button type="button" class="category-option" data-rows-per-page="100">100 / page</button>
+                </div>
+              </div>
+              <button type="button" class="table-page-button" id="tablePrevPage" aria-label="Previous transaction page" title="Previous page"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
+              <span class="table-page-label num" id="tablePageLabel"></span>
+              <button type="button" class="table-page-button" id="tableNextPage" aria-label="Next transaction page" title="Next page"><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1562,6 +1591,8 @@ var state = {
   sort: 'date',
   badSort: 'date',
   groupBy: 'none',
+  transactionsPerPage: 25,
+  transactionPage: 1,
   dailySeries: 'day',
   balanceSeriesMode: 'day',
   defaultDateRange: null,
@@ -1717,6 +1748,7 @@ function filterSelectionLabel(key, values, selection, target){
   return mode === 'all' ? 'All' : (mode === 'none' ? 'None' : selection.length + ' selected');
 }
 function setFilterValue(target, key, value, checked, values){
+  if(target===state)state.transactionPage=1;
   var mode = filterMode(target, key);
   values = values || filterValues(key);
   if (mode === 'all'){
@@ -1736,8 +1768,8 @@ function setFilterValue(target, key, value, checked, values){
   if (!target[key].length) target.filterModes[key] = 'none';
   else if (values.length && values.every(function(item){ return target[key].indexOf(item) !== -1; })) target.filterModes[key] = 'all';
 }
-function setFilterAll(target, key){ target.filterModes[key] = 'all'; }
-function clearFilter(target, key){ target[key] = []; target.filterModes[key] = 'none'; }
+function setFilterAll(target, key){ if(target===state)state.transactionPage=1;target.filterModes[key] = 'all'; }
+function clearFilter(target, key){ if(target===state)state.transactionPage=1;target[key] = []; target.filterModes[key] = 'none'; }
 
 function prevPeriodKey(){
   if (state.period === 'all') return null;
@@ -3176,8 +3208,24 @@ function visibleTransactionRows(){
   return sortTransactionRows(indexed,state.sort);
 }
 
+var TRANSACTIONS_PER_PAGE_OPTIONS=[10,25,50,100];
+function normalizeTransactionsPerPage(value){
+  value=Number(value);
+  return TRANSACTIONS_PER_PAGE_OPTIONS.indexOf(value)!==-1 ? value : 25;
+}
+function saveTransactionsPerPage(){
+  if(!currentUser)return Promise.resolve();
+  return supabase.from('profiles').update({transactions_per_page:state.transactionsPerPage}).eq('id',currentUser.id)
+    .then(function(res){if(res.error)throw res.error;});
+}
+
 function renderTable(){
-  var indexed = visibleTransactionRows();
+  var allIndexed = visibleTransactionRows();
+  var totalRows=allIndexed.length;
+  var totalPages=Math.max(1,Math.ceil(totalRows/state.transactionsPerPage));
+  state.transactionPage=Math.max(1,Math.min(state.transactionPage,totalPages));
+  var firstIndex=(state.transactionPage-1)*state.transactionsPerPage;
+  var indexed=allIndexed.slice(firstIndex,firstIndex+state.transactionsPerPage);
   var body = document.getElementById('txBody');
   body.innerHTML = '';
   function appendTransaction(row){
@@ -3262,13 +3310,23 @@ function renderTable(){
     });
   }
 
-  document.getElementById('tableEmpty').hidden = indexed.length > 0;
+  document.getElementById('tableEmpty').hidden = totalRows > 0;
   var when = state.loadedAt
     ? state.loadedAt.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' })
     : '';
   document.getElementById('countNote').textContent =
-    indexed.length + ' of ' + state.data.length + ' transactions' +
+    totalRows + ' of ' + state.data.length + ' transactions' +
     (when ? ', refreshed ' + when : '');
+  var pagination=document.getElementById('tablePagination');
+  pagination.hidden=totalRows===0;
+  document.getElementById('tablePageRange').textContent=totalRows ? (firstIndex+1)+'–'+Math.min(firstIndex+state.transactionsPerPage,totalRows)+' of '+totalRows : '';
+  document.getElementById('tablePageLabel').textContent=state.transactionPage+' / '+totalPages;
+  document.getElementById('tablePrevPage').disabled=state.transactionPage<=1;
+  document.getElementById('tableNextPage').disabled=state.transactionPage>=totalPages;
+  setFilterTrigger('rowsPerPageButton','rows-3',state.transactionsPerPage+' / page',false);
+  document.querySelectorAll('#rowsPerPageMenu [data-rows-per-page]').forEach(function(option){
+    option.classList.toggle('selected',Number(option.dataset.rowsPerPage)===state.transactionsPerPage);
+  });
   refreshIcons();
 }
 
@@ -3936,7 +3994,7 @@ function loadProfile(){
       if (authRes.data && authRes.data.user) currentUser = authRes.data.user;
       return supabase
         .from('profiles')
-        .select('display_name,email,default_date_range,date_presets')
+        .select('display_name,email,default_date_range,date_presets,transactions_per_page')
         .eq('id', currentUser.id)
         .single();
     })
@@ -3954,6 +4012,8 @@ function loadProfile(){
         identityData.avatar_url || identityData.picture || identityData.avatar || '';
       state.username = profile.display_name || '';
       state.datePresets=normalizeDatePresets(profile.date_presets);
+      state.transactionsPerPage=normalizeTransactionsPerPage(profile.transactions_per_page);
+      state.transactionPage=1;
       var hadSavedDefault=!!profile.default_date_range;
       state.defaultDateRange=profile.default_date_range || 'thisMonth';
       applyDefaultDateRange();
@@ -4813,6 +4873,7 @@ function renderAll(animateDataRefresh){
   var dashboard=document.getElementById('dashboardPage');
   var transactions=document.getElementById('transactionsPage');
   var reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(animateDataRefresh)state.transactionPage=1;
   if(!animateDataRefresh||reduceMotion){
     if(dataRefreshTimer){clearTimeout(dataRefreshTimer);dataRefreshTimer=null;}
     dashboard.classList.remove('data-refreshing');
@@ -4985,6 +5046,7 @@ function wire(){
 
   document.getElementById('searchBox').addEventListener('input', function(e){
     state.q = e.target.value;
+    state.transactionPage=1;
     renderTable();
   });
   function toggleFilterMenu(buttonId, menuId){
@@ -4997,13 +5059,14 @@ function wire(){
     document.getElementById(buttonId).setAttribute('aria-expanded', 'false');
   }
   function applySort(sort){
-    state.sort = sort; setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(sort), sort !== 'date');
+    state.sort = sort; state.transactionPage=1; setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(sort), sort !== 'date');
     document.querySelectorAll('#sortFilterMenu [data-sort]').forEach(function(option){ option.classList.toggle('selected', option.dataset.sort === sort); });
     renderAll();
   }
   function applyGroup(groupBy){
     state.groupBy = groupBy;
     state.collapsedGroups = {};
+    state.transactionPage=1;
     document.querySelectorAll('#groupFilterMenu [data-group]').forEach(function(option){ option.classList.toggle('selected', option.dataset.group === groupBy); });
     renderAll();
   }
@@ -5017,6 +5080,7 @@ function wire(){
   }
   function applyTransactionType(type){
     state.txType = type;
+    state.transactionPage=1;
     if (type === 'all') setFilterAll(state, 'types');
     else {
       state.types = [type === 'in' ? 'Income' : 'Expense'];
@@ -5032,6 +5096,27 @@ function wire(){
   document.getElementById('sortFilter').addEventListener('click', function(){ toggleFilterMenu('sortFilter', 'sortFilterMenu'); });
   document.querySelectorAll('#sortFilterMenu [data-sort]').forEach(function(option){
     option.addEventListener('click', function(){ applySort(option.dataset.sort); closeFilterMenu('sortFilter', 'sortFilterMenu'); });
+  });
+  document.getElementById('rowsPerPageButton').addEventListener('click', function(){ toggleFilterMenu('rowsPerPageButton','rowsPerPageMenu'); });
+  document.querySelectorAll('#rowsPerPageMenu [data-rows-per-page]').forEach(function(option){
+    option.addEventListener('click', function(){
+      state.transactionsPerPage=normalizeTransactionsPerPage(option.dataset.rowsPerPage);
+      state.transactionPage=1;
+      renderTable();
+      closeFilterMenu('rowsPerPageButton','rowsPerPageMenu');
+      saveTransactionsPerPage().catch(function(){toast('Could not save rows per page.','error');});
+    });
+  });
+  document.getElementById('tablePrevPage').addEventListener('click', function(){
+    if(state.transactionPage<=1)return;
+    state.transactionPage--;
+    renderTable();
+  });
+  document.getElementById('tableNextPage').addEventListener('click', function(){
+    var pages=Math.ceil(visibleTransactionRows().length/state.transactionsPerPage);
+    if(state.transactionPage>=pages)return;
+    state.transactionPage++;
+    renderTable();
   });
   document.getElementById('badSortButton').addEventListener('click', function(){ toggleFilterMenu('badSortButton', 'badSortMenu'); });
   document.querySelectorAll('#badSortMenu [data-bad-sort]').forEach(function(option){
@@ -5095,6 +5180,7 @@ function wire(){
     state.people = mobileFilterDraft.people.slice();
     state.filterModes = Object.assign({}, mobileFilterDraft.filterModes);
     state.txType = filterMode(state, 'types') === 'all' ? 'all' : (state.types[0] === 'Income' ? 'in' : 'out');
+    state.transactionPage=1;
     renderAll();
     closeMobileFilters('applied');
   }
@@ -5114,7 +5200,7 @@ function wire(){
   });
   document.getElementById('mobileFilterOverlay').addEventListener('click', function(e){ if (e.target === e.currentTarget) closeMobileFilters('cancelled'); });
   document.addEventListener('click', function(e){
-    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['badSortButton','badSortMenu'], ['groupFilter', 'groupFilterMenu'], ['dailySeriesButton', 'dailySeriesMenu'], ['balanceSeriesButton','balanceSeriesMenu'], ['balanceAccountButton','balanceAccountMenu'], ['defaultDateRangeButton','defaultDateRangeMenu'], ['datePresetTypeButton','datePresetTypeMenu']].forEach(function(pair){
+    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['rowsPerPageButton','rowsPerPageMenu'], ['badSortButton','badSortMenu'], ['groupFilter', 'groupFilterMenu'], ['dailySeriesButton', 'dailySeriesMenu'], ['balanceSeriesButton','balanceSeriesMenu'], ['balanceAccountButton','balanceAccountMenu'], ['defaultDateRangeButton','defaultDateRangeMenu'], ['datePresetTypeButton','datePresetTypeMenu']].forEach(function(pair){
       if (!e.target.closest('#' + pair[0]) && !e.target.closest('#' + pair[1])) closeFilterMenu(pair[0], pair[1]);
     });
     [['mobileSortFilter', 'mobileSortMenu'], ['mobileGroupFilter', 'mobileGroupMenu']].forEach(function(pair){
@@ -5389,7 +5475,7 @@ function wire(){
     document.getElementById('statusMenu').hidden = true;
     document.querySelector('.status-picker').dataset.open = 'false';
     document.getElementById('fStatusButton').setAttribute('aria-expanded', 'false');
-    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['groupFilter', 'groupFilterMenu']].forEach(function(pair){ closeFilterMenu(pair[0], pair[1]); });
+    [['txnTypeFilter', 'txnTypeFilterMenu'], ['categoryFilterButton', 'categoryFilterMenu'], ['accountFilterButton', 'accountFilterMenu'], ['peopleFilterButton', 'peopleFilterMenu'], ['statusFilterButton', 'statusFilterMenu'], ['sortFilter', 'sortFilterMenu'], ['rowsPerPageButton','rowsPerPageMenu'], ['groupFilter', 'groupFilterMenu']].forEach(function(pair){ closeFilterMenu(pair[0], pair[1]); });
     [['mobileSortFilter', 'mobileSortMenu'], ['mobileGroupFilter', 'mobileGroupMenu']].forEach(function(pair){ closeMobileMenu(pair[0], pair[1]); });
   });
 
