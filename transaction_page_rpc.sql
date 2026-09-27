@@ -62,7 +62,10 @@ as $$
       )
       and (
         i.search_text is null
-        or lower(concat_ws(' ', t.name, t.income_category, t.expense_category, t.account, t.spending_type, t.people, t.remarks)) like '%' || i.search_text || '%'
+        or lower(
+          coalesce(t.name, '') || ' ' || coalesce(t.income_category, '') || ' ' || coalesce(t.expense_category, '') || ' ' ||
+          coalesce(t.account, '') || ' ' || coalesce(t.spending_type, '') || ' ' || coalesce(t.people, '') || ' ' || coalesce(t.remarks, '')
+        ) like '%' || i.search_text || '%'
       )
   ),
   paged as (
