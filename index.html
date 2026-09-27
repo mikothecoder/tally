@@ -1004,8 +1004,22 @@
   #statusMenu > .category-option:focus-visible:not(:disabled){background:var(--control-hover)}
   :is(.category-menu,.filter-menu) > .category-option:disabled{color:var(--muted);cursor:not-allowed}
 </style>
+<style>
+.desktop-page-nav{width:460px;flex-basis:460px}.mobile-page-nav{width:min(440px,calc(100vw - 32px))}
+.mobile-page-nav button{flex:1 1 auto}
+.manage-card{padding:24px}.manage-head{display:flex;align-items:center;justify-content:space-between;gap:16px}.manage-head h2{margin:0;font-size:23px}.manage-head .sub{margin:8px 0 0}.manage-tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin:24px 0 20px}.manage-tabs button{font:inherit;color:var(--muted);border:0;background:none;padding:12px 0;cursor:pointer;border-bottom:2px solid transparent}.manage-tabs button[aria-selected=true]{color:var(--ink);border-color:var(--accent)}.manage-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.manage-tools>input{flex:1;min-width:140px}.manage-tools input[type=search],.manage-dialog input,.manage-dialog select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);padding:10px 12px;border-radius:12px}.manage-tools label{color:var(--muted);font-size:12px}.manage-tools input[type=checkbox]{accent-color:var(--accent)}#manageCategoryTypes{display:flex;gap:6px}#manageCategoryTypes button{font:inherit;font-size:12px;background:none;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:9px 12px;cursor:pointer}#manageCategoryTypes button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}#manageMessage{font-size:13px;color:var(--muted)}.manage-item{display:flex;align-items:center;gap:16px;padding:18px 0;border-bottom:1px solid var(--line)}.manage-item:last-child{border-bottom:0}.manage-item-name{flex:1;min-width:0;overflow-wrap:anywhere}.manage-item-name strong{font-weight:500}.manage-item-name small{display:block;color:var(--muted);margin-top:5px}.manage-item-actions{display:flex;gap:8px;flex-wrap:wrap}.manage-item-actions .btn{padding:7px 10px;font-size:12px}.manage-dialog{width:min(440px,calc(100vw - 32px));border:1px solid var(--line);border-radius:20px;padding:24px;background:var(--surface);color:var(--ink)}.manage-dialog::backdrop{background:var(--overlay)}.manage-dialog h2{margin:0 0 12px}.manage-dialog p{font-size:13px;color:var(--muted);line-height:1.6}.manage-dialog label{display:block;margin:16px 0;font-size:13px}.manage-dialog input,.manage-dialog select{display:block;width:100%;margin-top:8px}.manage-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}.manage-dialog #manageEditError{color:var(--bad)}
+@media(max-width:720px){.mobile-page-nav button{font-size:12px;padding:8px 2px;gap:3px}.mobile-page-nav .page-nav-logo{width:13px;height:13px}.manage-card{padding:18px}.manage-head{align-items:flex-start}.manage-head h2{font-size:21px}.manage-item{align-items:flex-start;flex-direction:column;gap:10px}.manage-tools>input{flex-basis:100%}.manage-tabs{gap:22px}}
+</style>
 </head>
 <body>
+<dialog class="manage-dialog" id="manageDialog">
+  <form id="manageEditForm"><h2 id="manageEditTitle">Add item</h2><p id="manageEditDescription"></p>
+    <label id="manageNameField">Name<input id="manageName" maxlength="120" autocomplete="off"></label>
+    <label id="manageTargetField" hidden>Merge into<select id="manageTarget"></select></label>
+    <p id="manageEditError" role="alert"></p>
+    <div class="manage-dialog-actions"><button type="button" class="btn" id="manageCancel">Cancel</button><button type="submit" class="btn primary" id="manageSave">Save</button></div>
+  </form>
+</dialog>
 
 <div class="splash" id="splash" aria-hidden="true"></div>
 
@@ -1017,6 +1031,7 @@
           <span class="page-nav-indicator" aria-hidden="true"></span>
           <button type="button" class="on" data-page="overview" aria-current="page"><img class="page-nav-logo" src="tally.png" alt="">Overview</button>
           <button type="button" data-page="transactions">Transactions</button>
+          <button type="button" data-page="manage">Manage</button>
           <button type="button" data-page="settings">Settings</button>
         </nav>
         <div class="page-actions-right">
@@ -1038,6 +1053,7 @@
         <span class="page-nav-indicator" aria-hidden="true"></span>
         <button type="button" class="on" data-page="overview" aria-current="page"><img class="page-nav-logo" src="tally.png" alt="">Overview</button>
         <button type="button" data-page="transactions">Transactions</button>
+        <button type="button" data-page="manage">Manage</button>
         <button type="button" data-page="settings">Settings</button>
       </nav>
       <h2 class="section-heading persistent-page-heading" id="persistentPageHeading">Overview</h2>
@@ -1231,6 +1247,18 @@
         </div>
       </section>
 
+      <section id="managePage" hidden>
+        <div class="card manage-card">
+          <div class="manage-head"><div><h2>Manage</h2><p class="sub">Keep your categories, accounts, and people organized.</p></div><button class="btn primary" id="manageAdd" type="button">Add item</button></div>
+          <div class="manage-tabs" role="tablist" aria-label="Manage lists">
+            <button type="button" role="tab" data-manage-tab="categories" aria-selected="true">Categories</button>
+            <button type="button" role="tab" data-manage-tab="account" aria-selected="false">Accounts</button>
+            <button type="button" role="tab" data-manage-tab="people" aria-selected="false">People</button>
+          </div>
+          <div class="manage-tools"><input id="manageSearch" type="search" placeholder="Search items" aria-label="Search managed items"><div id="manageCategoryTypes"><button type="button" data-manage-kind="expense_category" aria-pressed="true">Expense</button><button type="button" data-manage-kind="income_category" aria-pressed="false">Income</button></div><label><input id="manageArchived" type="checkbox"> Archived</label></div>
+          <p id="manageMessage" role="status"></p><div id="manageItems"></div>
+        </div>
+      </section>
       <section id="settingsPage" hidden>
         <div class="settings-shell">
           <h1 class="page-title page-local-heading">Settings</h1>
@@ -3606,10 +3634,15 @@ function requestFormOptions(){
   if (state.formOptionsKey === key || state.formOptionsPendingKey === key) return;
   var request=++state.formOptionsRequest;
   state.formOptionsPendingKey=key;
-  supabase.rpc('get_transaction_filter_options',{p_start_date:null,p_end_date:null,p_types:null}).then(function(res){
+  var formUser=currentUser && currentUser.id;
+  supabase.rpc('get_managed_lists').then(function(res){
     if(request !== state.formOptionsRequest)return;
+    if (!currentUser || currentUser.id !== formUser) return;
     if(res.error)throw res.error;
-    var payload=typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
+    var items=typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || []);
+    var payload={income_categories:[],expense_categories:[],accounts:[],people:[]};
+    var keys={income_category:'income_categories',expense_category:'expense_categories',account:'accounts',people:'people'};
+    items.forEach(function(item){if(!item.archived && keys[item.kind])payload[keys[item.kind]].push({value:item.name});});
     state.formOptions={
       income_categories:payload.income_categories || [],
       expense_categories:payload.expense_categories || [],
@@ -3627,6 +3660,77 @@ function requestFormOptions(){
     state.formOptionsPendingKey=null;
     console.warn('Server form options unavailable.',err);
   });
+}
+var managedItems=[], manageTab='categories', manageKind='expense_category', manageRequest=0, manageEdit=null;
+function selectedManageKind(){return manageTab==='categories' ? manageKind : manageTab;}
+async function loadManagedItems(){
+  var request=++manageRequest, user=currentUser && currentUser.id;
+  document.getElementById('manageMessage').textContent='Loading items…';
+  document.getElementById('manageAdd').disabled=true;
+  try{
+    var res=await supabase.rpc('get_managed_lists');
+    if(request!==manageRequest || !currentUser || currentUser.id!==user)return;
+    if(res.error)throw res.error;
+    managedItems=typeof res.data==='string'?JSON.parse(res.data):(res.data||[]);
+    document.getElementById('manageAdd').disabled=false;
+    renderManagedItems();
+  }catch(err){
+    if(request!==manageRequest)return;
+    document.getElementById('manageItems').replaceChildren();
+    document.getElementById('manageMessage').textContent='Could not load lists. Make sure managed_lists.sql has been run in Supabase, then reopen Manage. '+(err.message||'');
+  }
+}
+function renderManagedItems(){
+  var kind=selectedManageKind(), query=document.getElementById('manageSearch').value.toLowerCase(), archived=document.getElementById('manageArchived').checked;
+  document.getElementById('manageCategoryTypes').hidden=manageTab!=='categories';
+  var items=managedItems.filter(function(i){return i.kind===kind && i.archived===archived && i.name.toLowerCase().includes(query);});
+  document.getElementById('manageMessage').textContent=items.length?items.length+' '+(archived?'archived ':'')+'items':'No '+(archived?'archived ':'')+'items here.';
+  var list=document.getElementById('manageItems');list.replaceChildren();
+  items.forEach(function(item){
+    var row=document.createElement('div');row.className='manage-item';
+    var name=document.createElement('div');name.className='manage-item-name';
+    var strong=document.createElement('strong');strong.textContent=item.name;
+    var count=document.createElement('small');count.textContent=Number(item.uses)+' transactions'+(item.archived?' · Archived':'');name.append(strong,count);
+    var actions=document.createElement('div');actions.className='manage-item-actions';
+    [['rename','Rename'],[item.archived?'restore':'archive',item.archived?'Restore':'Archive'],['merge','Merge'],['delete','Delete']].forEach(function(a){
+      if(a[0]==='delete' && Number(item.uses)>0)return;
+      var button=document.createElement('button');button.type='button';button.className='btn'+(a[0]==='delete'?' danger':'');button.textContent=a[1];
+      button.onclick=function(){openManageEditor(a[0],item);};actions.append(button);
+    });row.append(name,actions);list.append(row);
+  });
+}
+function openManageEditor(action,item){
+  manageEdit={action:action,item:item,kind:selectedManageKind()};
+  var naming=action==='add'||action==='rename', merging=action==='merge';
+  document.getElementById('manageEditTitle').textContent={add:'Add item',rename:'Rename item',archive:'Archive item',restore:'Restore item',merge:'Merge items',delete:'Delete unused item'}[action];
+  document.getElementById('manageEditDescription').textContent={add:'Available immediately when you add a transaction.',rename:'This name will also change on existing transactions.',archive:'Hide this item from new transaction suggestions. Its historical transactions remain unchanged.',restore:'Make this item available in transaction suggestions again.',merge:'Move every transaction from this item to the selected item, then remove this duplicate. This cannot be automatically undone.',delete:'Permanently remove this unused item.'}[action]+(item?' Item: '+item.name:'');
+  document.getElementById('manageNameField').hidden=!naming;document.getElementById('manageName').required=naming;document.getElementById('manageName').value=item?item.name:'';
+  document.getElementById('manageTargetField').hidden=!merging;var select=document.getElementById('manageTarget');select.required=merging;select.replaceChildren();
+  managedItems.filter(function(i){return item&&i.id!==item.id&&i.kind===item.kind&&!i.archived;}).forEach(function(i){var o=document.createElement('option');o.value=i.id;o.textContent=i.name;select.append(o);});
+  document.getElementById('manageEditError').textContent=merging&&!select.options.length?'Add or restore another item of the same type first.':'';
+  document.getElementById('manageSave').disabled=merging&&!select.options.length;
+  document.getElementById('manageSave').textContent=action==='add'||action==='rename'?'Save':action.charAt(0).toUpperCase()+action.slice(1);
+  document.getElementById('manageDialog').showModal();
+}
+async function saveManagedItem(event){
+  event.preventDefault();var edit=manageEdit;if(!edit)return;
+  var button=document.getElementById('manageSave');button.disabled=true;document.getElementById('manageCancel').disabled=true;
+  try{
+    var res=await supabase.rpc('manage_list_item',{p_action:edit.action,p_id:edit.item?edit.item.id:null,p_kind:edit.kind,p_name:document.getElementById('manageName').value.trim(),p_target:edit.action==='merge'?document.getElementById('manageTarget').value:null});
+    if(res.error)throw res.error;
+    document.getElementById('manageDialog').close();manageEdit=null;
+    state.formOptions=null;state.formOptionsKey=null;state.formOptionsPendingKey=null;state.formOptionsRequest++;
+    // Names in active filters must follow renamed/merged items as well.
+    if(edit.item && (edit.action==='rename'||edit.action==='merge')){
+      var target=edit.action==='rename'?document.getElementById('manageName').value.trim():managedItems.find(function(i){return i.id===document.getElementById('manageTarget').value;}).name;
+      var key={income_category:'cats',expense_category:'cats',account:'accounts',people:'people'}[edit.item.kind];
+      state[key]=Array.from(new Set(state[key].map(function(v){return v===edit.item.name?target:v;})));
+      if(edit.item.kind==='account')state.balanceAccounts=Array.from(new Set(state.balanceAccounts.map(function(v){return v===edit.item.name?target:v;})));
+    }
+    toast('List updated',edit.action==='delete'?'danger':'success');
+    await loadManagedItems();fetchData(true);
+  }catch(err){document.getElementById('manageEditError').textContent=err.code==='23505'?'That name already exists. Use Merge to combine duplicates.':err.code==='23503'?'This item is used by transactions. Archive it instead.':(err.message||'Could not save item.');}
+  finally{button.disabled=false;document.getElementById('manageCancel').disabled=false;}
 }
 function summaryTotals(value){
   value=value || {};
@@ -4345,8 +4449,9 @@ function updatePageNavIndicator(immediate){
   });
 }
 function openPage(page){
-  var pages = { overview: 'dashboardPage', transactions: 'transactionsPage', settings: 'settingsPage' };
-  var pageTitles = { overview: 'Overview', transactions: 'Transactions', settings: 'Settings' };
+  var pages = { overview: 'dashboardPage', transactions: 'transactionsPage', manage:'managePage', settings: 'settingsPage' };
+  var pageTitles = { overview: 'Overview', transactions: 'Transactions', manage:'Manage', settings: 'Settings' };
+  if (page === 'manage') loadManagedItems();
   if (!pages[page]) return;
   if (pageTransitionTimer){
     clearTimeout(pageTransitionTimer);
@@ -5403,6 +5508,13 @@ function clearUsernameHint(hintId){
 }
 
 function wire(){
+  document.querySelectorAll('[data-manage-tab]').forEach(function(button){button.onclick=function(){manageTab=button.dataset.manageTab;document.querySelectorAll('[data-manage-tab]').forEach(function(b){b.setAttribute('aria-selected',String(b===button));});renderManagedItems();};});
+  document.querySelectorAll('[data-manage-kind]').forEach(function(button){button.onclick=function(){manageKind=button.dataset.manageKind;document.querySelectorAll('[data-manage-kind]').forEach(function(b){b.setAttribute('aria-pressed',String(b===button));});renderManagedItems();};});
+  document.getElementById('manageSearch').oninput=renderManagedItems;
+  document.getElementById('manageArchived').onchange=renderManagedItems;
+  document.getElementById('manageAdd').onclick=function(){openManageEditor('add',null);};
+  document.getElementById('manageCancel').onclick=function(){document.getElementById('manageDialog').close();};
+  document.getElementById('manageEditForm').onsubmit=saveManagedItem;
   var mobileNav = document.getElementById('mobilePageNav');
   var mobileNavSpace = document.getElementById('mobilePageNavSpace');
   var mobileNavSizeObserver = new ResizeObserver(function(){
@@ -5996,6 +6108,14 @@ supabase.auth.onAuthStateChange(function(event, session){
   } else if (event === 'INITIAL_SESSION' && !session){
     showAuthPanel();
   } else if (event === 'SIGNED_OUT'){
+    manageRequest++;
+    managedItems=[];
+    state.formOptionsRequest++;
+    state.formOptions=null;
+    state.formOptionsKey=null;
+    state.formOptionsPendingKey=null;
+    document.getElementById('manageItems').replaceChildren();
+    document.getElementById('manageDialog').close();
     currentUser = null;
     appInitialization = null;
     state.data = [];
