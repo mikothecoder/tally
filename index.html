@@ -983,6 +983,24 @@
     .range-calendar-day{height:42px;font-size:13px}
   }
   @media (max-width:720px){.reck-card .qbar{height:10px;min-height:10px;max-height:10px;flex-basis:10px}}
+  /* One option shape and hover treatment across every dropdown. */
+  .category-menu,.filter-menu{padding:5px}
+  :is(.category-menu,.filter-menu) > :is(.category-option,.filter-row),
+  :is(.category-menu,.filter-menu) > .category-option.selected,
+  #statusMenu > .category-option.selected{
+    width:100%;margin:0;border-radius:8px;padding:10px 12px;
+    background:transparent;cursor:pointer;transition:background-color .18s ease;
+  }
+  :is(.category-menu,.filter-menu) > .category-option.add-new{text-decoration:none}
+  :is(.category-menu,.filter-menu) > .category-option:not(.selected):not(.add-new){color:var(--ink)}
+  @media (hover:hover){
+    :is(.category-menu,.filter-menu) > :is(.category-option,.filter-row):hover:not(:disabled),
+    #statusMenu > .category-option:hover:not(:disabled){background:var(--control-hover)}
+  }
+  :is(.category-menu,.filter-menu) > :is(.category-option,.filter-row):focus-visible:not(:disabled),
+  :is(.category-menu,.filter-menu) > .filter-row:focus-within,
+  #statusMenu > .category-option:focus-visible:not(:disabled){background:var(--control-hover)}
+  :is(.category-menu,.filter-menu) > .category-option:disabled{color:var(--muted);cursor:not-allowed}
 </style>
 </head>
 <body>
