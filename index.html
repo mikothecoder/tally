@@ -117,11 +117,17 @@
   .page-nav-indicator{position:absolute;z-index:0;top:5px;bottom:5px;left:0;width:0;border-radius:var(--radius-pill);background:var(--ink);transform:translate3d(0,0,0);will-change:transform}
   .page-nav.scrolled{box-shadow:var(--page-nav-shadow)}
   body:not(.light) .page-nav.scrolled{border-color:var(--line);box-shadow:none}
+  @keyframes page-nav-shadow-release{from{box-shadow:var(--page-nav-shadow)}to{box-shadow:none}}
+  @keyframes page-chrome-border-release{from{border-color:var(--line)}to{border-color:transparent}}
+  body.light .page-nav.scroll-chrome-releasing{animation:page-nav-shadow-release .52s cubic-bezier(.22,.72,.22,1) both}
+  body:not(.light) .page-nav.scroll-chrome-releasing{animation:page-chrome-border-release .52s cubic-bezier(.22,.72,.22,1) both}
   @media (min-width:721px) and (min-height:501px){
     body:not(.light) .page-actions-right > .theme-toggle,body:not(.light) .page-actions-right > .period-btn{border-color:transparent;transition:border-color .52s cubic-bezier(.22,.8,.2,1)}
     body:not(.light) .page-actions-right > .period-btn.non-default{border-color:var(--accent)}
     body:not(.light) .page-actions.scrolled .page-actions-right > .theme-toggle,body:not(.light) .page-actions.scrolled .page-actions-right > .period-btn{border-color:var(--line)}
     body:not(.light) .page-actions.scrolled .page-actions-right > .period-btn.non-default{border-color:var(--accent)}
+    body.light .page-actions.scroll-chrome-releasing .page-actions-right > .theme-toggle,body.light .page-actions.scroll-chrome-releasing .page-actions-right > .period-btn{animation:page-nav-shadow-release .52s cubic-bezier(.22,.72,.22,1) both}
+    body:not(.light) .page-actions.scroll-chrome-releasing .page-actions-right > .theme-toggle,body:not(.light) .page-actions.scroll-chrome-releasing .page-actions-right > .period-btn{animation:page-chrome-border-release .52s cubic-bezier(.22,.72,.22,1) both}
   }
   .desktop-page-nav{position:absolute;top:50%;left:50%;flex:0 0 390px;width:390px;margin:0;transform:translate(-50%,-50%)}
   .page-actions-right{margin-left:auto}
@@ -4216,28 +4222,29 @@ function setProfileIdentity(name, avatarUrl){
 var activePage = 'overview';
 var pageTransitionTimer = null;
 var scrollChromeResetLocked = false;
+var scrollChromeReleaseTimer = null;
 function resetPageScrollChrome(){
   scrollChromeResetLocked = true;
-  window.scrollTo(0, 0);
-  // Keep the scrolled treatment through the reset layout, then release it on
-  // a later frame. This gives border and shadow transitions a real before/after
-  // state instead of removing both in the same browser update.
-  requestAnimationFrame(function(){
-    var navs=Array.prototype.slice.call(document.querySelectorAll('.page-nav'));
-    var actions=document.querySelector('.page-actions');
-    // Safari otherwise coalesces the two frames while the incoming page is
-    // composited. Reading layout here commits the still-scrolled appearance.
-    navs.forEach(function(nav){ void nav.offsetWidth; });
-    if(actions) void actions.offsetWidth;
-    requestAnimationFrame(function(){
-      requestAnimationFrame(function(){
-        navs.forEach(function(nav){ nav.classList.remove('scrolled'); });
-        if(actions) actions.classList.remove('scrolled');
-        scrollChromeResetLocked = false;
-        window.dispatchEvent(new Event('scroll'));
-      });
-    });
+  var navs=Array.prototype.slice.call(document.querySelectorAll('.page-nav'));
+  var actions=document.querySelector('.page-actions');
+  navs.forEach(function(nav){
+    var wasScrolled=nav.classList.contains('scrolled');
+    nav.classList.remove('scrolled');
+    if(wasScrolled) nav.classList.add('scroll-chrome-releasing');
   });
+  var actionsWereScrolled=actions && actions.classList.contains('scrolled');
+  if(actions){
+    actions.classList.remove('scrolled');
+    if(actionsWereScrolled) actions.classList.add('scroll-chrome-releasing');
+  }
+  window.scrollTo(0, 0);
+  clearTimeout(scrollChromeReleaseTimer);
+  scrollChromeReleaseTimer=setTimeout(function(){
+    navs.forEach(function(nav){ nav.classList.remove('scroll-chrome-releasing'); });
+    if(actions) actions.classList.remove('scroll-chrome-releasing');
+    scrollChromeResetLocked = false;
+    window.dispatchEvent(new Event('scroll'));
+  },540);
 }
 function updatePageNavIndicator(immediate){
   document.querySelectorAll('.page-nav').forEach(function(nav){
