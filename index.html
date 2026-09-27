@@ -122,6 +122,8 @@
   body.light .page-nav.scroll-chrome-releasing{animation:page-nav-shadow-release .52s cubic-bezier(.22,.72,.22,1) both}
   body:not(.light) .page-nav.scroll-chrome-releasing{animation:page-chrome-border-release .52s cubic-bezier(.22,.72,.22,1) both}
   @media (min-width:721px) and (min-height:501px){
+    /* Match the resting header to its sticky top:0 anchor. */
+    .page-actions{margin-top:-24px}
     body:not(.light) .page-actions-right > .theme-toggle,body:not(.light) .page-actions-right > .period-btn{border-color:transparent;transition:border-color .52s cubic-bezier(.22,.8,.2,1)}
     body:not(.light) .page-actions-right > .period-btn.non-default{border-color:var(--accent)}
     body:not(.light) .page-actions.scrolled .page-actions-right > .theme-toggle,body:not(.light) .page-actions.scrolled .page-actions-right > .period-btn{border-color:var(--line)}
