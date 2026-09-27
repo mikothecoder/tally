@@ -7,6 +7,7 @@
 <link rel="icon" type="image/png" href="tally.png">
 <style>
   :root{
+    --dropdown-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M2 1h8q1.5 0 .6 1.2L7 6.7q-1 1.2-2 0L1.4 2.2Q.5 1 2 1Z'/%3E%3C/svg%3E");
     --bg:#111114;
     --surface:#000000;
     --surface-2:#1E1E26;
@@ -286,13 +287,13 @@
   .field-hint.ok{color:var(--accent-2)}
   .field-hint.bad{color:var(--bad)}
   .category-picker,.status-picker{position:relative}
-  .category-picker::after,.status-picker::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+  .category-picker::after,.status-picker::after{content:'';position:absolute;right:13px;top:50%;width:12px;height:8px;background:var(--ink);-webkit-mask:var(--dropdown-arrow) center/contain no-repeat;mask:var(--dropdown-arrow) center/contain no-repeat;transform:translateY(-50%);pointer-events:none}
   .category-picker input{padding-right:34px}
   .category-picker.has-value input{padding-left:42px}
   .picker-field-icon{position:absolute;left:9px;top:50%;z-index:1;width:24px;height:24px;display:none;align-items:center;justify-content:center;transform:translateY(-50%);border-radius:50%;background:var(--accent-soft-selected);color:var(--accent);pointer-events:none}
   .category-picker.has-value .picker-field-icon{display:inline-flex}
   .picker-field-icon svg{width:13px;height:13px}
-  .category-picker[data-open="true"]::after,.status-picker[data-open="true"]::after{transform:translateY(-30%) rotate(225deg)}
+  .category-picker[data-open="true"]::after,.status-picker[data-open="true"]::after{transform:translateY(-50%) rotate(180deg)}
   .category-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:7px 0;box-shadow:0 8px 20px var(--menu-shadow);max-height:170px;overflow:auto}
   .category-menu[hidden]{display:none}
   /* Subtle, consistent scrollbars for the transaction form and its pickers. */
@@ -320,12 +321,12 @@
   .filter-trigger{position:relative;display:inline-flex;align-items:center;gap:6px;min-width:0;padding:0 29px 0 10px;text-align:left}
   @media (hover:hover){.filter-trigger:hover{background:transparent;border-color:var(--muted)}}
   .filter-trigger.has-filter{background:transparent;border-color:var(--accent);color:var(--accent);font-weight:400}
-  .filter-trigger.has-filter::after{border-color:var(--accent)}
+  .filter-trigger.has-filter::after{background:var(--accent)}
   .filter-icon{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 16px;color:var(--muted)}
   .filter-icon svg{width:13px;height:13px}
   .filter-trigger.has-filter .filter-icon{color:var(--accent)}
-  .filter-trigger::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:translateY(-70%) rotate(45deg);pointer-events:none}
-  .filter-trigger[aria-expanded="true"]::after{transform:translateY(-30%) rotate(225deg)}
+  .filter-trigger::after{content:'';position:absolute;right:13px;top:50%;width:12px;height:8px;background:var(--muted);-webkit-mask:var(--dropdown-arrow) center/contain no-repeat;mask:var(--dropdown-arrow) center/contain no-repeat;transform:translateY(-50%);pointer-events:none}
+  .filter-trigger[aria-expanded="true"]::after{transform:translateY(-50%) rotate(180deg)}
   .filter-menu{position:absolute;left:0;top:calc(100% + 5px);z-index:10;width:290px;max-height:280px;overflow:auto;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px var(--menu-shadow)}
   /* Toolbar menus grow to their longest option and stay inside the card's right edge. */
   .txn-filter .filter-menu{left:auto;right:0;width:max-content;min-width:100%;max-width:min(320px,calc(100vw - 48px))}
@@ -877,7 +878,7 @@
     .mobile-filter-icon{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
     .mobile-filter-icon svg{width:14px;height:14px}
     .mobile-filter-trigger.has-filter{background:transparent;border-color:var(--accent);color:var(--accent);font-weight:400}
-    .mobile-filter-trigger.has-filter::after{border-color:var(--accent)}
+    .mobile-filter-trigger.has-filter::after{background:var(--accent)}
     .mobile-filter-trigger.has-filter .mobile-filter-icon{color:var(--accent)}
     .mobile-filter-trigger::after{display:none}
     .mobile-filter-menu{position:absolute;top:calc(100% + 6px);left:0;z-index:25;width:max-content;min-width:0;max-width:calc(100vw - 32px);background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:5px;box-shadow:0 12px 28px var(--menu-shadow)}
