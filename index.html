@@ -1673,7 +1673,7 @@ function applyTheme(theme, persist){
   }
   if (persist){ try { localStorage.setItem(THEME_STORAGE_KEY, theme); } catch (e) {} }
   chartDefaults();
-  if (state.data.length) renderCharts();
+  if (state.daily.length || state.balanceSeries.length) renderCharts();
 }
 
 
@@ -1922,6 +1922,8 @@ function accountBalanceThrough(account, dateStr){
   }, 0);
 }
 function balanceAccountNames(){
+  var server=currentFilterOptions();
+  if (server) return (server.accounts || []).map(function(item){ return item.value; }).sort(function(a,b){ return a.localeCompare(b); });
   return state.data.map(function(transaction){ return transaction.acc || 'Unspecified'; }).filter(function(account, index, accounts){ return accounts.indexOf(account) === index; }).sort(function(a,b){ return a.localeCompare(b); });
 }
 function renderBalanceAccountFilter(){
@@ -3481,7 +3483,7 @@ function renderTableRows(indexed,totalRows){
     ? state.loadedAt.toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' })
     : '';
   document.getElementById('countNote').textContent =
-    totalRows + ' of ' + state.data.length + ' transactions' +
+    totalRows + ' transaction' + (totalRows === 1 ? '' : 's') +
     (when ? ', refreshed ' + when : '');
   var pagination=document.getElementById('tablePagination');
   pagination.hidden=totalRows===0;
@@ -3532,7 +3534,7 @@ function requestFilterOptions(){
     state.filterOptions={categories:payload.categories || [],accounts:payload.accounts || [],people:payload.people || []};
     state.filterOptionsKey=key;
     state.filterOptionsPendingKey=null;
-    renderCategoryFilters();renderAccountFilters();renderPeopleFilters();renderMobileFilters();
+    renderCategoryFilters();renderAccountFilters();renderPeopleFilters();renderMobileFilters();renderBalanceAccountFilter();
   }).catch(function(err){
     if(request !== state.filterOptionsRequest)return;
     state.filterOptionsPendingKey=null;
@@ -4356,7 +4358,7 @@ function scheduleCalendarRefresh(){
   var now = new Date();
   var nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
   calendarRefreshTimer = setTimeout(function(){
-    if (state.data.length){ renderHero(); renderCharts(); }
+    if (state.daily.length || state.balanceSeries.length){ renderHero(); renderCharts(); }
     scheduleCalendarRefresh();
   }, nextMidnight.getTime() - now.getTime() + 1000);
 }
@@ -4387,7 +4389,6 @@ function detectRecoveryLink(){
 
 function fetchData(isRefresh, isRetry){
   Promise.all([
-    supabase.from(TABLE_NAME).select('*').order('date', { ascending: true }).order('created_at', { ascending: true }).order('id', { ascending: true }),
     supabase.from('monthly_totals').select('*').order('month', { ascending: true }),
     supabase.from('daily_totals').select('*').order('date', { ascending: true }),
     supabase.from('expense_category_totals').select('*'),
@@ -4397,17 +4398,18 @@ function fetchData(isRefresh, isRetry){
   ])
     .then(function(results){
       results.forEach(function(res){ if (res.error) throw new Error(res.error.message); });
-      var tx = results[0].data || [];
-      var monthly = results[1].data || [];
-      var daily = results[2].data || [];
-      var cats = results[3].data || [];
-      var reasons = results[4].data || [];
-      var balances = results[5].data || [];
-      var overall = (results[6].data || [])[0] || {};
+      var monthly = results[0].data || [];
+      var daily = results[1].data || [];
+      var cats = results[2].data || [];
+      var reasons = results[3].data || [];
+      var balances = results[4].data || [];
+      var overall = (results[5].data || [])[0] || {};
 
-      applyLedger(tx.map(rowToTx));
+      // Transaction rows are deliberately not loaded here. The table, its
+      // filters, bad-spending list, export and chart summaries each request
+      // only the server-side data they need.
+      applyLedger([]);
       if (!filterSelectionsInitialized){
-        selectAllFilters();
         filterSelectionsInitialized = true;
       }
       state.monthly = monthly.map(function(r){
@@ -4471,6 +4473,7 @@ function fetchData(isRefresh, isRetry){
 /* ---------- add transaction ---------- */
 var addTxType = 'out';
 var editingTransactionId = null;
+var editingTransaction = null;
 var deletingTransaction = null;
 var deletingCategory = null;
 
@@ -4486,6 +4489,11 @@ function syncPickerFieldIcon(kind){
 }
 
 function pickerValues(kind){
+  var server=currentFilterOptions();
+  var key={category:'categories',account:'accounts',people:'people'}[kind];
+  if(server && key){
+    return (server[key] || []).map(function(item){ return item.value; }).filter(function(value){ return value && value !== 'Unspecified' && value !== 'Uncategorised'; }).sort(function(a,b){ return a.localeCompare(b); });
+  }
   var seen = {};
   state.data.forEach(function(t){
     var value = kind === 'category' ? (addTxType === 'in' ? t.ic : t.ec) : (kind === 'account' ? t.acc : t.p);
@@ -4610,6 +4618,7 @@ function openAddModal(){
   document.getElementById('addFormError').hidden = true;
   document.getElementById('addForm').reset();
   editingTransactionId = null;
+  editingTransaction = null;
   document.getElementById('txModalTitle').textContent = 'Add transaction';
   document.querySelector('#addModal .shared-mobile-sheet-head h2').textContent = 'Add transaction';
   document.querySelector('#saveTxBtn .action-label').textContent = 'Save';
@@ -4631,6 +4640,7 @@ function closeAddModal(discarded){
     var card = document.querySelector('#addModal .modal-card');
     card.style.minHeight = '';
     card.style.height = '';
+    editingTransaction = null;
     if (discarded) setTimeout(function(){ toast('No changes were made'); }, 120);
   });
 }
@@ -4684,6 +4694,7 @@ function setAddTxType(type){
 
 function openTransactionModal(t){
   editingTransactionId = t.id;
+  editingTransaction = t;
   document.getElementById('addFormError').hidden = true;
   document.getElementById('addForm').reset();
   document.getElementById('txModalTitle').textContent = 'Transaction details';
@@ -4798,14 +4809,13 @@ function handleDeleteTransaction(){
 }
 
 function openDeleteCategoryModal(category, type){
-  var matches = state.data.filter(function(t){
-    if (type === 'in') return t.a >= 0 && (t.ic || 'Uncategorised') === category;
-    if (type === 'out') return t.a < 0 && (t.ec || 'Uncategorised') === category;
-    return (t.ic || '') === category || (t.ec || '') === category;
-  });
+  var server=currentFilterOptions();
+  var match=server && (server.categories || []).filter(function(item){ return item.value === category; })[0];
   deletingCategory = { category: category, type: type };
   document.getElementById('deleteCategoryError').hidden = true;
-  document.getElementById('deleteCategorySummary').textContent = category + ' is used by ' + matches.length + ' transaction' + (matches.length === 1 ? '' : 's') + '. They will become uncategorized.';
+  document.getElementById('deleteCategorySummary').textContent = match
+    ? category + ' is used by ' + match.count + ' transaction' + (match.count === 1 ? '' : 's') + ' in this period. They will become uncategorized.'
+    : 'Transactions using ' + category + ' will become uncategorized.';
   document.getElementById('deleteCategoryModal').hidden = false;
 }
 
@@ -4876,6 +4886,7 @@ function handleAddSubmit(e){
       closeAddModal();
       toast(editingTransactionId ? 'Changes saved' : 'Transaction added', 'success');
       editingTransactionId = null;
+      editingTransaction = null;
       fetchData(true);
     })
     .catch(function(err){
@@ -5005,7 +5016,7 @@ function openDateRangeModal(){
     endInput.value = todayStr;
     activePreset = 'thisMonth';
   } else if (state.period === 'all'){
-    startInput.value = state.data.length ? state.data[0].d : todayStr;
+    startInput.value = state.daily.length ? state.daily.map(function(row){ return row.date; }).sort()[0] : todayStr;
     endInput.value = todayStr;
     activePreset = 'all';
   } else if (state.period.indexOf('y-') === 0){
@@ -5062,7 +5073,7 @@ function applyPreset(preset){
   } else if (preset === 'thisYear'){
     start = new Date(today.getFullYear(), 0, 1);
   } else if (preset === 'all'){
-    start = state.data.length ? new Date(state.data[0].d + 'T00:00:00') : new Date(today.getFullYear(), 0, 1);
+    start = state.daily.length ? new Date(state.daily.map(function(row){ return row.date; }).sort()[0] + 'T00:00:00') : new Date(today.getFullYear(), 0, 1);
   }
 
   document.querySelectorAll('#dateRangePresets button').forEach(function(b){
@@ -5754,8 +5765,7 @@ function wire(){
     if (e.target === e.currentTarget) closeAddModal(true);
   });
   document.getElementById('deleteTxFromModalBtn').addEventListener('click', function(){
-    var transaction = state.data.find(function(t){ return String(t.id) === String(editingTransactionId); });
-    if (transaction) openDeleteTransactionModal(transaction);
+    if (editingTransaction) openDeleteTransactionModal(editingTransaction);
   });
   document.getElementById('cancelDeleteTxBtn').addEventListener('click', closeDeleteTransactionModal);
   document.getElementById('confirmDeleteTxBtn').addEventListener('click', handleDeleteTransaction);
