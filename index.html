@@ -819,8 +819,10 @@
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
     .page-actions-left,.page-actions-right{gap:8px}
     .desktop-page-nav{display:none}
-    .mobile-page-nav{display:flex;top:12px;gap:4px;margin:-8px auto 20px;will-change:transform;transition:padding .56s cubic-bezier(.22,.72,.22,1),border-color .52s cubic-bezier(.22,.8,.2,1),box-shadow .52s cubic-bezier(.22,.72,.22,1),transform .52s cubic-bezier(.22,.72,.22,1)}
-    .mobile-page-nav.page-nav-hidden{transform:translateY(calc(-100% - 18px));pointer-events:none}
+    .mobile-page-nav{display:flex;top:12px;gap:4px;margin:-8px auto 20px;opacity:1;will-change:transform,opacity;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:padding .56s cubic-bezier(.22,.72,.22,1),border-color .52s cubic-bezier(.22,.8,.2,1),box-shadow .52s cubic-bezier(.22,.72,.22,1),transform .52s cubic-bezier(.22,.72,.22,1),opacity .34s ease}
+    /* Stay in the layout while hidden. Safari therefore has no newly-added
+       element to paint at the end of a page switch—only these visual values reverse. */
+    .mobile-page-nav.page-nav-hidden{opacity:0;transform:translate3d(0,calc(-100% - 18px),0);pointer-events:none}
     .mobile-page-nav button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .auth-tabs button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
     .page-actions.scrolled .page-actions-right > button{box-shadow:none}
