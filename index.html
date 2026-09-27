@@ -139,6 +139,7 @@
   .page-actions-right .theme-toggle svg,.page-actions-right .settings-trigger svg{width:20px;height:20px}
   .mobile-page-nav{display:none}
   .page-stage{position:relative;min-width:0;overflow:hidden}
+  .scroll-chrome-overlay{position:fixed!important;z-index:100!important;margin:0!important;pointer-events:none!important;transition:opacity .52s cubic-bezier(.22,.72,.22,1)!important}
   .page-stage > section{width:100%}
   .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none;animation:page-fade-out .3s cubic-bezier(.22,.8,.2,1) both}
   .page-stage > section.page-awaiting{position:relative;z-index:1;opacity:0}
@@ -4223,25 +4224,51 @@ var activePage = 'overview';
 var pageTransitionTimer = null;
 var scrollChromeResetLocked = false;
 var scrollChromeReleaseTimer = null;
+function fadeScrollChromeCopy(element){
+  if(!element) return;
+  var rect=element.getBoundingClientRect();
+  if(!rect.width || !rect.height) return;
+  var styles=getComputedStyle(element);
+  var copy=element.cloneNode(true);
+  copy.removeAttribute('id');
+  copy.setAttribute('aria-hidden','true');
+  copy.querySelectorAll('[id]').forEach(function(child){ child.removeAttribute('id'); });
+  copy.classList.add('scroll-chrome-overlay');
+  copy.style.left=rect.left+'px';
+  copy.style.top=rect.top+'px';
+  copy.style.width=rect.width+'px';
+  copy.style.height=rect.height+'px';
+  copy.style.transform='none';
+  copy.style.display=styles.display;
+  copy.style.padding=styles.padding;
+  copy.style.background=styles.background;
+  copy.style.border=styles.border;
+  copy.style.borderRadius=styles.borderRadius;
+  copy.style.boxShadow=styles.boxShadow;
+  copy.style.color=styles.color;
+  copy.style.opacity='1';
+  document.body.appendChild(copy);
+  void copy.offsetWidth;
+  requestAnimationFrame(function(){ copy.style.opacity='0'; });
+  setTimeout(function(){ copy.remove(); },560);
+}
 function resetPageScrollChrome(){
   scrollChromeResetLocked = true;
   var navs=Array.prototype.slice.call(document.querySelectorAll('.page-nav'));
   var actions=document.querySelector('.page-actions');
+  navs.filter(function(nav){ return nav.classList.contains('scrolled'); }).forEach(fadeScrollChromeCopy);
+  if(actions && actions.classList.contains('scrolled')){
+    actions.querySelectorAll('.page-actions-right > button').forEach(fadeScrollChromeCopy);
+  }
   navs.forEach(function(nav){
-    var wasScrolled=nav.classList.contains('scrolled');
     nav.classList.remove('scrolled');
-    if(wasScrolled) nav.classList.add('scroll-chrome-releasing');
   });
-  var actionsWereScrolled=actions && actions.classList.contains('scrolled');
   if(actions){
     actions.classList.remove('scrolled');
-    if(actionsWereScrolled) actions.classList.add('scroll-chrome-releasing');
   }
   window.scrollTo(0, 0);
   clearTimeout(scrollChromeReleaseTimer);
   scrollChromeReleaseTimer=setTimeout(function(){
-    navs.forEach(function(nav){ nav.classList.remove('scroll-chrome-releasing'); });
-    if(actions) actions.classList.remove('scroll-chrome-releasing');
     scrollChromeResetLocked = false;
     window.dispatchEvent(new Event('scroll'));
   },540);
