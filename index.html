@@ -821,9 +821,9 @@
     .page-actions-left,.page-actions-right{gap:8px}
     .desktop-page-nav{display:none}
     .mobile-page-nav-space{display:block;height:var(--mobile-page-nav-height,46px);margin:-8px auto 20px}
-    .mobile-page-nav{display:flex;position:fixed;top:12px;left:0;right:0;gap:4px;margin:0 auto;opacity:1;transform:translate3d(0,0,0);will-change:transform,opacity;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:border-color .52s cubic-bezier(.22,.8,.2,1),box-shadow .52s cubic-bezier(.22,.72,.22,1),transform .52s cubic-bezier(.22,.72,.22,1),opacity .34s ease}
+    .mobile-page-nav{display:flex;position:fixed;top:12px;left:0;right:0;gap:4px;margin:0 auto;transform:translate3d(0,0,0);will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:border-color .52s cubic-bezier(.22,.8,.2,1),box-shadow .52s cubic-bezier(.22,.72,.22,1),transform .52s cubic-bezier(.22,.72,.22,1)}
     /* The spacer reserves the selector's height; hiding only changes its visuals. */
-    .mobile-page-nav.page-nav-hidden{opacity:0;transform:translate3d(0,calc(-100% - 18px),0);pointer-events:none}
+    .mobile-page-nav.page-nav-hidden{transform:translate3d(0,calc(-100% - 18px),0);pointer-events:none}
     .mobile-page-nav button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .auth-tabs button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
     .page-actions.scrolled .page-actions-right > button{box-shadow:none}
