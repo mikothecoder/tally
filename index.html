@@ -765,9 +765,8 @@
      the actual floating mobile action dock—not a compact desktop variant. */
   @media (min-width:721px) and (max-width:1120px){
     .content{padding-bottom:124px}
-    .page-actions{position:fixed;top:auto;bottom:28px;right:28px;z-index:45;width:auto;margin:0;padding:0;background:transparent;overflow:visible}
-    .desktop-page-nav{position:fixed;top:16px;left:50%;margin:0;transform:translateX(-50%)}
-    .page-actions-right{position:relative;width:auto;margin-left:0;gap:8px}
+    .page-actions{min-height:80px}
+    .page-actions-right{position:fixed;right:28px;bottom:28px;z-index:45;width:auto;margin-left:0;gap:8px}
     .page-actions .theme-toggle,.page-actions .add-tx-btn,.page-actions .reset-period-btn{width:60px;height:60px;min-width:60px;min-height:60px;flex:0 0 60px;padding:0;border-radius:50%;background:var(--surface);box-shadow:var(--header-control-shadow)}
     .page-actions .add-tx-btn.btn.primary,.page-actions .reset-period-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
     .page-actions .reset-period-btn{min-width:0;transition:opacity .3s ease,transform .46s cubic-bezier(.22,.8,.2,1)}
@@ -775,6 +774,8 @@
     .page-actions .period-btn{position:relative;width:fit-content;height:60px;min-height:60px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 16px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:var(--header-control-shadow)}
     .page-actions .period-btn svg{position:absolute;left:17px;width:16px;height:16px}
     .page-actions .period-btn span{display:inline-block;margin-left:46px;white-space:nowrap}
+    body:not(.light) .page-actions .page-actions-right > .theme-toggle,body:not(.light) .page-actions .page-actions-right > .period-btn,body:not(.light) .page-actions .page-actions-right > .reset-period-btn,body:not(.light) .page-actions .page-actions-right > .add-tx-btn{border:1px solid var(--line)!important;box-shadow:none!important}
+    body:not(.light) .page-actions .page-actions-right > .period-btn.non-default{border-color:var(--accent)!important}
   }
   .page-stage:has(#transactionsPage:not([hidden])){overflow:visible}
   #transactionsPage .transaction-tools{position:relative;z-index:11}
