@@ -4215,6 +4215,22 @@ function setProfileIdentity(name, avatarUrl){
 
 var activePage = 'overview';
 var pageTransitionTimer = null;
+var scrollChromeResetLocked = false;
+function resetPageScrollChrome(){
+  scrollChromeResetLocked = true;
+  window.scrollTo(0, 0);
+  // Keep the scrolled treatment through the reset layout, then release it on
+  // a later frame. This gives border and shadow transitions a real before/after
+  // state instead of removing both in the same browser update.
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      document.querySelectorAll('.page-nav').forEach(function(nav){ nav.classList.remove('scrolled'); });
+      document.querySelector('.page-actions').classList.remove('scrolled');
+      scrollChromeResetLocked = false;
+      window.dispatchEvent(new Event('scroll'));
+    });
+  });
+}
 function updatePageNavIndicator(immediate){
   document.querySelectorAll('.page-nav').forEach(function(nav){
     var indicator = nav.querySelector('.page-nav-indicator');
@@ -4291,7 +4307,7 @@ function openPage(page){
   activePage = page;
   if (page === 'overview') requestAnimationFrame(syncReckCardHeight);
   pageTransitionTimer = setTimeout(function(){
-    window.scrollTo(0, 0);
+    resetPageScrollChrome();
     incoming.classList.remove('page-awaiting');
     incoming.classList.add('page-entering');
     pageTransitionTimer = setTimeout(function(){
@@ -5746,6 +5762,7 @@ function wire(){
     if (actionBarFrame) return;
     actionBarFrame = requestAnimationFrame(function(){
       actionBarFrame = null;
+      if (scrollChromeResetLocked) return;
       var y = window.scrollY;
       document.querySelectorAll('.page-nav').forEach(function(nav){ nav.classList.toggle('scrolled', y > 14); });
       document.querySelector('.page-actions').classList.toggle('scrolled', y > 14);
