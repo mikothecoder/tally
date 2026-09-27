@@ -466,6 +466,7 @@
   .stat-heading-icon svg{width:16px;height:16px;color:var(--ink);stroke-width:1.9}
   .stat-body{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
   .stat-value{font-size:21px;font-weight:800;letter-spacing:-.01em}
+  .stat-value{min-width:0;overflow-wrap:anywhere;line-height:1.18}
   .stat-value.net-pos{color:var(--accent)}
   .stat-value.net-neg{color:var(--bad)}
   .stat-trend{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:11px;color:var(--muted)}
@@ -755,6 +756,19 @@
     .dashboard-primary .stat-cards{grid-template-columns:1fr 1fr}
     .grid-even{grid-template-columns:1fr}
   }
+  /* The summary area becomes two columns before four narrow cards can squeeze
+     a currency value outside its card. */
+  @media (min-width:1001px) and (max-width:1180px){
+    .dashboard-primary .stat-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  /* Keep the centred desktop page selector clear: use the same icon-only
+     date control as mobile before the desktop controls could overlap it. */
+  @media (min-width:721px) and (max-width:1120px){
+    .page-actions-right > .period-btn{width:48px;padding:0;justify-content:center}
+    .page-actions-right > .period-btn span{display:none}
+  }
+  .page-stage.transaction-menu-open{overflow:visible}
+  #transactionsPage .transaction-tools{position:relative;z-index:11}
   @media (max-width:1050px){
     thead th:nth-child(5),tbody td.account{display:none}
   }
@@ -5366,14 +5380,20 @@ function wire(){
     state.transactionPage=1;
     renderTable();
   });
+  function syncTransactionMenuOverflow(){
+    var open=['sortFilterMenu','groupFilterMenu'].some(function(id){ return !document.getElementById(id).hidden; });
+    document.getElementById('pageStage').classList.toggle('transaction-menu-open',open);
+  }
   function toggleFilterMenu(buttonId, menuId){
     var menu = document.getElementById(menuId);
     menu.hidden = !menu.hidden;
     document.getElementById(buttonId).setAttribute('aria-expanded', String(!menu.hidden));
+    syncTransactionMenuOverflow();
   }
   function closeFilterMenu(buttonId, menuId){
     document.getElementById(menuId).hidden = true;
     document.getElementById(buttonId).setAttribute('aria-expanded', 'false');
+    syncTransactionMenuOverflow();
   }
   function applySort(sort){
     state.sort = sort; state.transactionPage=1; setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(sort), sort !== 'date');
