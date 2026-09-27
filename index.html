@@ -1618,6 +1618,10 @@ var state = {
   dashboardSummaryPendingKey: null,
   dashboardSummaryRequest: 0,
   dashboardDataVersion: 0,
+  balanceChartData: null,
+  balanceChartKey: null,
+  balanceChartPendingKey: null,
+  balanceChartRequest: 0,
   dailySeries: 'day',
   balanceSeriesMode: 'day',
   defaultDateRange: null,
@@ -2452,6 +2456,37 @@ function balanceBuckets(points, mode){
   return list;
 }
 
+function balanceChartDataFor(days){
+  if (!days.length) return null;
+  var key=[days[0],days[days.length-1],state.balanceSeriesMode,state.balanceShowAll ? 'all' : 'selected',state.balanceAccounts.slice().sort().join('\u0001'),state.dashboardDataVersion].join('|');
+  return state.balanceChartKey === key ? state.balanceChartData : null;
+}
+function requestBalanceChartData(days){
+  if (!days.length) return;
+  var key=[days[0],days[days.length-1],state.balanceSeriesMode,state.balanceShowAll ? 'all' : 'selected',state.balanceAccounts.slice().sort().join('\u0001'),state.dashboardDataVersion].join('|');
+  if (state.balanceChartKey === key || state.balanceChartPendingKey === key) return;
+  var request=++state.balanceChartRequest;
+  state.balanceChartPendingKey=key;
+  supabase.rpc('get_dashboard_balance_chart',{
+    p_start_date:days[0],
+    p_end_date:days[days.length-1],
+    p_granularity:state.balanceSeriesMode,
+    p_accounts:state.balanceAccounts.slice()
+  }).then(function(res){
+    if (request !== state.balanceChartRequest) return;
+    if (res.error) throw res.error;
+    var payload=typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
+    state.balanceChartData=payload;
+    state.balanceChartKey=key;
+    state.balanceChartPendingKey=null;
+    renderCharts();
+  }).catch(function(err){
+    if (request !== state.balanceChartRequest) return;
+    state.balanceChartPendingKey=null;
+    console.warn('Server balance chart unavailable; using local fallback.',err);
+  });
+}
+
 function syncBalanceSeriesAvailability(points){
   var count=points.length, allowed=count<=7?['day']:count<=30?['day','week']:count<=365?['day','week','month']:['day','week','month','year'];
   if(allowed.indexOf(state.balanceSeriesMode)===-1) state.balanceSeriesMode='day';
@@ -2864,9 +2899,13 @@ function renderCharts(){
   requestAnimationFrame(function(){syncCategoryChartScrollbar(true);updateCategoryVisibleScale();});
 
   // ----- balance over time -----
-  var balancePoints = chartDateRange().map(function(day){ return { date: day, balance: balanceThrough(day) }; });
+  var balanceDays=chartDateRange();
+  var serverBalance=balanceChartDataFor(balanceDays);
+  var balancePoints=serverBalance && Array.isArray(serverBalance.total) && serverBalance.total.length
+    ? serverBalance.total.map(function(point){ return { date:point.end_date, balance:Number(point.balance)||0 }; })
+    : balanceDays.map(function(day){ return { date: day, balance: balanceThrough(day) }; });
   renderBalanceAccountFilter();
-  syncBalanceSeriesAvailability(balancePoints);
+  syncBalanceSeriesAvailability(balanceDays.map(function(day){ return { date:day }; }));
   var balanceSeries = balanceBuckets(balancePoints, state.balanceSeriesMode);
   var high = balanceSeries.reduce(function(best, point){ return !best || point.balance > best.balance ? point : best; }, null);
   var low = balanceSeries.reduce(function(best, point){ return !best || point.balance < best.balance ? point : best; }, null);
@@ -2888,8 +2927,12 @@ function renderCharts(){
     borderWidth:2, pointRadius:0, pointHoverRadius:0, pointBackgroundColor:accent,
     fill:true, tension:.3
   });
+  var serverAccounts={};
+  if (serverBalance && Array.isArray(serverBalance.accounts)) serverBalance.accounts.forEach(function(series){
+    serverAccounts[series.account]=(series.points || []).map(function(point){ return { date:point.end_date, balance:Number(point.balance)||0 }; });
+  });
   state.balanceAccounts.forEach(function(account, index){
-    var accountPoints=chartDateRange().map(function(day){ return {date:day,balance:accountBalanceThrough(account,day)}; });
+    var accountPoints=serverAccounts[account] || balanceDays.map(function(day){ return {date:day,balance:accountBalanceThrough(account,day)}; });
     var accountSeries=balanceBuckets(accountPoints,state.balanceSeriesMode);
     var color=accountColors[index%accountColors.length];
     balanceDatasets.push({label:account,data:accountSeries.map(function(point){return point.balance;}),borderColor:color,backgroundColor:'transparent',borderWidth:2,pointRadius:0,pointHoverRadius:0,pointBackgroundColor:color,fill:false,tension:.3});
@@ -2916,6 +2959,7 @@ function renderCharts(){
     }, plugins:[balanceDashedGrid,balanceHoverLine,heroDateLabels]
   });
   requestAnimationFrame(function(){ balanceScroll.scrollLeft=Math.max(0,balanceScroll.scrollWidth-balanceScroll.clientWidth); updateBalanceVisibleScale(); syncBalanceChartScrollbar(true); });
+  requestBalanceChartData(balanceDays);
 }
 
 /* ---------- rendering: table ---------- */
