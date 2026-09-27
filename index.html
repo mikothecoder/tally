@@ -761,13 +761,21 @@
   @media (min-width:1001px) and (max-width:1180px){
     .dashboard-primary .stat-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
-  /* Keep the centred desktop page selector clear: use the same icon-only
-     date control as mobile before the desktop controls could overlap it. */
+  /* At the point desktop controls would meet the centred page selector, use
+     the actual floating mobile action dock—not a compact desktop variant. */
   @media (min-width:721px) and (max-width:1120px){
-    .page-actions-right > .period-btn{width:48px;padding:0;justify-content:center}
-    .page-actions-right > .period-btn span{display:none}
+    .content{padding-bottom:124px}
+    .page-actions{position:fixed;top:auto;bottom:28px;right:28px;z-index:45;width:auto;margin:0;padding:0;background:transparent;overflow:visible}
+    .page-actions-right{position:relative;width:auto;margin-left:0;gap:8px}
+    .page-actions .theme-toggle,.page-actions .add-tx-btn,.page-actions .reset-period-btn{width:60px;height:60px;min-width:60px;min-height:60px;flex:0 0 60px;padding:0;border-radius:50%;background:var(--surface);box-shadow:var(--header-control-shadow)}
+    .page-actions .add-tx-btn.btn.primary,.page-actions .reset-period-btn.btn.primary{background:linear-gradient(135deg,var(--accent-2),var(--accent));color:var(--accent-ink)}
+    .page-actions .reset-period-btn{min-width:0;transition:opacity .3s ease,transform .46s cubic-bezier(.22,.8,.2,1)}
+    .page-actions .reset-period-btn.is-hidden{position:absolute;visibility:hidden;display:inline-flex;min-width:0!important;margin:0;transform:translateX(12px)}
+    .page-actions .period-btn{position:relative;width:fit-content;height:60px;min-height:60px;flex:0 0 auto;justify-content:flex-start;gap:0;padding:0 16px 0 0;overflow:hidden;border-radius:var(--radius-pill);background:var(--surface);box-shadow:var(--header-control-shadow)}
+    .page-actions .period-btn svg{position:absolute;left:17px;width:16px;height:16px}
+    .page-actions .period-btn span{display:inline-block;margin-left:46px;white-space:nowrap}
   }
-  .page-stage.transaction-menu-open{overflow:visible}
+  .page-stage:has(#transactionsPage:not([hidden])){overflow:visible}
   #transactionsPage .transaction-tools{position:relative;z-index:11}
   @media (max-width:1050px){
     thead th:nth-child(5),tbody td.account{display:none}
@@ -5380,20 +5388,14 @@ function wire(){
     state.transactionPage=1;
     renderTable();
   });
-  function syncTransactionMenuOverflow(){
-    var open=['sortFilterMenu','groupFilterMenu'].some(function(id){ return !document.getElementById(id).hidden; });
-    document.getElementById('pageStage').classList.toggle('transaction-menu-open',open);
-  }
   function toggleFilterMenu(buttonId, menuId){
     var menu = document.getElementById(menuId);
     menu.hidden = !menu.hidden;
     document.getElementById(buttonId).setAttribute('aria-expanded', String(!menu.hidden));
-    syncTransactionMenuOverflow();
   }
   function closeFilterMenu(buttonId, menuId){
     document.getElementById(menuId).hidden = true;
     document.getElementById(buttonId).setAttribute('aria-expanded', 'false');
-    syncTransactionMenuOverflow();
   }
   function applySort(sort){
     state.sort = sort; state.transactionPage=1; setFilterTrigger('sortFilter', 'arrow-down-up', sortLabel(sort), sort !== 'date');
