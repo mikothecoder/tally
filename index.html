@@ -1630,6 +1630,10 @@ var state = {
   badTransactionsKey: null,
   badTransactionsPendingKey: null,
   badTransactionsRequest: 0,
+  filterOptions: { categories:[], accounts:[], people:[] },
+  filterOptionsKey: null,
+  filterOptionsPendingKey: null,
+  filterOptionsRequest: 0,
   dailySeries: 'day',
   balanceSeriesMode: 'day',
   defaultDateRange: null,
@@ -1751,6 +1755,9 @@ function inPeriod(tx){ return periodMatch(tx.d); }
 function periodTx(){ return state.data.filter(inPeriod); }
 
 function filterValues(key){
+  var server=currentFilterOptions();
+  var serverKey={cats:'categories',accounts:'accounts',people:'people'}[key];
+  if(server && serverKey)return server[serverKey].map(function(item){return item.value;});
   var config = mobileFilterRows().filter(function(row){ return row.key === key; })[0];
   var seen = {};
   if (!config) return [];
@@ -3089,12 +3096,14 @@ function transactionGroupValue(t){
 function renderCategoryFilters(){
   var counts = {};
   var types = {};
-  periodTx().forEach(function(t){
-    if (!filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
-    var category = transactionCategory(t) || 'Uncategorised';
-    counts[category] = (counts[category] || 0) + 1;
-    types[category] = t.a >= 0 ? 'in' : 'out';
-  });
+  var server=currentFilterOptions();
+  if(server)server.categories.forEach(function(item){counts[item.value]=Number(item.count)||0;types[item.value]='out';});
+  else periodTx().forEach(function(t){
+      if (!filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
+      var category = transactionCategory(t) || 'Uncategorised';
+      counts[category] = (counts[category] || 0) + 1;
+      types[category] = t.a >= 0 ? 'in' : 'out';
+    });
   var menu = document.getElementById('categoryFilterMenu');
   menu.innerHTML = '';
   var categories = Object.keys(counts).sort();
@@ -3139,11 +3148,13 @@ function renderCategoryFilters(){
 
 function renderAccountFilters(){
   var counts = {};
-  periodTx().forEach(function(t){
-    if (!filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
-    var account = t.acc || 'Unspecified';
-    counts[account] = (counts[account] || 0) + 1;
-  });
+  var server=currentFilterOptions();
+  if(server)server.accounts.forEach(function(item){counts[item.value]=Number(item.count)||0;});
+  else periodTx().forEach(function(t){
+      if (!filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
+      var account = t.acc || 'Unspecified';
+      counts[account] = (counts[account] || 0) + 1;
+    });
   var menu = document.getElementById('accountFilterMenu');
   menu.innerHTML = '';
   var accounts = Object.keys(counts).sort(function(a, b){ return a.localeCompare(b); });
@@ -3172,11 +3183,13 @@ function renderAccountFilters(){
 
 function renderPeopleFilters(){
   var counts = {};
-  periodTx().forEach(function(t){
-    if (!filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
-    var person = t.p || 'Unspecified';
-    counts[person] = (counts[person] || 0) + 1;
-  });
+  var server=currentFilterOptions();
+  if(server)server.people.forEach(function(item){counts[item.value]=Number(item.count)||0;});
+  else periodTx().forEach(function(t){
+      if (!filterIncludes(state, 'types', t.a >= 0 ? 'Income' : 'Expense')) return;
+      var person = t.p || 'Unspecified';
+      counts[person] = (counts[person] || 0) + 1;
+    });
   var menu = document.getElementById('peopleFilterMenu');
   menu.innerHTML = '';
   var people = Object.keys(counts).sort(function(a, b){ return a.localeCompare(b); });
@@ -3502,6 +3515,29 @@ function tableFilterParam(key){
   if (mode === 'all') return null;
   if (mode === 'none') return ['__gagtally_no_matching_value__'];
   return state[key].slice();
+}
+function currentFilterOptions(){
+  var bounds=tablePeriodBounds(state.period), key=[bounds.start||'',bounds.end||'',state.dashboardDataVersion].join('|');
+  return state.filterOptionsKey === key ? state.filterOptions : null;
+}
+function requestFilterOptions(){
+  var bounds=tablePeriodBounds(state.period), key=[bounds.start||'',bounds.end||'',state.dashboardDataVersion].join('|');
+  if (state.filterOptionsKey === key || state.filterOptionsPendingKey === key) return;
+  var request=++state.filterOptionsRequest;
+  state.filterOptionsPendingKey=key;
+  supabase.rpc('get_transaction_filter_options',{p_start_date:bounds.start,p_end_date:bounds.end}).then(function(res){
+    if(request !== state.filterOptionsRequest)return;
+    if(res.error)throw res.error;
+    var payload=typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
+    state.filterOptions={categories:payload.categories || [],accounts:payload.accounts || [],people:payload.people || []};
+    state.filterOptionsKey=key;
+    state.filterOptionsPendingKey=null;
+    renderCategoryFilters();renderAccountFilters();renderPeopleFilters();renderMobileFilters();
+  }).catch(function(err){
+    if(request !== state.filterOptionsRequest)return;
+    state.filterOptionsPendingKey=null;
+    console.warn('Server filter options unavailable; using local fallback.',err);
+  });
 }
 function summaryTotals(value){
   value=value || {};
@@ -5135,6 +5171,7 @@ function renderAllNow(){
   renderMobileFilters();
   renderTable();
   requestDashboardSummary();
+  requestFilterOptions();
   requestAnimationFrame(syncReckCardHeight);
 }
 
