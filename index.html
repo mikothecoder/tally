@@ -1668,7 +1668,7 @@ var state = {
   badTransactionsKey: null,
   badTransactionsPendingKey: null,
   badTransactionsRequest: 0,
-  filterOptions: { categories:[], accounts:[], people:[] },
+  filterOptions: { types:[], statuses:[], categories:[], accounts:[], people:[] },
   filterOptionsKey: null,
   filterOptionsPendingKey: null,
   filterOptionsRequest: 0,
@@ -1794,7 +1794,7 @@ function periodTx(){ return state.data.filter(inPeriod); }
 
 function filterValues(key){
   var server=currentFilterOptions();
-  var serverKey={cats:'categories',accounts:'accounts',people:'people'}[key];
+  var serverKey={types:'types',statuses:'statuses',cats:'categories',accounts:'accounts',people:'people'}[key];
   if(server && serverKey)return server[serverKey].map(function(item){return item.value;});
   var config = mobileFilterRows().filter(function(row){ return row.key === key; })[0];
   var seen = {};
@@ -1809,12 +1809,7 @@ function filterValues(key){
 function selectAllFilters(target){
   target = target || state;
   mobileFilterRows().forEach(function(config){
-    var seen = {};
-    periodTx().forEach(function(t){
-      var value = config.getValue(t);
-      if (value) seen[value] = true;
-    });
-    target[config.key] = Object.keys(seen).sort(function(a, b){ return a.localeCompare(b); });
+    target[config.key] = filterValues(config.key);
     target.filterModes[config.key] = 'all';
   });
 }
@@ -3275,11 +3270,11 @@ function renderStatusFilters(){
 
 function mobileFilterRows(){
   return [
-    { key: 'types', title: 'Transaction type', empty: 'No transaction types in this view', getValue: function(t){ return t.a >= 0 ? 'Income' : 'Expense'; } },
-    { key: 'statuses', title: 'Status', empty: 'No expense statuses in this view', getValue: function(t){ return t.a < 0 ? ((t.st || '').toLowerCase() === 'bad' ? 'Bad' : 'Normal') : ''; } },
-    { key: 'cats', title: 'Categories', empty: 'No categories in this view', getValue: function(t){ return transactionCategory(t) || 'Uncategorised'; } },
-    { key: 'accounts', title: 'Accounts', empty: 'No accounts in this view', getValue: function(t){ return t.acc || 'Unspecified'; } },
-    { key: 'people', title: 'People', empty: 'No people in this view', getValue: function(t){ return t.p || 'Unspecified'; } }
+    { key: 'types', serverKey:'types', title: 'Transaction type', empty: 'No transaction types in this view', getValue: function(t){ return t.a >= 0 ? 'Income' : 'Expense'; } },
+    { key: 'statuses', serverKey:'statuses', title: 'Status', empty: 'No expense statuses in this view', getValue: function(t){ return t.a < 0 ? ((t.st || '').toLowerCase() === 'bad' ? 'Bad' : 'Normal') : ''; } },
+    { key: 'cats', serverKey:'categories', title: 'Categories', empty: 'No categories in this view', getValue: function(t){ return transactionCategory(t) || 'Uncategorised'; } },
+    { key: 'accounts', serverKey:'accounts', title: 'Accounts', empty: 'No accounts in this view', getValue: function(t){ return t.acc || 'Unspecified'; } },
+    { key: 'people', serverKey:'people', title: 'People', empty: 'No people in this view', getValue: function(t){ return t.p || 'Unspecified'; } }
   ];
 }
 
@@ -3323,8 +3318,10 @@ function renderMobileFilters(){
   var groups = document.getElementById('mobileFilterGroups');
   groups.innerHTML = '';
   mobileFilterRows().forEach(function(config){
+    var server=currentFilterOptions();
     var counts = {};
-    periodTx().forEach(function(t){
+    if (server) (server[config.serverKey] || []).forEach(function(item){ counts[item.value]=Number(item.count)||0; });
+    else periodTx().forEach(function(t){
       var value = config.getValue(t);
       if (value) counts[value] = (counts[value] || 0) + 1;
     });
@@ -3569,7 +3566,7 @@ function requestFilterOptions(){
     if(request !== state.filterOptionsRequest)return;
     if(res.error)throw res.error;
     var payload=typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
-    state.filterOptions={categories:payload.categories || [],accounts:payload.accounts || [],people:payload.people || []};
+    state.filterOptions={types:payload.types || [],statuses:payload.statuses || [],categories:payload.categories || [],accounts:payload.accounts || [],people:payload.people || []};
     state.filterOptionsKey=key;
     state.filterOptionsPendingKey=null;
     renderCategoryFilters();renderAccountFilters();renderPeopleFilters();renderMobileFilters();renderBalanceAccountFilter();

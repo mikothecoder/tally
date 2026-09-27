@@ -15,13 +15,26 @@ stable
 security invoker
 set search_path = public
 as $$
-  with scoped as (
+  with dated as (
     select t.*
     from public.transactions t
     where t.user_id = auth.uid()
       and (p_start_date is null or t.date >= p_start_date)
       and (p_end_date is null or t.date <= p_end_date)
-      and (coalesce(cardinality(p_types), 0) = 0 or case when t.amount >= 0 then 'Income' else 'Expense' end = any(p_types))
+  ),
+  scoped as (
+    select t.*
+    from dated t
+    where coalesce(cardinality(p_types), 0) = 0
+      or case when t.amount >= 0 then 'Income' else 'Expense' end = any(p_types)
+  ),
+  types as (
+    select case when amount >= 0 then 'Income' else 'Expense' end as value, count(*) as count
+    from dated group by 1
+  ),
+  statuses as (
+    select case when lower(coalesce(spending_type, '')) = 'bad' then 'Bad' else 'Normal' end as value, count(*) as count
+    from scoped where amount < 0 group by 1
   ),
   categories as (
     select case when amount >= 0 then coalesce(nullif(income_category, ''), 'Uncategorised') else coalesce(nullif(expense_category, ''), 'Uncategorised') end as value, count(*) as count
@@ -36,6 +49,8 @@ as $$
     from scoped group by 1
   )
   select jsonb_build_object(
+    'types', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from types), '[]'::jsonb),
+    'statuses', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from statuses), '[]'::jsonb),
     'categories', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from categories), '[]'::jsonb),
     'accounts', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from accounts), '[]'::jsonb),
     'people', coalesce((select jsonb_agg(jsonb_build_object('value', value, 'count', count) order by value) from people), '[]'::jsonb)
