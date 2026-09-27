@@ -4223,11 +4223,19 @@ function resetPageScrollChrome(){
   // a later frame. This gives border and shadow transitions a real before/after
   // state instead of removing both in the same browser update.
   requestAnimationFrame(function(){
+    var navs=Array.prototype.slice.call(document.querySelectorAll('.page-nav'));
+    var actions=document.querySelector('.page-actions');
+    // Safari otherwise coalesces the two frames while the incoming page is
+    // composited. Reading layout here commits the still-scrolled appearance.
+    navs.forEach(function(nav){ void nav.offsetWidth; });
+    if(actions) void actions.offsetWidth;
     requestAnimationFrame(function(){
-      document.querySelectorAll('.page-nav').forEach(function(nav){ nav.classList.remove('scrolled'); });
-      document.querySelector('.page-actions').classList.remove('scrolled');
-      scrollChromeResetLocked = false;
-      window.dispatchEvent(new Event('scroll'));
+      requestAnimationFrame(function(){
+        navs.forEach(function(nav){ nav.classList.remove('scrolled'); });
+        if(actions) actions.classList.remove('scrolled');
+        scrollChromeResetLocked = false;
+        window.dispatchEvent(new Event('scroll'));
+      });
     });
   });
 }
