@@ -1626,6 +1626,10 @@ var state = {
   spendingChartsKey: null,
   spendingChartsPendingKey: null,
   spendingChartsRequest: 0,
+  badTransactions: null,
+  badTransactionsKey: null,
+  badTransactionsPendingKey: null,
+  badTransactionsRequest: 0,
   dailySeries: 'day',
   balanceSeriesMode: 'day',
   defaultDateRange: null,
@@ -2275,6 +2279,29 @@ function renderHero(){
 }
 
 /* ---------- rendering: reckoning ---------- */
+function badTransactionsForCurrentPeriod(){
+  var key=[state.period,state.badSort,state.dashboardDataVersion].join('|');
+  return state.badTransactionsKey === key ? state.badTransactions : null;
+}
+function requestBadTransactions(){
+  var key=[state.period,state.badSort,state.dashboardDataVersion].join('|');
+  if (state.badTransactionsKey === key || state.badTransactionsPendingKey === key) return;
+  var bounds=tablePeriodBounds(state.period), request=++state.badTransactionsRequest;
+  state.badTransactionsPendingKey=key;
+  supabase.rpc('get_bad_transactions',{p_start_date:bounds.start,p_end_date:bounds.end,p_sort:state.badSort}).then(function(res){
+    if (request !== state.badTransactionsRequest) return;
+    if (res.error) throw res.error;
+    var rows=typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || []);
+    state.badTransactions=rows.map(rowToTx);
+    state.badTransactionsKey=key;
+    state.badTransactionsPendingKey=null;
+    renderReckoning();
+  }).catch(function(err){
+    if (request !== state.badTransactionsRequest) return;
+    state.badTransactionsPendingKey=null;
+    console.warn('Server bad-spending list unavailable; using local fallback.',err);
+  });
+}
 function renderReckoning(){
   var summary=dashboardSummaryForCurrentPeriod();
   var t = summary ? summary.current : periodMonthlyTotals(state.period);
@@ -2291,7 +2318,9 @@ function renderReckoning(){
   var list = document.getElementById('badTransactionsList');
   var empty = document.getElementById('reasonsEmpty');
   list.innerHTML = '';
-  var transactions=sortTransactionRows(state.data.filter(function(transaction){ return inPeriod(transaction) && transaction.a<0 && (transaction.st||'').toLowerCase()==='bad'; }).map(function(transaction,index){ return {t:transaction,i:index}; }),state.badSort).map(function(row){return row.t;});
+  var serverRows=badTransactionsForCurrentPeriod();
+  var transactions=serverRows || sortTransactionRows(state.data.filter(function(transaction){ return inPeriod(transaction) && transaction.a<0 && (transaction.st||'').toLowerCase()==='bad'; }).map(function(transaction,index){ return {t:transaction,i:index}; }),state.badSort).map(function(row){return row.t;});
+  requestBadTransactions();
   if (!transactions.length){ empty.hidden = false; syncBadTransactionsScrollbar(false); return; }
   empty.hidden = true;
   transactions.forEach(function(transaction){
@@ -3547,7 +3576,19 @@ function csvCell(value){
   return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
 }
 
-function exportTransactions(){
+function downloadTransactionsCsv(csv, count){
+  csv='\ufeff'+csv;
+  var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  var link = document.createElement('a');
+  link.href = url;
+  link.download = 'gagtally-transactions-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 0);
+  toast('Exported ' + count + ' transactions as CSV', 'success');
+}
+function exportTransactionsFallback(){
   var rows = visibleTransactionRows().map(function(row){ return row.t; });
   var lines = [["Date", "Transaction", "Amount", "Type", "Status", "Category", "Account", "People", "Remark"]];
   rows.forEach(function(t){
@@ -3563,16 +3604,27 @@ function exportTransactions(){
       t.r || ''
     ]);
   });
-  var csv = '\ufeff' + lines.map(function(row){ return row.map(csvCell).join(','); }).join('\r\n');
-  var url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  var link = document.createElement('a');
-  link.href = url;
-  link.download = 'gagtally-transactions-' + new Date().toISOString().slice(0, 10) + '.csv';
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(function(){ URL.revokeObjectURL(url); }, 0);
-  toast('Exported ' + rows.length + ' transactions as CSV', 'success');
+  downloadTransactionsCsv(lines.map(function(row){ return row.map(csvCell).join(','); }).join('\r\n'),rows.length);
+}
+function exportTransactions(){
+  var bounds=tablePeriodBounds();
+  supabase.rpc('get_transactions_export_csv',{
+    p_start_date:bounds.start,
+    p_end_date:bounds.end,
+    p_search:state.q,
+    p_types:tableFilterParam('types'),
+    p_statuses:tableFilterParam('statuses'),
+    p_categories:tableFilterParam('cats'),
+    p_accounts:tableFilterParam('accounts'),
+    p_people:tableFilterParam('people'),
+    p_sort:state.sort
+  }).then(function(res){
+    if(res.error)throw res.error;
+    downloadTransactionsCsv(res.data || 'Date,Transaction,Amount,Type,Status,Category,Account,People,Remark\r\n',state.tableTotalRows == null ? 0 : state.tableTotalRows);
+  }).catch(function(err){
+    console.warn('Server CSV export unavailable; using local fallback.',err);
+    exportTransactionsFallback();
+  });
 }
 
 /* ---------- toast ---------- */
