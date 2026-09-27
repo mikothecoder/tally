@@ -1613,6 +1613,11 @@ var state = {
   tablePageRows: null,
   tableTotalRows: null,
   tableRequest: 0,
+  dashboardSummary: null,
+  dashboardSummaryKey: null,
+  dashboardSummaryPendingKey: null,
+  dashboardSummaryRequest: 0,
+  dashboardDataVersion: 0,
   dailySeries: 'day',
   balanceSeriesMode: 'day',
   defaultDateRange: null,
@@ -2226,10 +2231,15 @@ function setTrend(elId, cur, prev, goodDirectionUp){
   refreshIcons();
 }
 
+function dashboardSummaryForCurrentPeriod(){
+  var key=String(state.period)+'|'+state.dashboardDataVersion;
+  return state.dashboardSummaryKey === key ? state.dashboardSummary : null;
+}
 function renderHero(){
-  var t = periodMonthlyTotals(state.period);
+  var summary=dashboardSummaryForCurrentPeriod();
+  var t = summary ? summary.current : periodMonthlyTotals(state.period);
   var prevKey = prevPeriodKey();
-  var prevT = prevKey ? periodMonthlyTotals(prevKey) : { inflow: 0, outflow: 0, net: 0, bad: 0 };
+  var prevT = summary ? summary.previous : (prevKey ? periodMonthlyTotals(prevKey) : null);
 
   animateNumber(document.getElementById('inflowNum'), t.inflow);
   animateNumber(document.getElementById('outflowNum'), t.outflow);
@@ -2237,13 +2247,13 @@ function renderHero(){
   netEl.className = 'stat-value num ' + (t.net >= 0 ? 'net-pos' : 'net-neg');
   netEl.textContent = (t.net >= 0 ? '+' : '−') + rp(Math.abs(t.net));
 
-  var balance = balanceThrough(periodEndDate());
+  var balance = summary ? t.balance : balanceThrough(periodEndDate());
   animateNumber(document.getElementById('balanceNum'), balance);
 
-  setTrend('balanceTrend', balance, prevKey ? balanceThrough(periodEndDate(prevKey)) : null, true);
-  setTrend('inflowTrend', t.inflow, prevT.inflow, true);
-  setTrend('outflowTrend', t.outflow, prevT.outflow, false);
-  setTrend('netTrend', t.net, prevT.net, true);
+  setTrend('balanceTrend', balance, summary ? (prevT ? prevT.balance : null) : (prevKey ? balanceThrough(periodEndDate(prevKey)) : null), true);
+  setTrend('inflowTrend', t.inflow, prevT ? prevT.inflow : null, true);
+  setTrend('outflowTrend', t.outflow, prevT ? prevT.outflow : null, false);
+  setTrend('netTrend', t.net, prevT ? prevT.net : null, true);
 
   var burnEl = document.getElementById('burnLine');
   var chartDays = chartDateRange();
@@ -2258,7 +2268,8 @@ function renderHero(){
 
 /* ---------- rendering: reckoning ---------- */
 function renderReckoning(){
-  var t = periodMonthlyTotals(state.period);
+  var summary=dashboardSummaryForCurrentPeriod();
+  var t = summary ? summary.current : periodMonthlyTotals(state.period);
   var pct = t.outflow > 0 ? Math.round((t.bad / t.outflow) * 100) : 0;
   document.getElementById('badTotal').innerHTML='−'+rp(t.bad)+'<span class="bad-total-out">/'+rp(t.outflow)+'</span>';
   document.getElementById('badShare').innerHTML = t.outflow > 0 ? '<b>' + pct + '%</b> of total out was flagged bad.' : 'No spending in this period.';
@@ -3368,6 +3379,36 @@ function tableFilterParam(key){
   if (mode === 'none') return ['__gagtally_no_matching_value__'];
   return state[key].slice();
 }
+function summaryTotals(value){
+  value=value || {};
+  return { inflow:Number(value.inflow)||0, outflow:Number(value.outflow)||0, net:Number(value.net)||0, bad:Number(value.bad)||0, balance:Number(value.balance)||0 };
+}
+function requestDashboardSummary(){
+  var key=String(state.period)+'|'+state.dashboardDataVersion;
+  if (state.dashboardSummaryKey === key || state.dashboardSummaryPendingKey === key) return;
+  var current=tablePeriodBounds(state.period), previousKey=prevPeriodKey(), previous=previousKey ? tablePeriodBounds(previousKey) : { start:null, end:null };
+  var request=++state.dashboardSummaryRequest;
+  state.dashboardSummaryPendingKey=key;
+  supabase.rpc('get_dashboard_summary',{
+    p_current_start:current.start,
+    p_current_end:current.end,
+    p_previous_start:previous.start,
+    p_previous_end:previous.end
+  }).then(function(res){
+    if (request !== state.dashboardSummaryRequest || key !== String(state.period)+'|'+state.dashboardDataVersion) return;
+    if (res.error) throw res.error;
+    var payload=typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
+    state.dashboardSummary={current:summaryTotals(payload.current),previous:payload.previous ? summaryTotals(payload.previous) : null};
+    state.dashboardSummaryKey=key;
+    state.dashboardSummaryPendingKey=null;
+    renderHero();
+    renderReckoning();
+  }).catch(function(err){
+    if (request !== state.dashboardSummaryRequest) return;
+    state.dashboardSummaryPendingKey=null;
+    console.warn('Server dashboard summary unavailable; using local fallback.',err);
+  });
+}
 function renderTableClientFallback(){
   var allIndexed=visibleTransactionRows();
   var pages=Math.max(1,Math.ceil(allIndexed.length/state.transactionsPerPage));
@@ -3463,6 +3504,9 @@ function applyLedger(tx){
   }
   state.data = clean;
   state.loadedAt = new Date();
+  state.dashboardDataVersion += 1;
+  state.dashboardSummaryKey = null;
+  state.dashboardSummaryPendingKey = null;
 }
 
 function showError(msg){
@@ -4943,6 +4987,7 @@ function renderAllNow(){
   renderStatusFilters();
   renderMobileFilters();
   renderTable();
+  requestDashboardSummary();
   requestAnimationFrame(syncReckCardHeight);
 }
 
