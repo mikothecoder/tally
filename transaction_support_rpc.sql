@@ -3,9 +3,11 @@
 -- make date/account/search queries stay fast as a ledger grows.
 
 -- ---------- Filter option values and counts ----------
+drop function if exists public.get_transaction_filter_options(date, date);
 create or replace function public.get_transaction_filter_options(
   p_start_date date default null,
-  p_end_date date default null
+  p_end_date date default null,
+  p_types text[] default null
 )
 returns jsonb
 language sql
@@ -19,6 +21,7 @@ as $$
     where t.user_id = auth.uid()
       and (p_start_date is null or t.date >= p_start_date)
       and (p_end_date is null or t.date <= p_end_date)
+      and (coalesce(cardinality(p_types), 0) = 0 or case when t.amount >= 0 then 'Income' else 'Expense' end = any(p_types))
   ),
   categories as (
     select case when amount >= 0 then coalesce(nullif(income_category, ''), 'Uncategorised') else coalesce(nullif(expense_category, ''), 'Uncategorised') end as value, count(*) as count
@@ -39,7 +42,7 @@ as $$
   );
 $$;
 
-grant execute on function public.get_transaction_filter_options(date, date) to authenticated;
+grant execute on function public.get_transaction_filter_options(date, date, text[]) to authenticated;
 
 -- ---------- Bad-spending list ----------
 create or replace function public.get_bad_transactions(

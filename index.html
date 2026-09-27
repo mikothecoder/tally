@@ -3517,15 +3517,15 @@ function tableFilterParam(key){
   return state[key].slice();
 }
 function currentFilterOptions(){
-  var bounds=tablePeriodBounds(state.period), key=[bounds.start||'',bounds.end||'',state.dashboardDataVersion].join('|');
+  var bounds=tablePeriodBounds(state.period), key=[bounds.start||'',bounds.end||'',tableFilterParam('types') ? tableFilterParam('types').join('\u0001') : 'all',state.dashboardDataVersion].join('|');
   return state.filterOptionsKey === key ? state.filterOptions : null;
 }
 function requestFilterOptions(){
-  var bounds=tablePeriodBounds(state.period), key=[bounds.start||'',bounds.end||'',state.dashboardDataVersion].join('|');
+  var bounds=tablePeriodBounds(state.period), types=tableFilterParam('types'), key=[bounds.start||'',bounds.end||'',types ? types.join('\u0001') : 'all',state.dashboardDataVersion].join('|');
   if (state.filterOptionsKey === key || state.filterOptionsPendingKey === key) return;
   var request=++state.filterOptionsRequest;
   state.filterOptionsPendingKey=key;
-  supabase.rpc('get_transaction_filter_options',{p_start_date:bounds.start,p_end_date:bounds.end}).then(function(res){
+  supabase.rpc('get_transaction_filter_options',{p_start_date:bounds.start,p_end_date:bounds.end,p_types:types}).then(function(res){
     if(request !== state.filterOptionsRequest)return;
     if(res.error)throw res.error;
     var payload=typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
