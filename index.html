@@ -1610,6 +1610,9 @@ var state = {
   groupBy: 'none',
   transactionsPerPage: 25,
   transactionPage: 1,
+  tablePageRows: null,
+  tableTotalRows: null,
+  tableRequest: 0,
   dailySeries: 'day',
   balanceSeriesMode: 'day',
   defaultDateRange: null,
@@ -3236,13 +3239,10 @@ function saveTransactionsPerPage(){
     .then(function(res){if(res.error)throw res.error;});
 }
 
-function renderTable(){
-  var allIndexed = visibleTransactionRows();
-  var totalRows=allIndexed.length;
+function renderTableRows(indexed,totalRows){
   var totalPages=Math.max(1,Math.ceil(totalRows/state.transactionsPerPage));
   state.transactionPage=Math.max(1,Math.min(state.transactionPage,totalPages));
   var firstIndex=(state.transactionPage-1)*state.transactionsPerPage;
-  var indexed=allIndexed.slice(firstIndex,firstIndex+state.transactionsPerPage);
   var body = document.getElementById('txBody');
   body.innerHTML = '';
   function appendTransaction(row){
@@ -3320,7 +3320,8 @@ function renderTable(){
       totalPill.classList.add(group.total >= 0 ? 'total-positive' : 'total-negative');
       toggle.addEventListener('click', function(){
         state.collapsedGroups[key] = !isCollapsed;
-        renderTable();
+        if (state.tablePageRows) renderTableRows(state.tablePageRows.map(function(t, i){ return { t:t, i:i }; }), state.tableTotalRows);
+        else renderTable();
       });
       groupCell.appendChild(toggle); groupRow.appendChild(groupCell); body.appendChild(groupRow);
       if (!isCollapsed) group.rows.forEach(appendTransaction);
@@ -3345,6 +3346,65 @@ function renderTable(){
     option.classList.toggle('selected',Number(option.dataset.rowsPerPage)===state.transactionsPerPage);
   });
   refreshIcons();
+}
+
+function tablePeriodBounds(periodKey){
+  var key=periodKey || state.period;
+  if (!key || key === 'all') return { start:null, end:null };
+  if (key.indexOf('custom:') === 0){
+    var custom=key.split(':');
+    return { start:custom[1], end:custom[2] };
+  }
+  if (key.indexOf('y-') === 0){
+    var year=key.slice(2);
+    return { start:year+'-01-01', end:year+'-12-31' };
+  }
+  var parts=key.split('-'), y=Number(parts[0]), month=Number(parts[1]);
+  return { start:key+'-01', end:y+'-'+('0'+month).slice(-2)+'-'+new Date(y,month,0).getDate() };
+}
+function tableFilterParam(key){
+  var mode=filterMode(state,key);
+  if (mode === 'all') return null;
+  if (mode === 'none') return ['__gagtally_no_matching_value__'];
+  return state[key].slice();
+}
+function renderTableClientFallback(){
+  var allIndexed=visibleTransactionRows();
+  var pages=Math.max(1,Math.ceil(allIndexed.length/state.transactionsPerPage));
+  state.transactionPage=Math.max(1,Math.min(state.transactionPage,pages));
+  var first=(state.transactionPage-1)*state.transactionsPerPage;
+  renderTableRows(allIndexed.slice(first,first+state.transactionsPerPage),allIndexed.length);
+}
+function renderTable(){
+  var bounds=tablePeriodBounds();
+  var request=++state.tableRequest;
+  var params={
+    p_start_date:bounds.start,
+    p_end_date:bounds.end,
+    p_search:state.q,
+    p_types:tableFilterParam('types'),
+    p_statuses:tableFilterParam('statuses'),
+    p_categories:tableFilterParam('cats'),
+    p_accounts:tableFilterParam('accounts'),
+    p_people:tableFilterParam('people'),
+    p_sort:state.sort,
+    p_page:state.transactionPage,
+    p_per_page:state.transactionsPerPage
+  };
+  supabase.rpc('get_transactions_page',params).then(function(res){
+    if (request !== state.tableRequest) return;
+    if (res.error) throw res.error;
+    var payload=typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
+    state.tablePageRows=(payload.rows || []).map(rowToTx);
+    state.tableTotalRows=Number(payload.total_count) || 0;
+    renderTableRows(state.tablePageRows.map(function(t, i){ return { t:t, i:i }; }),state.tableTotalRows);
+  }).catch(function(err){
+    if (request !== state.tableRequest) return;
+    state.tablePageRows=null;
+    state.tableTotalRows=null;
+    console.warn('Server transaction table unavailable; using local fallback.',err);
+    renderTableClientFallback();
+  });
 }
 
 function csvCell(value){
@@ -5130,7 +5190,8 @@ function wire(){
     renderTable();
   });
   document.getElementById('tableNextPage').addEventListener('click', function(){
-    var pages=Math.ceil(visibleTransactionRows().length/state.transactionsPerPage);
+    var total=state.tableTotalRows == null ? visibleTransactionRows().length : state.tableTotalRows;
+    var pages=Math.ceil(total/state.transactionsPerPage);
     if(state.transactionPage>=pages)return;
     state.transactionPage++;
     renderTable();
