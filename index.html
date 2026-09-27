@@ -142,6 +142,7 @@
   .page-actions-right .profile-avatar{width:48px;height:48px}
   .page-actions-right .theme-toggle svg,.page-actions-right .settings-trigger svg{width:20px;height:20px}
   .mobile-page-nav{display:none}
+  .mobile-page-nav-space{display:none}
   .page-stage{position:relative;min-width:0;overflow:hidden}
   .page-stage > section{width:100%}
   .page-stage > section.page-leaving{position:absolute;top:0;left:0;right:0;z-index:2;pointer-events:none;animation:page-fade-out .3s cubic-bezier(.22,.8,.2,1) both}
@@ -819,9 +820,9 @@
     .page-actions{gap:8px;padding:12px 0;margin-bottom:20px}
     .page-actions-left,.page-actions-right{gap:8px}
     .desktop-page-nav{display:none}
-    .mobile-page-nav{display:flex;top:12px;gap:4px;margin:-8px auto 20px;opacity:1;will-change:transform,opacity;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:padding .56s cubic-bezier(.22,.72,.22,1),border-color .52s cubic-bezier(.22,.8,.2,1),box-shadow .52s cubic-bezier(.22,.72,.22,1),transform .52s cubic-bezier(.22,.72,.22,1),opacity .34s ease}
-    /* Stay in the layout while hidden. Safari therefore has no newly-added
-       element to paint at the end of a page switch—only these visual values reverse. */
+    .mobile-page-nav-space{display:block;height:var(--mobile-page-nav-height,46px);margin:-8px auto 20px}
+    .mobile-page-nav{display:flex;position:fixed;top:12px;left:0;right:0;gap:4px;margin:0 auto;opacity:1;transform:translate3d(0,0,0);will-change:transform,opacity;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:border-color .52s cubic-bezier(.22,.8,.2,1),box-shadow .52s cubic-bezier(.22,.72,.22,1),transform .52s cubic-bezier(.22,.72,.22,1),opacity .34s ease}
+    /* The spacer reserves the selector's height; hiding only changes its visuals. */
     .mobile-page-nav.page-nav-hidden{opacity:0;transform:translate3d(0,calc(-100% - 18px),0);pointer-events:none}
     .mobile-page-nav button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
     .auth-tabs button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -1011,6 +1012,7 @@
           <button class="btn primary add-tx-btn" id="addTxBtn" type="button" aria-label="Add transaction" title="Add transaction"><i data-lucide="plus" aria-hidden="true"></i></button>
         </div>
       </div>
+      <div class="mobile-page-nav-space" id="mobilePageNavSpace" aria-hidden="true"></div>
       <nav class="page-nav mobile-page-nav" id="mobilePageNav" aria-label="Pages">
         <span class="page-nav-indicator" aria-hidden="true"></span>
         <button type="button" class="on" data-page="overview" aria-current="page"><img class="page-nav-logo" src="tally.png" alt="">Overview</button>
@@ -4248,7 +4250,9 @@ function resetPageScrollChrome(){
   navs.forEach(function(nav){
     var wasScrolled=nav.classList.contains('scrolled');
     nav.classList.remove('scrolled');
-    if(wasScrolled) nav.classList.add('scroll-chrome-releasing');
+    // Mobile stays fixed and uses its CSS transition for the entire fade.
+    // Do not hand that fade between a keyframe animation and a transition.
+    if(wasScrolled && nav !== mobileNav) nav.classList.add('scroll-chrome-releasing');
   });
   var actionsWereScrolled=actions && actions.classList.contains('scrolled');
   if(actions){
@@ -5351,6 +5355,12 @@ function clearUsernameHint(hintId){
 }
 
 function wire(){
+  var mobileNav = document.getElementById('mobilePageNav');
+  var mobileNavSpace = document.getElementById('mobilePageNavSpace');
+  var mobileNavSizeObserver = new ResizeObserver(function(){
+    if (mobileNav.offsetHeight) mobileNavSpace.style.setProperty('--mobile-page-nav-height', mobileNav.offsetHeight + 'px');
+  });
+  mobileNavSizeObserver.observe(mobileNav);
   var addModalResizeTimer = null;
   window.addEventListener('resize', function(){
     clearTimeout(addModalResizeTimer);
