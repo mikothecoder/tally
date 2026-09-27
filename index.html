@@ -1622,6 +1622,10 @@ var state = {
   balanceChartKey: null,
   balanceChartPendingKey: null,
   balanceChartRequest: 0,
+  spendingChartsData: null,
+  spendingChartsKey: null,
+  spendingChartsPendingKey: null,
+  spendingChartsRequest: 0,
   dailySeries: 'day',
   balanceSeriesMode: 'day',
   defaultDateRange: null,
@@ -2536,6 +2540,45 @@ function seriesBuckets(days, byDay, granularity){
   return buckets;
 }
 
+function spendingSeriesFromServer(rows){
+  var today=localISO(new Date());
+  return (rows || []).map(function(row){
+    var start=row.start_date, end=row.end_date, date=new Date(start+'T00:00:00'), label=dayLabel(start);
+    if (state.dailySeries === 'week') label='Wk '+(Math.floor((date.getDate()-1)/7)+1)+' '+date.toLocaleDateString('en-GB',{month:'short'});
+    else if (state.dailySeries === 'month') label=date.toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+    else if (state.dailySeries === 'year') label=String(date.getFullYear());
+    return {key:start,label:label,start:start,end:end,days:[],normal:Number(row.normal)||0,bad:Number(row.bad)||0,live:today>=start&&today<=end};
+  });
+}
+function spendingChartsDataFor(days){
+  if (!days.length) return null;
+  var key=[days[0],days[days.length-1],state.dailySeries,state.dashboardDataVersion].join('|');
+  return state.spendingChartsKey === key ? state.spendingChartsData : null;
+}
+function requestSpendingChartsData(days){
+  if (!days.length) return;
+  var key=[days[0],days[days.length-1],state.dailySeries,state.dashboardDataVersion].join('|');
+  if (state.spendingChartsKey === key || state.spendingChartsPendingKey === key) return;
+  var request=++state.spendingChartsRequest;
+  state.spendingChartsPendingKey=key;
+  supabase.rpc('get_dashboard_spending_charts',{
+    p_start_date:days[0],
+    p_end_date:days[days.length-1],
+    p_granularity:state.dailySeries
+  }).then(function(res){
+    if (request !== state.spendingChartsRequest) return;
+    if (res.error) throw res.error;
+    state.spendingChartsData=typeof res.data === 'string' ? JSON.parse(res.data) : (res.data || {});
+    state.spendingChartsKey=key;
+    state.spendingChartsPendingKey=null;
+    renderCharts();
+  }).catch(function(err){
+    if (request !== state.spendingChartsRequest) return;
+    state.spendingChartsPendingKey=null;
+    console.warn('Server spending charts unavailable; using local fallback.',err);
+  });
+}
+
 function syncDailySeriesAvailability(days){
   var count = days.length;
   var allowed = count <= 7 ? ['day'] : count <= 30 ? ['day', 'week'] : count <= 365 ? ['day', 'week', 'month'] : ['day', 'week', 'month', 'year'];
@@ -2739,14 +2782,17 @@ function renderCharts(){
   // ----- hero: daily spending with amount labels -----
   var days = chartDateRange();
   syncDailySeriesAvailability(days);
+  var serverSpending=spendingChartsDataFor(days);
   var byDay = {};
   days.forEach(function(day){ if (!byDay[day]) byDay[day] = { date: day, normal: 0, bad: 0 }; });
-  state.data.forEach(function(transaction){
-    if (transaction.a >= 0 || !periodMatch(transaction.d) || !byDay[transaction.d]) return;
-    if ((transaction.st || '').toLowerCase() === 'bad') byDay[transaction.d].bad += -transaction.a;
-    else byDay[transaction.d].normal += -transaction.a;
-  });
-  var series = seriesBuckets(days, byDay, state.dailySeries);
+  if (!serverSpending) state.data.forEach(function(transaction){
+      if (transaction.a >= 0 || !periodMatch(transaction.d) || !byDay[transaction.d]) return;
+      if ((transaction.st || '').toLowerCase() === 'bad') byDay[transaction.d].bad += -transaction.a;
+      else byDay[transaction.d].normal += -transaction.a;
+    });
+  var series = serverSpending && Array.isArray(serverSpending.spending)
+    ? spendingSeriesFromServer(serverSpending.spending)
+    : seriesBuckets(days, byDay, state.dailySeries);
   var bySeries = {};
   series.forEach(function(bucket){ bySeries[bucket.key] = bucket; });
   var heroScroll = document.getElementById('dailyChartScroll');
@@ -2823,7 +2869,11 @@ function renderCharts(){
 
   // ----- category stacked bars -----
   var byCat = {};
-  if (state.period && state.period.indexOf('custom:') === 0){
+  if (serverSpending && Array.isArray(serverSpending.categories)){
+    serverSpending.categories.forEach(function(row){
+      byCat[row.category]={normal:Number(row.normal)||0,bad:Number(row.bad)||0};
+    });
+  } else if (state.period && state.period.indexOf('custom:') === 0){
     state.data.filter(inPeriod).forEach(function(t){
       if (t.a < 0){
         var cat = t.ec || 'Uncategorised';
@@ -2960,6 +3010,7 @@ function renderCharts(){
   });
   requestAnimationFrame(function(){ balanceScroll.scrollLeft=Math.max(0,balanceScroll.scrollWidth-balanceScroll.clientWidth); updateBalanceVisibleScale(); syncBalanceChartScrollbar(true); });
   requestBalanceChartData(balanceDays);
+  requestSpendingChartsData(days);
 }
 
 /* ---------- rendering: table ---------- */
