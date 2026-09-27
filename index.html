@@ -1231,12 +1231,13 @@
             <span class="table-page-range num" id="tablePageRange"></span>
             <div class="table-pagination-controls">
               <div class="table-page-size">
-                <button type="button" class="filter-trigger" id="rowsPerPageButton" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="rows-3" aria-hidden="true"></i></span><span>25 / page</span></button>
+                <button type="button" class="filter-trigger" id="rowsPerPageButton" aria-haspopup="listbox" aria-expanded="false"><span class="filter-icon"><i data-lucide="rows-3" aria-hidden="true"></i></span><span>25/page</span></button>
                 <div class="filter-menu" id="rowsPerPageMenu" role="listbox" hidden>
-                  <button type="button" class="category-option" data-rows-per-page="10">10 / page</button>
-                  <button type="button" class="category-option selected" data-rows-per-page="25">25 / page</button>
-                  <button type="button" class="category-option" data-rows-per-page="50">50 / page</button>
-                  <button type="button" class="category-option" data-rows-per-page="100">100 / page</button>
+                  <button type="button" class="category-option" data-rows-per-page="0">All</button>
+                  <button type="button" class="category-option" data-rows-per-page="10">10/page</button>
+                  <button type="button" class="category-option selected" data-rows-per-page="25">25/page</button>
+                  <button type="button" class="category-option" data-rows-per-page="50">50/page</button>
+                  <button type="button" class="category-option" data-rows-per-page="100">100/page</button>
                 </div>
               </div>
               <button type="button" class="table-page-button" id="tablePrevPage" aria-label="Previous transaction page" title="Previous page"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
@@ -3466,7 +3467,7 @@ function visibleTransactionRows(){
   return sortTransactionRows(indexed,state.sort);
 }
 
-var TRANSACTIONS_PER_PAGE_OPTIONS=[10,25,50,100];
+var TRANSACTIONS_PER_PAGE_OPTIONS=[0,10,25,50,100];
 function normalizeTransactionsPerPage(value){
   value=Number(value);
   return TRANSACTIONS_PER_PAGE_OPTIONS.indexOf(value)!==-1 ? value : 25;
@@ -3476,11 +3477,13 @@ function saveTransactionsPerPage(){
   return supabase.from('profiles').update({transactions_per_page:state.transactionsPerPage}).eq('id',currentUser.id)
     .then(function(res){if(res.error)throw res.error;});
 }
+function transactionsPerPageLabel(value){ return Number(value) === 0 ? 'All' : Number(value) + '/page'; }
 
 function renderTableRows(indexed,totalRows){
-  var totalPages=Math.max(1,Math.ceil(totalRows/state.transactionsPerPage));
+  var showAll=state.transactionsPerPage===0;
+  var totalPages=showAll ? 1 : Math.max(1,Math.ceil(totalRows/state.transactionsPerPage));
   state.transactionPage=Math.max(1,Math.min(state.transactionPage,totalPages));
-  var firstIndex=(state.transactionPage-1)*state.transactionsPerPage;
+  var firstIndex=showAll ? 0 : (state.transactionPage-1)*state.transactionsPerPage;
   var body = document.getElementById('txBody');
   body.innerHTML = '';
   function appendTransaction(row){
@@ -3575,11 +3578,14 @@ function renderTableRows(indexed,totalRows){
     (when ? ', refreshed ' + when : '');
   var pagination=document.getElementById('tablePagination');
   pagination.hidden=totalRows===0;
-  document.getElementById('tablePageRange').textContent=totalRows ? (firstIndex+1)+'–'+Math.min(firstIndex+state.transactionsPerPage,totalRows)+' of '+totalRows : '';
-  document.getElementById('tablePageLabel').textContent=state.transactionPage+' / '+totalPages;
+  document.getElementById('tablePageRange').textContent=totalRows ? (firstIndex+1)+'–'+(showAll ? totalRows : Math.min(firstIndex+state.transactionsPerPage,totalRows))+' of '+totalRows : '';
+  document.getElementById('tablePageLabel').textContent=showAll ? '' : state.transactionPage+' / '+totalPages;
+  document.getElementById('tablePageLabel').hidden=showAll;
+  document.getElementById('tablePrevPage').hidden=showAll;
+  document.getElementById('tableNextPage').hidden=showAll;
   document.getElementById('tablePrevPage').disabled=state.transactionPage<=1;
   document.getElementById('tableNextPage').disabled=state.transactionPage>=totalPages;
-  setFilterTrigger('rowsPerPageButton','rows-3',state.transactionsPerPage+' / page',false);
+  setFilterTrigger('rowsPerPageButton','rows-3',transactionsPerPageLabel(state.transactionsPerPage),false);
   document.querySelectorAll('#rowsPerPageMenu [data-rows-per-page]').forEach(function(option){
     option.classList.toggle('selected',Number(option.dataset.rowsPerPage)===state.transactionsPerPage);
   });
@@ -3764,10 +3770,11 @@ function requestDashboardSummary(){
 }
 function renderTableClientFallback(){
   var allIndexed=visibleTransactionRows();
-  var pages=Math.max(1,Math.ceil(allIndexed.length/state.transactionsPerPage));
+  var showAll=state.transactionsPerPage===0;
+  var pages=showAll ? 1 : Math.max(1,Math.ceil(allIndexed.length/state.transactionsPerPage));
   state.transactionPage=Math.max(1,Math.min(state.transactionPage,pages));
-  var first=(state.transactionPage-1)*state.transactionsPerPage;
-  renderTableRows(allIndexed.slice(first,first+state.transactionsPerPage),allIndexed.length);
+  var first=showAll ? 0 : (state.transactionPage-1)*state.transactionsPerPage;
+  renderTableRows(showAll ? allIndexed : allIndexed.slice(first,first+state.transactionsPerPage),allIndexed.length);
 }
 function renderTable(){
   var bounds=tablePeriodBounds();
@@ -5675,7 +5682,7 @@ function wire(){
   });
   document.getElementById('tableNextPage').addEventListener('click', function(){
     var total=state.tableTotalRows == null ? visibleTransactionRows().length : state.tableTotalRows;
-    var pages=Math.ceil(total/state.transactionsPerPage);
+    var pages=state.transactionsPerPage===0 ? 1 : Math.ceil(total/state.transactionsPerPage);
     if(state.transactionPage>=pages)return;
     state.transactionPage++;
     renderTable();

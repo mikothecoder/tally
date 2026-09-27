@@ -26,7 +26,8 @@ as $$
   with input as (
     select
       greatest(coalesce(p_page, 1), 1) as page_number,
-      least(greatest(coalesce(p_per_page, 25), 1), 100) as page_size,
+      case when coalesce(p_per_page, 25) = 0 then null else least(greatest(coalesce(p_per_page, 25), 1), 100) end as page_size,
+      case when coalesce(p_per_page, 25) = 0 then 0 else (greatest(coalesce(p_page, 1), 1) - 1) * least(greatest(coalesce(p_per_page, 25), 1), 100) end as page_offset,
       nullif(lower(trim(p_search)), '') as search_text
   ),
   filtered as (
@@ -82,7 +83,7 @@ as $$
       case when p_sort = 'date-oldest' then f.id end asc,
       case when p_sort <> 'date-oldest' then f.id end desc
     limit (select page_size from input)
-    offset (select (page_number - 1) * page_size from input)
+    offset (select page_offset from input)
   )
   select jsonb_build_object(
     'total_count', (select count(*) from filtered),
