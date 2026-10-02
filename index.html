@@ -2318,9 +2318,14 @@ function setTrend(elId, cur, prev, goodDirectionUp){
     el.setAttribute('aria-label', 'No previous-period comparison available');
     return;
   }
-  var pct = Math.round(((cur - prev) / prev) * 100);
-  var unchanged = pct === 0;
-  var isUp = pct > 0;
+  // A negative prior value reverses the sign of the usual percentage
+  // formula (for example, +5m after -4m would incorrectly look "down").
+  // Direction must always compare the actual values; use the prior absolute
+  // value only as the percentage baseline.
+  var change = cur - prev;
+  var pct = Math.round((Math.abs(change) / Math.abs(prev)) * 100);
+  var unchanged = change === 0;
+  var isUp = change > 0;
   var positive = unchanged ? null : (goodDirectionUp !== false ? isUp : !isUp);
   // The revealed prior value intentionally uses the opposite colour to the visible trend.
   var amountClass = unchanged ? '' : (positive ? ' amount-out' : ' amount-in');
