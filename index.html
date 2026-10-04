@@ -3105,7 +3105,7 @@ function renderCharts(){
     label:'Total balance', data:balanceSeries.map(function(p){ return p.balance; }),
     borderColor:accent, backgroundColor:grad,
     borderWidth:2, pointRadius:0, pointHoverRadius:0, pointBackgroundColor:accent,
-    fill:true, tension:.3
+    fill:true, tension:0
   });
   var serverAccounts={};
   if (serverBalance && Array.isArray(serverBalance.accounts)) serverBalance.accounts.forEach(function(series){
@@ -3115,7 +3115,7 @@ function renderCharts(){
     var accountPoints=serverAccounts[account] || balanceDays.map(function(day){ return {date:day,balance:accountBalanceThrough(account,day)}; });
     var accountSeries=balanceBuckets(accountPoints,state.balanceSeriesMode);
     var color=accountColors[index%accountColors.length];
-    balanceDatasets.push({label:account,data:accountSeries.map(function(point){return point.balance;}),borderColor:color,backgroundColor:'transparent',borderWidth:2,pointRadius:0,pointHoverRadius:0,pointBackgroundColor:color,fill:false,tension:.3});
+    balanceDatasets.push({label:account,data:accountSeries.map(function(point){return point.balance;}),borderColor:color,backgroundColor:'transparent',borderWidth:2,pointRadius:0,pointHoverRadius:0,pointBackgroundColor:color,fill:false,tension:0});
   });
   charts.balance = new Chart(bctx, {
     type: 'line',
